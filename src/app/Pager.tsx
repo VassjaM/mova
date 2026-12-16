@@ -13,6 +13,7 @@ import {
 } from '../animations/gesture'
 import { useReducedMotion } from '../animations/useReducedMotion'
 import { gsap } from '../lib/gsap'
+import { useLayoutTier } from '../lib/layout'
 import { duration, ease, sequence } from '../lib/motion'
 import { setProgress } from './pagerProgress'
 import { getSaved, setActiveTab, setSaved, snapshotActive } from './scrollMemory'
@@ -25,6 +26,7 @@ interface PagerProps {
   locked: boolean
 }
 
+type PagerMode = 'swipe' | 'static'
 type Phase = 'idle' | 'pending' | 'dragging' | 'ignored'
 
 const AXIS_TAN = Math.tan((AXIS_MAX_ANGLE_DEG * Math.PI) / 180)
@@ -42,6 +44,8 @@ function dampPosition(rawP: number, w: number): number {
 interface PagerControls {
   /** Make `index` the in-flow panel: restore its scroll position, offset the others (spec 02 §3.3). */
   swap(index: number): void
+  /** Compact swipes; medium / expanded show one area at a time with no transforms (spec 03 §5.4). */
+  setMode(mode: PagerMode): void
   /** Move the track to a committed tab without a swipe (tap slide, or instant). */
   goTo(index: number, source: NavSource): void
 }
@@ -52,15 +56,16 @@ interface PagerControls {
  */
 export function Pager({ panels, locked }: PagerProps) {
   const { index, goToTab, navSourceRef } = useShellInternals()
-  const viewportRef = useRef<HTMLDivElement>(null)
+  const viewportRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const controlsRef = useRef<PagerControls | null>(null)
   const reduced = useReducedMotion()
+  const mode: PagerMode = useLayoutTier() === 'compact' ? 'swipe' : 'static'
 
   // Latest props for the long-lived gesture handlers
-  const latest = useRef({ index, locked, reduced, goToTab })
+  const latest = useRef({ index, locked, reduced, goToTab, mode })
   useLayoutEffect(() => {
-    latest.current = { index, locked, reduced, goToTab }
+    latest.current = { index, locked, reduced, goToTab, mode }
   })
 
   useLayoutEffect(() => {
@@ -90,14 +95,18 @@ export function Pager({ panels, locked }: PagerProps) {
     const applyOffsets = (activeIndex: number) => {
       const y = window.scrollY
       panels().forEach((panel, i) => {
+        // Static mode has no transforms at all (sticky elements need no transformed ancestor)
+        const isStatic = latest.current.mode === 'static'
         if (i === activeIndex) {
-          gsap.set(panel, { y: 0 })
+          if (isStatic) gsap.set(panel, { clearProps: 'transform' })
+          else gsap.set(panel, { y: 0 })
           return
         }
         const tab = TABS[i].id
         const clamped = Math.min(getSaved(tab), Math.max(0, panel.scrollHeight - window.innerHeight))
         setSaved(tab, clamped)
-        gsap.set(panel, { y: y - clamped })
+        if (isStatic) gsap.set(panel, { clearProps: 'transform' })
+        else gsap.set(panel, { y: y - clamped })
       })
     }
 
@@ -180,6 +189,7 @@ export function Pager({ panels, locked }: PagerProps) {
         return
       }
       if (event.pointerType === 'mouse') return // desktop uses the bar and keys
+      if (latest.current.mode === 'static') return // wide tiers: the side nav is the one model
       if (latest.current.locked) return
       pointerId = event.pointerId
       const target = event.target instanceof Element ? event.target : null
@@ -251,7 +261,7 @@ export function Pager({ panels, locked }: PagerProps) {
     let lastWidth = width()
     const resizeObserver = new ResizeObserver(() => {
       // Rotation / resize: realign without animation. A height-only change must not cut a settle
-      if (width() === lastWidth) return
+      if (latest.current.mode === 'static' || width() === lastWidth) return
       lastWidth = width()
       killTween()
       setTrackX(-latest.current.index * width())
@@ -261,6 +271,24 @@ export function Pager({ panels, locked }: PagerProps) {
     })
 
     controlsRef.current = {
+      setMode(next) {
+        // A tier change never animates; a swipe in progress ends as ignored (spec 03 §12)
+        if (phase === 'dragging' || phase === 'pending') {
+          phase = 'ignored'
+          delete viewport.dataset.dragging
+        }
+        killTween()
+        if (next === 'static') {
+          gsap.set(track, { clearProps: 'transform' })
+          applyOffsets(latest.current.index)
+          setProgress(latest.current.index)
+        } else {
+          lastWidth = width()
+          setTrackX(-latest.current.index * width())
+          emit()
+          applyOffsets(latest.current.index)
+        }
+      },
       swap(next) {
         // Runs before paint, after React moved data-active / inert: one frame, no intermediate state
         setActiveTab(TABS[next].id)
@@ -274,6 +302,14 @@ export function Pager({ panels, locked }: PagerProps) {
         // The swipe already runs its own settle; a tab change mid-drag waits for the release
         if (source === 'swipe' || phase === 'dragging') return
         killTween()
+        if (latest.current.mode === 'static') {
+          // One area at a time: the swap already put the incoming one at its own scroll position
+          setProgress(target)
+          if (source === 'tap') {
+            gsap.fromTo(track.children[target], { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
+          }
+          return
+        }
         if (source === 'tap' && !latest.current.reduced) {
           const steps = Math.max(1, Math.ceil(Math.abs(target - currentP()) - 1e-6))
           tween = gsap.to(track, {
@@ -320,6 +356,11 @@ export function Pager({ panels, locked }: PagerProps) {
     }
   }, [])
 
+  // Tier change: switch between swipe and static before paint
+  useLayoutEffect(() => {
+    controlsRef.current?.setMode(mode)
+  }, [mode])
+
   // A committed tab change: slide for a tap, jump otherwise (spec 02 §4.6)
   useLayoutEffect(() => {
     const source = navSourceRef.current
@@ -329,7 +370,7 @@ export function Pager({ panels, locked }: PagerProps) {
   }, [index, navSourceRef])
 
   return (
-    <div ref={viewportRef} className="pager-viewport">
+    <main ref={viewportRef} className="pager-viewport" data-mode={mode}>
       <div ref={trackRef} className="pager-track">
         {TABS.map((tab, i) => (
           <section
@@ -345,6 +386,6 @@ export function Pager({ panels, locked }: PagerProps) {
           </section>
         ))}
       </div>
-    </div>
+    </main>
   )
 }
