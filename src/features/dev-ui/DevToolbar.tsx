@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { setTimeScale } from '../../lib/motion'
 import { contrast, hexToRgb, hue, hueDistance, luminance, resolveToken, toHex } from './color'
@@ -55,6 +55,19 @@ export function DevToolbar({ onTokensChange }: DevToolbarProps) {
   const [grainOn, setGrainOn] = useState(true)
   const [grainOpacity, setGrainOpacity] = useState(0.08)
   const [slowMo, setSlowMo] = useState(false)
+
+  // Leaving /dev/ui must not leave overrides behind for the rest of the app
+  useEffect(
+    () => () => {
+      root.removeAttribute('data-palette')
+      root.removeAttribute('data-grain')
+      root.removeAttribute('data-grain-freq')
+      root.style.removeProperty('--accent')
+      root.style.removeProperty('--grain-opacity')
+      setTimeScale(1)
+    },
+    [],
+  )
 
   const changePalette = (next: string) => {
     setPalette(next)

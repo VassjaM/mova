@@ -64,7 +64,7 @@ export function CardsSection() {
         <p className="type-body-m text-text-mid">Elevation through lightness, no shadow.</p>
       </Card>
       <Card pressable onClick={() => setTaps((n) => n + 1)} title="Pressable card" label={`Taps ${taps}`}>
-        <p className="type-body-m text-text-mid">A real button: scales to 0.98, one surface step up.</p>
+        <span className="type-body-m block text-text-mid">A real button: scales to 0.98, one surface step up.</span>
       </Card>
       <Card title="Nested">
         <Card nested compact title="Inner card">

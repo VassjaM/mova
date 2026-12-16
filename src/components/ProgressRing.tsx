@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import { setArc } from '../animations/arc'
 import { useReducedMotion } from '../animations/useReducedMotion'
 import { gsap, useGSAP } from '../lib/gsap'
-import { duration, ease } from '../lib/motion'
+import { duration, ease, sequence } from '../lib/motion'
 
 type RingSize = 's' | 'm' | 'l'
 
@@ -46,22 +46,27 @@ export function ProgressRing({
       const isMount = shown.current === null
       const state = (shown.current ??= { f: 0 })
       const render = () => setArc(arc, state.f)
+      // Cleanup on unmount (and StrictMode's dev remount): the next mount plays the mount draw again
+      const forget = () => {
+        shown.current = null
+      }
 
       gsap.killTweensOf(state)
       if (reduced) {
         // Reduced: draw instantly, no travel
         state.f = target
         render()
-        return
+        return forget
       }
       if (isMount) render()
       gsap.to(state, {
         f: target,
         duration: isMount ? duration.emphasis : duration.slow,
-        delay: isMount ? 0.1 : 0,
+        delay: isMount ? sequence.ring.mountDelay : 0,
         ease: ease.snappy,
         onUpdate: render,
       })
+      return forget
     },
     { dependencies: [target, reduced], revertOnUpdate: false },
   )
@@ -71,10 +76,10 @@ export function ProgressRing({
   return (
     <div
       role="progressbar"
-      aria-valuenow={Math.round(value * 100)}
+      aria-valuenow={Math.min(Math.round(value * 100), 100)}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuetext={valueText}
+      aria-valuetext={valueText ?? `${Math.round(value * 100)}%`}
       className="relative inline-grid place-items-center"
       style={{ width: diameter, height: diameter }}
     >

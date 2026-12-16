@@ -72,8 +72,9 @@ export function Stepper({
   const lowerLabel = label.toLowerCase()
 
   return (
-    <div className={disabled ? 'opacity-40' : ''}>
-      <div className="type-label mb-3 text-text-mid">{label}</div>
+    <div>
+      {/* One 0.4 per pixel: the disabled buttons dim themselves, label and value dim here */}
+      <div className={`type-label mb-3 text-text-mid ${disabled ? 'opacity-40' : ''}`}>{label}</div>
       <div className="flex items-center justify-between gap-3">
         <Button
           variant="secondary"
@@ -83,7 +84,7 @@ export function Stepper({
           disabled={disabled || value <= min}
           onClick={() => nudge(-step)}
         />
-        <div className="flex min-w-0 items-baseline justify-center gap-2">
+        <div className={`flex min-w-0 items-baseline justify-center gap-2 ${disabled ? 'opacity-40' : ''}`}>
           <div
             role="spinbutton"
             tabIndex={disabled ? -1 : 0}

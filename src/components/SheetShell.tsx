@@ -28,6 +28,7 @@ export function SheetShell({ open, onClose, title, children }: SheetShellProps) 
   const dialogRef = useRef<HTMLDialogElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const scrimRef = useRef<HTMLDivElement>(null)
+  const grainRef = useRef<HTMLDivElement>(null)
   const openRef = useRef(open)
   const titleId = useId()
   const reduced = useReducedMotion()
@@ -41,15 +42,17 @@ export function SheetShell({ open, onClose, title, children }: SheetShellProps) 
       const dialog = dialogRef.current
       const panel = panelRef.current
       const scrim = scrimRef.current
-      if (!dialog || !panel || !scrim) return
+      const grain = grainRef.current
+      if (!dialog || !panel || !scrim || !grain) return
+      // The sheet's grain fades together with the scrim, so the texture never pops
 
       if (open) {
         if (!dialog.open) dialog.showModal()
-        gsap.killTweensOf([panel, scrim])
+        gsap.killTweensOf([panel, scrim, grain])
         if (reduced) {
           // Reduced: fade only, no travel
           gsap.fromTo(
-            [panel, scrim],
+            [panel, scrim, grain],
             { opacity: 0, yPercent: 0 },
             { opacity: 1, duration: duration.fast, ease: ease.snappy },
           )
@@ -60,23 +63,23 @@ export function SheetShell({ open, onClose, title, children }: SheetShellProps) 
             { yPercent: 0, duration: duration.slow, ease: ease.drawer },
           )
           gsap.fromTo(
-            scrim,
+            [scrim, grain],
             { opacity: 0 },
             { opacity: 1, duration: duration.slow, ease: ease.snappy },
           )
         }
       } else if (dialog.open) {
-        gsap.killTweensOf([panel, scrim])
+        gsap.killTweensOf([panel, scrim, grain])
         const finish = () => {
           // A quick reopen during the exit must not be closed afterwards
           if (!openRef.current) dialog.close()
         }
         if (reduced) {
-          gsap.to([panel, scrim], { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: finish })
+          gsap.to([panel, scrim, grain], { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: finish })
         } else {
           // Exit is faster than enter
           gsap.to(panel, { yPercent: 100, duration: duration.exit, ease: ease.drawer, onComplete: finish })
-          gsap.to(scrim, { opacity: 0, duration: duration.exit, ease: ease.drawer })
+          gsap.to([scrim, grain], { opacity: 0, duration: duration.exit, ease: ease.drawer })
         }
       }
     },
@@ -96,7 +99,6 @@ export function SheetShell({ open, onClose, title, children }: SheetShellProps) 
         if (openRef.current) onClose()
       }}
       className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 text-text-hi backdrop:bg-transparent open:flex open:items-end"
-      style={{ zIndex: 'var(--z-sheet)' }}
     >
       <div ref={scrimRef} className="absolute inset-0 bg-scrim" onClick={onClose} aria-hidden="true" />
       <div
@@ -114,7 +116,9 @@ export function SheetShell({ open, onClose, title, children }: SheetShellProps) 
         <div className="pb-safe overflow-y-auto overscroll-contain px-5 pt-2">{children}</div>
       </div>
       {/* The top layer sits above the page grain, so the sheet carries its own */}
-      <div className="grain" aria-hidden="true" />
+      <div ref={grainRef} className="pointer-events-none fixed inset-0" aria-hidden="true">
+        <div className="grain" />
+      </div>
     </dialog>
   )
 }

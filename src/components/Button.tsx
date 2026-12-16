@@ -87,6 +87,8 @@ export function Button({
       aria-busy={loading || undefined}
       className={[
         'pressable type-button inline-flex select-none whitespace-nowrap items-center justify-center gap-2',
+        // Disabled: no hover or press color change (focus and the swallowed click stay for keyboard users)
+        'aria-disabled:pointer-events-none',
         variantClass[variant],
         sizeClass[size],
         disabled ? 'opacity-40' : '',

@@ -1,6 +1,8 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react'
 
 interface CardBase {
+  /** Optional --line hairline, for a card sitting directly on --bg. */
+  outlined?: boolean
   /** Nested cards step up one surface. */
   nested?: boolean
   compact?: boolean
@@ -21,22 +23,26 @@ export interface PressableCardProps extends CardBase {
 
 /** Surface with elevation through lightness – no shadow (spec 01 §8.2). */
 export function Card(props: StaticCardProps | PressableCardProps) {
-  const { nested = false, compact = false, title, label, children, className = '' } = props
+  const { nested = false, compact = false, outlined = false, title, label, children, className = '' } = props
 
   const surface = nested ? 'bg-surface-2' : 'bg-surface-1'
   const base = [
     'card rounded-l text-left',
     compact ? 'p-[var(--card-pad-compact)]' : 'p-[var(--card-pad)]',
+    outlined ? 'border border-line' : '',
     className,
   ].join(' ')
 
+  // A pressable card is a <button>: only phrasing content is allowed inside
+  const Header = props.pressable ? 'span' : 'header'
+  const Title = props.pressable ? 'span' : 'h3'
   const content = (
     <>
       {title || label ? (
-        <header className="mb-3 flex items-baseline justify-between gap-3">
-          {title ? <h3 className="type-title-s text-text-hi">{title}</h3> : null}
+        <Header className="mb-3 flex items-baseline justify-between gap-3">
+          {title ? <Title className="type-title-s text-text-hi">{title}</Title> : null}
           {label ? <span className="type-label text-text-mid">{label}</span> : null}
-        </header>
+        </Header>
       ) : null}
       {children}
     </>
@@ -65,6 +71,7 @@ export function Card(props: StaticCardProps | PressableCardProps) {
   const {
     pressable: _p,
     nested: _n,
+    outlined: _o,
     compact: _c,
     title: _t,
     label: _l,

@@ -45,8 +45,10 @@ function Track({ label, ease, durationVar }: { label: string; ease: string; dura
 /** CSS twin (ms) and motion.ts (s) must match. */
 function SyncCheck() {
   const style = getComputedStyle(document.documentElement)
-  const rows = DURATIONS.map((name) => {
-    const css = parseFloat(style.getPropertyValue(`--dur-${name}`))
+  const rows = (Object.keys(duration) as (keyof typeof duration)[]).map((name) => {
+    // spinnerPulse -> --dur-spinner-pulse
+    const cssName = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+    const css = parseFloat(style.getPropertyValue(`--dur-${cssName}`))
     const ts = duration[name] * 1000
     return { name, css, ts, same: Math.abs(css - ts) < 0.5 }
   })

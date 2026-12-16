@@ -97,16 +97,17 @@ function ActionLadder() {
         aria-checked={on}
         aria-label="Example toggle"
         onClick={() => setOn((v) => !v)}
+        // 48px hit area via the pseudo-element (same pattern as Button s)
         className={[
-          'relative h-8 w-14 rounded-full transition-colors duration-[var(--dur-fast)]',
+          "relative h-8 w-14 rounded-full transition-colors after:absolute after:-inset-2 after:content-['']",
           on ? 'bg-primary' : 'bg-surface-3',
         ].join(' ')}
       >
-        {/* Position, not color, carries the state */}
+        {/* Position, not color, carries the state. Only transform animates. */}
         <span
           className={[
-            'absolute top-1 size-6 rounded-full transition-[left] duration-[var(--dur-fast)] ease-snappy',
-            on ? 'left-7 bg-primary-ink' : 'left-1 bg-text-mid',
+            'absolute left-1 top-1 size-6 rounded-full transition-[transform,background-color] duration-[var(--dur-fast)] ease-snappy',
+            on ? 'translate-x-6 bg-primary-ink' : 'translate-x-0 bg-text-mid',
           ].join(' ')}
         />
       </button>
