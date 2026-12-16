@@ -1,6 +1,7 @@
 # Spec 03 – Responsive layout: phone, tablet, desktop
 
 > Status: **Approved by the user (2026-12-16), answers in §19.** **Amended (2026-12-16) for document scrolling** (spec 02 amendment 2): the document scrolls on every tier; affected here: §4.1, §4.2, §5.2, §5.3, §5.4, §6.1, §6.3, §9, §10, §12, §14, §15, §17.
+> **Amended after review 03 (2026-12-16):** §6.3 and §17: Today's recent cards show 2 columns from a window width of about 1300 px, not exactly 1280; `--card-min` stays 280 px (review 03, deviation 3).
 > Author: advisor · Date: 2026-12-16 · Sources: PLAN.md §1, §4, §6, §14 · spec 01 (design system) · spec 02 (navigation, approved + amended) · `docs/reviews/02-navigation-review.md` · `docs/decisions.md` · current `src/app/*`, `src/styles/index.css`, `src/styles/tokens.css`, `src/styles/typography.css`, `src/components/SheetShell.tsx` · `.claude/skills/emil-design-eng`
 > Trigger: the user's phase-2 test on the iPhone via staging (three findings, §2).
 > Open questions for the user are in **§19** (4 questions, each with a recommendation). Everything else is decided in this spec.
@@ -288,7 +289,7 @@ These only show that the grid works. The real layouts belong to phases 4–6, an
 
 | Panel | compact (unchanged) | medium / expanded |
 |---|---|---|
-| **Today** | Stack: header, ring card, START WORKOUT, RECENT list | Header full width. Below it a two-column grid `grid-template-columns: var(--aside-w) minmax(0, 1fr)` with gap `--section-gap`. **Left (aside, `position: sticky; top: var(--page-top)`, sticking to the document while the right column scrolls; works because the viewport is `overflow: clip`, not a scroll container, and static mode clears all transforms):** ring card + START WORKOUT (`l`, full width of the 320 px aside; still the only chalk fill in the view). **Right:** "RECENT" + the 12 cards in a `card-grid` (1 column at medium, 2 at expanded 1280+) |
+| **Today** | Stack: header, ring card, START WORKOUT, RECENT list | Header full width. Below it a two-column grid `grid-template-columns: var(--aside-w) minmax(0, 1fr)` with gap `--section-gap`. **Left (aside, `position: sticky; top: var(--page-top)`, sticking to the document while the right column scrolls; works because the viewport is `overflow: clip`, not a scroll container, and static mode clears all transforms):** ring card + START WORKOUT (`l`, full width of the 320 px aside; still the only chalk fill in the view). **Right:** "RECENT" + the 12 cards in a `card-grid`: 1 column at medium, and **2 columns from a window width of about 1300 px** (amended after review 03, deviation 3). At exactly 1280 the right column is about 561–576 px wide (1280 − 256 sidebar − 2 × 48 page-x − 320 aside − 32 gap, minus a classic scrollbar gutter of about 15 px). Two columns need 2 × 280 + 16 = 576 px, so 1280 gets 1 column with classic scrollbars and 2 with overlay scrollbars (macOS default). Both are fine. `--card-min` stays **280 px** (touch-sized cards); the grid is not tuned to hit 2 columns at 1280 |
 | **Crew** | Stack of 12 rows | Header, then the 12 rows in a `card-grid` (2 / 3 columns). Still alphabetical, no ranking |
 | **Me** | Avatar + YOU, horizontal chip scroller, rows | Header row: avatar `xl` left of "YOU" / "@you". **Chips wrap** (`medium:flex-wrap`, no horizontal scrolling, `data-pager-ignore` stays harmless). Rows in a `card-grid` |
 | `Filler` | as is | `max-width: var(--measure)` |
@@ -606,6 +607,7 @@ No changes. No Supabase calls, no user data. Phase 3 (auth) will add the signed-
 - [ ] Hover on sidebar items and cards; pointer cursor on cards and links; focus ring visible on every item via Tab.
 - [ ] Tab order: sidebar → active panel; ← / → switch instantly; Cmd/Ctrl-click opens a new browser tab.
 - [ ] Today: the START WORKOUT button is no wider than the 320 px aside (no full-width chalk slab).
+- [ ] Today's recent cards: 1 or 2 columns at exactly 1280 (depends on the scrollbar type, both correct); **2 columns from a window width of about 1300 px** (amended after review 03). Crew shows 3 columns at 1280.
 - [ ] Wheel scrolling works anywhere, including the side margins and over the sidebar; the scrollbar is the window's own; Space/PageDown scroll without clicking into the page first.
 - [ ] Scroll Today, switch to Crew and back: Today is where you left it. The sidebar and Today's left column (ring + START WORKOUT) stay sticky while the recent cards scroll.
 - [ ] Open a sheet: the page behind does not scroll with the wheel, and the layout does not shift when the scrollbar is locked (stable gutter).
