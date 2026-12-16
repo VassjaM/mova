@@ -61,6 +61,8 @@
   --card-pad-compact: 16px;
   --column-max: 480px;
   --bar-h: 60px;
+  /* Content end above the fixed bottom bar (spec 02 §3.2) */
+  --panel-end: calc(var(--bar-h) + env(safe-area-inset-bottom) + 32px);
 
   /* Z-index */
   --z-base: 0;

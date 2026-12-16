@@ -1,3 +1,5 @@
+import { snapshotActive } from './scrollMemory'
+
 /**
  * Did the browser already animate a history step? After Safari's edge swipe (and the macOS
  * trackpad swipe) the browser slid a snapshot of the page, so MOVA must not animate a sheet a
@@ -14,6 +16,8 @@ type PopEventWithVisual = PopStateEvent & { hasUAVisualTransition?: boolean }
 
 export function installPopProbe(): void {
   window.addEventListener('popstate', (event) => {
+    // Save the scroll position before React Router reacts and the pager swaps panels
+    snapshotActive()
     popCount += 1
     if (!('hasUAVisualTransition' in event)) lastVisual = 'unknown'
     else lastVisual = (event as PopEventWithVisual).hasUAVisualTransition ? 'browser' : 'none'

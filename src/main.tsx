@@ -2,10 +2,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import App from './App.tsx'
+import { startTracking } from './app/scrollMemory'
 import { installPopProbe } from './app/historyTransition'
 
-// The document never scrolls; panels keep their own positions (spec 02 §2.4)
+// MOVA restores per-tab scroll positions itself, never the browser (spec 02 §2.4)
 history.scrollRestoration = 'manual'
+startTracking()
 
 // Before React renders, so it runs ahead of React Router's popstate listener
 installPopProbe()

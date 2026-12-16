@@ -8,6 +8,7 @@ import { BottomBar } from './BottomBar'
 import { Pager } from './Pager'
 import { ShellContext, type CloseIntent, type NavSource, type ShellInternals } from './ShellContext'
 import { SheetHost } from './SheetHost'
+import { snapshotActive } from './scrollMemory'
 import { matchSheet, SHEETS } from './sheets'
 import { isTabId, TABS, tabIndex, type TabId } from './tabs'
 
@@ -56,6 +57,7 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
     (target, source) => {
       const { tab: current, sheetOpen: locked } = latest.current
       if (locked || target === current) return
+      snapshotActive() // before React moves the active panel
       navSourceRef.current = source
       navigate(`/${target}`, { replace: true })
     },
@@ -97,10 +99,10 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
     [navigate],
   )
 
-  const scrollToTop = useCallback<ShellInternals['scrollToTop']>((target, instant = false) => {
-    const panel = document.getElementById(`panel-${target}`)
-    if (!panel || panel.scrollTop <= 0) return
-    panel.scrollTo({ top: 0, behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth' })
+  // Only the active panel is in flow, so "scroll the panel" is "scroll the document"
+  const scrollToTop = useCallback<ShellInternals['scrollToTop']>((_target, instant = false) => {
+    if (window.scrollY <= 0) return
+    window.scrollTo({ top: 0, behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth' })
   }, [])
 
   const clearCloseIntent = useCallback(() => setCloseIntent(null), [])

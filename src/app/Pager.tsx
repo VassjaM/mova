@@ -15,6 +15,7 @@ import { useReducedMotion } from '../animations/useReducedMotion'
 import { gsap } from '../lib/gsap'
 import { duration, ease, sequence } from '../lib/motion'
 import { setProgress } from './pagerProgress'
+import { getSaved, setActiveTab, setSaved, snapshotActive } from './scrollMemory'
 import { useShellInternals, type NavSource } from './ShellContext'
 import { TABS, type TabId } from './tabs'
 
@@ -39,6 +40,8 @@ function dampPosition(rawP: number, w: number): number {
 }
 
 interface PagerControls {
+  /** Make `index` the in-flow panel: restore its scroll position, offset the others (spec 02 §3.3). */
+  swap(index: number): void
   /** Move the track to a committed tab without a swipe (tap slide, or instant). */
   goTo(index: number, source: NavSource): void
 }
@@ -75,6 +78,27 @@ export function Pager({ panels, locked }: PagerProps) {
     const killTween = () => {
       tween?.kill()
       tween = null
+    }
+
+    // A fresh mount starts at the top of every tab (the shell may have been left for /dev/ui)
+    TABS.forEach((tab) => setSaved(tab.id, 0))
+
+    const panels = () => Array.from(track.children) as HTMLElement[]
+
+    // Inactive panels have zero height and show their content through a translateY: at the live
+    // scroll position, their saved one. Saved values are clamped to what the content still allows.
+    const applyOffsets = (activeIndex: number) => {
+      const y = window.scrollY
+      panels().forEach((panel, i) => {
+        if (i === activeIndex) {
+          gsap.set(panel, { y: 0 })
+          return
+        }
+        const tab = TABS[i].id
+        const clamped = Math.min(getSaved(tab), Math.max(0, panel.scrollHeight - window.innerHeight))
+        setSaved(tab, clamped)
+        gsap.set(panel, { y: y - clamped })
+      })
     }
 
     // Gesture state
@@ -186,6 +210,9 @@ export function Pager({ panels, locked }: PagerProps) {
           viewport.dataset.dragging = ''
           // Rebase so the track starts exactly under the finger (no jump at the lock)
           startX = event.clientX
+          // The user may have scrolled since the last swap: show the neighbours at their own spots
+          snapshotActive()
+          applyOffsets(latest.current.index)
         } else {
           phase = 'ignored' // the browser scrolls vertically; the axis never changes mid-gesture
           return
@@ -229,9 +256,20 @@ export function Pager({ panels, locked }: PagerProps) {
       killTween()
       setTrackX(-latest.current.index * width())
       emit()
+      // Content height may have changed with the width
+      applyOffsets(latest.current.index)
     })
 
     controlsRef.current = {
+      swap(next) {
+        // Runs before paint, after React moved data-active / inert: one frame, no intermediate state
+        setActiveTab(TABS[next].id)
+        applyOffsets(next) // clamp the others first, with the old document still in place
+        window.scrollTo({ top: getSaved(TABS[next].id), behavior: 'instant' })
+        // Read back: the browser may have clamped it. The others mirror the new position
+        setSaved(TABS[next].id, window.scrollY)
+        applyOffsets(next)
+      },
       goTo(target, source) {
         // The swipe already runs its own settle; a tab change mid-drag waits for the release
         if (source === 'swipe' || phase === 'dragging') return
@@ -286,6 +324,7 @@ export function Pager({ panels, locked }: PagerProps) {
   useLayoutEffect(() => {
     const source = navSourceRef.current
     navSourceRef.current = 'pop'
+    controlsRef.current?.swap(index)
     controlsRef.current?.goTo(index, source)
   }, [index, navSourceRef])
 
@@ -298,6 +337,7 @@ export function Pager({ panels, locked }: PagerProps) {
             id={`panel-${tab.id}`}
             aria-labelledby={`title-${tab.id}`}
             className="pager-panel"
+            data-active={i === index ? '' : undefined}
             // Stay rendered (visible mid-swipe) but unreachable by focus, clicks and screen readers
             inert={i !== index}
           >

@@ -19,7 +19,11 @@
 
 .grain {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* lvh: no ungrained strip while Safari's toolbar collapses (spec 02 §3.6) */
+  height: 100lvh;
   z-index: var(--z-grain);
   pointer-events: none;
   background-image: var(--grain-image);

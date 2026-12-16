@@ -19,10 +19,20 @@ body {
   font-synthesis: none;
 }
 
-/* Desktop: a centered column, a real desktop layout is out of scope */
+/* The document scrolls (spec 02 §3). The gutter keeps desktop layouts from shifting when the sheet lock hides the scrollbar */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* A sheet is present: the page behind must not scroll (spec 02 §6.7) */
+html[data-scroll-lock] {
+  overflow: hidden;
+}
+
+/* Desktop: a centered column until the responsive layout (spec 03) */
 #root {
   max-width: var(--column-max);
-  min-height: 100dvh;
+  min-height: 100svh;
   margin-inline: auto;
 }
 
@@ -134,47 +144,50 @@ summary,
 }
 
 /*
- * App shell (spec 02 §3): the document never scrolls, every panel scrolls on its own.
- * The bottom bar is a grid row, not position: fixed, so Safari's toolbar cannot move it.
+ * App shell (spec 02 §3): the document scrolls, so Safari's toolbar shrinks like on any site.
+ * Only the active panel is in flow and sets the document height; the other two have zero height
+ * and are shown at their own saved position through a translateY (see Pager).
  */
 .shell {
-  height: 100dvh;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  /* minmax(0, …): an auto column would grow to the track's min-content (3 panels + chip row) */
-  grid-template-columns: minmax(0, 1fr);
-  overflow: clip;
+  min-height: 100svh;
 }
 
-/* overflow: clip is no scroll container, so grid items keep min-width: auto without this */
+/* A grid item or child with min-width: auto would grow to its min-content (chip row, 300% track) */
 .shell > * {
   min-width: 0;
 }
 
-/* clip, not hidden: hidden is a scroll container the browser may scroll sideways on focus */
+/* clip on both axes: hides the neighbours sideways and cuts their overflowing content, so inactive
+   panels never add document height. clip is no scroll container, so sticky keeps working.
+   overflow-anchor: the browser must not correct the scroll position during a panel swap. */
 .pager-viewport {
   overflow: clip;
-  touch-action: pan-y;
+  overflow-anchor: none;
+  min-height: 100svh;
+  touch-action: pan-y pinch-zoom;
 }
 
-/* Permanent layer: no promotion hitch at drag start */
+/* Each panel keeps its own column; width 300% = three viewports, permanent layer for the drag */
 .pager-track {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   width: 300%;
-  height: 100%;
   will-change: transform;
 }
 
 .pager-panel {
-  flex: 0 0 calc(100% / 3);
   min-width: 0;
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
-  /* Vertical pans belong to the panel; horizontal ones to the pager */
-  touch-action: pan-y;
-  padding-bottom: 32px;
+  /* Vertical pans scroll the document; horizontal ones belong to the pager */
+  touch-action: pan-y pinch-zoom;
+  padding-bottom: var(--panel-end);
+}
+
+/* Zero layout height: the document is only as tall as the active panel. The content still paints
+   (overflow is visible) and the viewport clips it. */
+.pager-panel:not([data-active]) {
+  height: 0;
+  padding-bottom: 0;
 }
 
 /* A horizontal drag is active: no text selection, and the pressed card must not stay pressed */
@@ -188,7 +201,15 @@ summary,
 }
 
 /* Bottom bar (spec 02 §5): two layers, the clipped active one carries the pill */
+/* Fixed: Safari moves it together with its own toolbar, no script involved (spec 02 §3.5) */
 .bottom-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: var(--z-nav);
+  /* Same column as #root until the responsive layout */
+  max-width: var(--column-max);
+  margin-inline: auto;
   background-color: var(--bg);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
