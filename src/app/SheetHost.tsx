@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigationType } from 'react-router'
 import { SheetShell, type SheetVariant } from '../components/SheetShell'
 import { gsap, useGSAP } from '../lib/gsap'
 import { useLayoutTier } from '../lib/layout'
 import { duration, ease } from '../lib/motion'
-import { getPopCount, lastPopVisual } from './historyTransition'
+import { lastPopVisual } from './historyTransition'
 import { useShellInternals } from './ShellContext'
 import { matchSheet } from './sheets'
 import type { TabId } from './tabs'
@@ -24,18 +25,17 @@ export function SheetHost({ tab, splat }: { tab: TabId; splat: string }) {
   const { closeSheet, closeIntent, clearCloseIntent, triggerRef, setSheetPresent } = useShellInternals()
   const match = matchSheet(splat)
   const [kept, setKept] = useState<{ key: string; match: Match; openVariant: SheetVariant } | null>(null)
-  // Pops already accounted for, and whether this is the first sheet of the session (a deep link = normal slide)
-  const [seenPops, setSeenPops] = useState(getPopCount)
+  // The first sheet of the session is a deep link (its navigation type is POP, too): normal slide
+  const navType = useNavigationType()
   const [firstSheet, setFirstSheet] = useState(true)
   const contentRef = useRef<HTMLDivElement>(null)
   const compact = useLayoutTier() === 'compact'
 
   // Remember the last match so the sheet can animate out
   if (match && kept?.key !== splat) {
-    // In-app opens are pushes (no popstate): slide. A pop (forward) maps the browser's own animation
-    const isPop = !firstSheet && getPopCount() !== seenPops
+    // In-app opens are PUSH (sheet swaps REPLACE): slide. Only a real POP (forward) maps the browser's animation
+    const isPop = !firstSheet && navType === 'POP'
     setFirstSheet(false)
-    setSeenPops(getPopCount())
     setKept({ key: splat, match, openVariant: isPop ? popVariant() : 'slide' })
   }
   const shown = match ?? kept?.match ?? null

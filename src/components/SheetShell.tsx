@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useReducedMotion } from '../animations/useReducedMotion'
 import { useSheetDrag } from '../animations/useSheetDrag'
 import { gsap, useGSAP } from '../lib/gsap'
@@ -72,7 +72,8 @@ export function SheetShell({
   // All movement is px on one axis: y for bottom, x for side (spec 03 §8.3)
   const axis = presentation === 'side' ? 'x' : 'y'
 
-  useEffect(() => {
+  // Layout effect, declared before useGSAP: an instant close reads openRef in the same commit
+  useLayoutEffect(() => {
     openRef.current = open
   }, [open])
 
@@ -86,7 +87,7 @@ export function SheetShell({
     onExited?.()
   }
   const finishRef = useRef(finish)
-  useEffect(() => {
+  useLayoutEffect(() => {
     finishRef.current = finish
   })
   // Never leave the page locked if the sheet unmounts mid-exit
@@ -121,6 +122,9 @@ export function SheetShell({
       const scrim = scrimRef.current
       const grain = grainRef.current
       if (!dialog || !panel || !scrim || !grain) return
+      // Current before anything below can call finish synchronously (instant close)
+      openRef.current = open
+      finishRef.current = finish
       // The sheet's grain fades together with the scrim, so the texture never pops
       const fades = [scrim, grain]
 
