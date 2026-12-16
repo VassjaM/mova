@@ -141,7 +141,14 @@ summary,
   height: 100dvh;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
+  /* minmax(0, …): an auto column would grow to the track's min-content (3 panels + chip row) */
+  grid-template-columns: minmax(0, 1fr);
   overflow: clip;
+}
+
+/* overflow: clip is no scroll container, so grid items keep min-width: auto without this */
+.shell > * {
+  min-width: 0;
 }
 
 /* clip, not hidden: hidden is a scroll container the browser may scroll sideways on focus */
@@ -160,6 +167,7 @@ summary,
 
 .pager-panel {
   flex: 0 0 calc(100% / 3);
+  min-width: 0;
   height: 100%;
   overflow-y: auto;
   overscroll-behavior-y: contain;
