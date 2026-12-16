@@ -63,6 +63,8 @@
         color: #a8a398; /* --text-mid */
       }
       .splash-fail[hidden] { display: none; }
+      /* A fading layer must not take taps (false alarm: the app booted after all) */
+      #splash[data-leaving] .splash-fail { pointer-events: none; }
       .splash-fail p { margin: 0 0 12px; }
       .splash-fail button {
         height: 48px; padding: 0 20px; border: 0;

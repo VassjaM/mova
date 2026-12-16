@@ -71,6 +71,9 @@ export function whenSplashLeaving(): Promise<void> {
 export function replaySplash(): void {
   if (!splashClone || !styleClone || document.getElementById('splash')) return
   const splash = splashClone.cloneNode(true) as HTMLElement
+  // The copy may have been taken while a failure message was showing: start clean
+  splash.querySelector<HTMLElement>('.splash-fail')!.hidden = true
+  splash.setAttribute('aria-hidden', 'true')
   document.head.append(styleClone.cloneNode(true))
   document.body.prepend(splash)
   leaving = new Promise<void>((resolve) => {
