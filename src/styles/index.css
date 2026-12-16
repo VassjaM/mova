@@ -1,17 +1,105 @@
 @import 'tailwindcss';
-@import '@fontsource/bebas-neue';
-@import '@fontsource-variable/inter';
+@import './fonts.css';
 @import './tokens.css';
+@import './typography.css';
+@import './grain.css';
+
+/* Hover only for fine pointers: touch devices fire hover on tap (spec 01 §8) */
+@custom-variant hover (@media (hover: hover) and (pointer: fine) { &:hover });
 
 html,
 body {
   background-color: var(--bg);
   color: var(--text-hi);
-  font-family: var(--font-sans);
+  font-family: var(--font-text);
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  /* Bebas has one weight: never fake a bold */
+  font-synthesis: none;
+  /* Overscroll bounce shows the same color */
+  overscroll-behavior-y: none;
 }
 
-/* All stats use tabular numbers so digits don't jump while animating */
+/* Desktop: a centered column, a real desktop layout is out of scope */
+#root {
+  max-width: var(--column-max);
+  min-height: 100dvh;
+  margin-inline: auto;
+}
+
+button,
+a,
+summary,
+[role='button'],
+[role='spinbutton'] {
+  touch-action: manipulation;
+}
+
+/* Visible for keyboard focus only; the 3px gap keeps it apart from chalk fills */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Data numbers keep their width while they change */
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Safe area (iPhone): never under the notch, island or home indicator */
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 16px);
+}
+
+@utility px-safe {
+  padding-inline: max(env(safe-area-inset-left), var(--page-x))
+    max(env(safe-area-inset-right), var(--page-x));
+}
+
+/*
+ * Press feedback for anything pressable: scale down fast, settle back slower (spec 01 §8.1).
+ * Set --press-scale on the element to change the depth (Card uses 0.98).
+ */
+@utility pressable {
+  transition:
+    transform var(--dur-fast) var(--ease-snappy),
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    opacity var(--dur-fast) ease;
+
+  &:active:not(:disabled, [aria-disabled='true']) {
+    transform: scale(var(--press-scale, 0.97));
+    transition-duration: var(--dur-press), var(--dur-fast), var(--dur-fast), var(--dur-fast);
+  }
+}
+
+/* Reduced motion: no travel or scale, color and opacity changes stay (<= fast) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: color, background-color, border-color, opacity, fill, stroke !important;
+    scroll-behavior: auto !important;
+  }
+
+  .pressable:active {
+    transform: none !important;
+  }
+}
+
+/* Forced colors: chromeless buttons and cards stay visible */
+@media (forced-colors: active) {
+  button,
+  .card {
+    border: 1px solid ButtonText;
+  }
+
+  .card {
+    border-color: CanvasText;
+  }
 }
