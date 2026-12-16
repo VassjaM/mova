@@ -1,6 +1,6 @@
 # Spec 02 – Navigation (Phase 2)
 
-> Status: **Draft – waiting for user approval.** Nothing here is implemented until approved.
+> Status: **Approved by the user (2026-12-16).**
 > Author: advisor · Date: 2026-12-16 · Sources: PLAN.md §1, §6, §10, §12, §14 · spec 01 (design system, implemented) · `docs/decisions.md` · `.claude/skills/emil-design-eng`, `review-animations`
 > Resolves the `TODO(spec)` in PLAN §6.2: bottom bar design, swipe thresholds, transition animations.
 > Open questions for the user are in **§15** (3 questions, each with a recommendation).
