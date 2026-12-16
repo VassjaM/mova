@@ -659,3 +659,9 @@ Browsers cannot delete that forward entry; only the animation can be fixed (§2.
 - **A (recommended):** in steps: 64 px on the phone, 80 px on the tablet, 112 px on the desktop. Big and confident, and it still leaves room for content on a laptop.
 - B: 64 px everywhere. Calm, but on a wide desktop the title looks small.
 - C: even bigger, nearly filling the width (≈ 160–200 px). The strongest "Not Boring" look, but it pushes the content far down on laptops.
+
+### Answers (user, 2026-12-16)
+- Q1: **A** – rail (medium) / sidebar (expanded), one area at a time.
+- Q2: **A** – side sheet from the right on medium/expanded.
+- Q3: **A** – forward re-opens the sheet without a second animation (`hasUAVisualTransition`); buttons slide it.
+- Q4: **A** – stepped display titles 64 / 80 / 112 px.

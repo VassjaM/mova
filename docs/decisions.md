@@ -38,3 +38,7 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-16 – Bottom bar is nav links with `aria-current`, clip-path indicator, icon + label (spec 02 §5, §15 Q2).
 - 2026-12-16 – Sheets: one level, URL-backed, drag-to-dismiss on touch and pen only; Flip shared-element API reserved, not built (spec 02 §6).
 - 2026-12-16 – PLAN §6.2 `TODO(spec)` is resolved by spec 02.
+- 2026-12-16 – Responsive layout: compact (bottom bar + swipe), medium ≥768px (rail), expanded ≥1280px (sidebar); one area at a time on every size (user decision, spec 03 Q1).
+- 2026-12-16 – Sheets on medium/expanded are a side sheet from the right (user decision, spec 03 Q2).
+- 2026-12-16 – Back/forward via a Safari edge swipe shows/hides a sheet without MOVA's own animation (`hasUAVisualTransition`); button navigation slides (user decision, spec 03 Q3).
+- 2026-12-16 – Display titles step 64 / 80 / 112 px by layout size (user decision, spec 03 Q4).
