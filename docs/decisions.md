@@ -33,3 +33,8 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-16 – Navigation scroll model: each panel (Today/Crew/Me) scrolls on its own; the document never scrolls (user decision, spec 02 §15 Q1).
 - 2026-12-16 – Bottom bar shows inline SVG icons + labels, no icon library (user decision, spec 02 §15 Q2).
 - 2026-12-16 – MOVA always opens on Today; direct links still open their tab (user decision, spec 02 §15 Q3).
+- 2026-12-16 – Navigation history: tabs replace history entries, sheets push, back closes a sheet (spec 02 §2.2).
+- 2026-12-16 – Pager gestures: 10 px axis lock, 30° angle, 24 px edge zone, 25 % commit, 400 px/s flick; implemented with raw pointer events (spec 02 §4).
+- 2026-12-16 – Bottom bar is nav links with `aria-current`, clip-path indicator, icon + label (spec 02 §5, §15 Q2).
+- 2026-12-16 – Sheets: one level, URL-backed, drag-to-dismiss on touch and pen only; Flip shared-element API reserved, not built (spec 02 §6).
+- 2026-12-16 – PLAN §6.2 `TODO(spec)` is resolved by spec 02.
