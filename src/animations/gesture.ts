@@ -37,8 +37,8 @@ export function settleDuration(remainingPx: number, velocityPxPerS: number, min:
 
 export interface VelocityTracker {
   add(pos: number, timeMs: number): void
-  /** px/s over the last VELOCITY_WINDOW_MS, 0 when there is not enough data. */
-  velocity(): number
+  /** px/s over the VELOCITY_WINDOW_MS before `nowMs`; 0 when the finger rested (fewer than 2 samples). */
+  velocity(nowMs: number): number
   reset(): void
 }
 
@@ -50,10 +50,12 @@ export function createVelocityTracker(): VelocityTracker {
       // Keep only the recent window
       samples = samples.filter((s) => timeMs - s.t <= VELOCITY_WINDOW_MS)
     },
-    velocity() {
-      if (samples.length < 2) return 0
-      const first = samples[0]
-      const last = samples[samples.length - 1]
+    velocity(nowMs) {
+      // iOS sends no move events while the finger rests, so old samples must age out here
+      const recent = samples.filter((s) => nowMs - s.t <= VELOCITY_WINDOW_MS)
+      if (recent.length < 2) return 0
+      const first = recent[0]
+      const last = recent[recent.length - 1]
       const dt = last.t - first.t
       return dt > 0 ? ((last.pos - first.pos) / dt) * 1000 : 0
     },

@@ -76,6 +76,7 @@ export function SheetShell({
     headerRef,
     bodyRef,
     enabled: drag,
+    open,
     reduced,
     onDismiss: () => {
       dismissingRef.current = true
@@ -94,6 +95,9 @@ export function SheetShell({
       // The sheet's grain fades together with the scrim, so the texture never pops
       const fades = [scrim, grain]
 
+      // Dev only: StrictMode reverts the context and re-runs this effect, so it takes the
+      // "reopened during exit" branch and the open slide is skipped in `npm run dev`.
+      // Staging and production animate normally. Do not tune the open animation from dev.
       if (open) {
         dismissingRef.current = false
         const wasOpen = dialog.open
@@ -133,6 +137,8 @@ export function SheetShell({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
+      // A closing sheet is not touchable: nothing may interrupt the exit
+      data-closing={open ? undefined : ''}
       // Esc: run our exit animation instead of the instant native close
       onCancel={(event) => {
         event.preventDefault()
@@ -141,7 +147,7 @@ export function SheetShell({
       onClose={() => {
         if (openRef.current) onClose('slide')
       }}
-      className="m-0 h-full max-h-none w-full max-w-none overflow-clip bg-transparent p-0 text-text-hi backdrop:bg-transparent open:flex open:items-end"
+      className="m-0 h-full max-h-none w-full max-w-none overflow-clip bg-transparent data-[closing]:pointer-events-none p-0 text-text-hi backdrop:bg-transparent open:flex open:items-end"
     >
       <div ref={scrimRef} className="absolute inset-0 touch-none bg-scrim" onClick={() => onClose('slide')} aria-hidden="true" />
       <div

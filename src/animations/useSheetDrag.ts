@@ -19,6 +19,8 @@ interface SheetDragOptions {
   headerRef: RefObject<HTMLElement | null>
   bodyRef: RefObject<HTMLElement | null>
   enabled: boolean
+  /** False while the sheet closes: a drag then would kill the exit tween and strand the dialog. */
+  open: boolean
   reduced: boolean
   /** Called at release when the sheet is dismissed; the hook then runs the exit tween itself. */
   onDismiss: () => void
@@ -81,11 +83,13 @@ export function useSheetDrag(options: SheetDragOptions) {
       gsap.set(targets(), { opacity: 1 - clamp(y / panelHeight, 0, 1) })
     }
 
-    const end = (cancelled: boolean) => {
+    const end = (cancelled: boolean, releaseY: number, releaseTime: number) => {
       if (!active) return
       active = false
       const { reduced, onDismiss, onDismissed } = latest.current
-      const v = cancelled ? 0 : tracker.velocity() // px/s, positive = down
+      // A rested finger sends no move events: the release sample makes old speed age out
+      tracker.add(releaseY, releaseTime)
+      const v = cancelled ? 0 : tracker.velocity(releaseTime) // px/s, positive = down
       const dismiss = v >= FLICK_VELOCITY || (v > -FLICK_VELOCITY && y >= panelHeight * COMMIT_RATIO)
 
       if (dismiss) {
@@ -101,14 +105,15 @@ export function useSheetDrag(options: SheetDragOptions) {
         return
       }
       // Snap back
+      const snapDuration = reduced ? duration.fast : settleDuration(y, v, duration.base, duration.slow)
       gsap.to(panel, {
         y: 0,
-        duration: reduced ? duration.fast : settleDuration(y, v, duration.base, duration.slow),
+        duration: snapDuration,
         ease: reduced ? ease.snappy : ease.drawer,
       })
       gsap.to(targets(), {
         opacity: 1,
-        duration: reduced ? duration.fast : duration.base,
+        duration: snapDuration,
         ease: reduced ? ease.snappy : ease.drawer,
       })
     }
@@ -118,7 +123,7 @@ export function useSheetDrag(options: SheetDragOptions) {
     let headerDragging = false
     let headerStart = { x: 0, y: 0 }
     const onHeaderDown = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse' || headerPointer !== -1) return
+      if (event.pointerType === 'mouse' || headerPointer !== -1 || !latest.current.open) return
       headerPointer = event.pointerId
       headerDragging = false
       headerStart = { x: event.clientX, y: event.clientY }
@@ -137,7 +142,7 @@ export function useSheetDrag(options: SheetDragOptions) {
     const onHeaderEnd = (event: PointerEvent) => {
       if (event.pointerId !== headerPointer) return
       headerPointer = -1
-      if (headerDragging) end(event.type === 'pointercancel')
+      if (headerDragging) end(event.type === 'pointercancel', event.clientY, event.timeStamp)
       headerDragging = false
     }
 
@@ -145,12 +150,14 @@ export function useSheetDrag(options: SheetDragOptions) {
     let touchId: number | null = null
     let touchTaken = false
     let touchStartY = 0
+    let touchStartTime = 0
     let decided = false
     const onTouchStart = (event: TouchEvent) => {
-      if (touchId !== null) return // multi-touch: only the first finger counts
+      if (touchId !== null || !latest.current.open) return // multi-touch: only the first finger counts
       const touch = event.changedTouches[0]
       touchId = touch.identifier
       touchStartY = touch.clientY
+      touchStartTime = event.timeStamp
       decided = false
       touchTaken = false
     }
@@ -162,7 +169,7 @@ export function useSheetDrag(options: SheetDragOptions) {
         const typing = document.activeElement?.matches(TEXT_FIELD_SELECTOR) && body.contains(document.activeElement)
         const down = touch.clientY - touchStartY > 0
         touchTaken = body.scrollTop <= 0 && down && !typing
-        if (touchTaken) begin(touchStartY, event.timeStamp)
+        if (touchTaken) begin(touchStartY, touchStartTime)
       }
       if (!touchTaken) return
       // Stops the native scroll for the rest of this touch (only works before it started)
@@ -172,7 +179,7 @@ export function useSheetDrag(options: SheetDragOptions) {
     const onTouchEnd = (event: TouchEvent) => {
       if (!Array.from(event.changedTouches).some((t) => t.identifier === touchId)) return
       touchId = null
-      if (touchTaken) end(event.type === 'touchcancel')
+      if (touchTaken) end(event.type === 'touchcancel', event.changedTouches[0].clientY, event.timeStamp)
       touchTaken = false
     }
 
@@ -185,6 +192,9 @@ export function useSheetDrag(options: SheetDragOptions) {
     body.addEventListener('touchend', onTouchEnd)
     body.addEventListener('touchcancel', onTouchEnd)
     return () => {
+      // A route change mid-dismiss must not leave a tween calling back after unmount
+      const { scrimRef, grainRef } = latest.current
+      gsap.killTweensOf([panel, scrimRef.current, grainRef.current])
       header.removeEventListener('pointerdown', onHeaderDown)
       header.removeEventListener('pointermove', onHeaderMove)
       header.removeEventListener('pointerup', onHeaderEnd)

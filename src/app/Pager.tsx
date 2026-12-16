@@ -122,9 +122,10 @@ export function Pager({ panels, locked }: PagerProps) {
       phase = 'idle'
     }
 
-    const release = (cancelled: boolean) => {
+    const release = (cancelled: boolean, releaseX: number, releaseTime: number) => {
       // Finger velocity -> panel direction (positive = towards the next panel). Cancel: distance rule only
-      const v = cancelled ? 0 : -tracker.velocity()
+      tracker.add(releaseX, releaseTime)
+      const v = cancelled ? 0 : -tracker.velocity(releaseTime)
       const s = Math.round(startP)
       const p = lastRawP
       let target: number
@@ -147,6 +148,8 @@ export function Pager({ panels, locked }: PagerProps) {
     }
 
     const onPointerDown = (event: PointerEvent) => {
+      // A new primary touch is a new gesture: recovers from a lost pointerup/pointercancel
+      if (event.isPrimary && phase !== 'idle') endDrag()
       if (phase !== 'idle') {
         // A second finger: abort an undecided gesture, ignore it during a drag
         if (event.pointerId !== pointerId && phase === 'pending') phase = 'ignored'
@@ -201,8 +204,14 @@ export function Pager({ panels, locked }: PagerProps) {
 
     const onPointerEnd = (event: PointerEvent) => {
       if (event.pointerId !== pointerId) return
-      if (phase === 'dragging') release(event.type === 'pointercancel')
+      if (phase === 'dragging') release(event.type === 'pointercancel', event.clientX, event.timeStamp)
       else phase = 'idle'
+    }
+
+    // WebKit may still pan the panel vertically during a locked horizontal drag: stop that
+    // (only while dragging; in `pending` native vertical scroll must win)
+    const onTouchMove = (event: TouchEvent) => {
+      if (phase === 'dragging' && event.cancelable) event.preventDefault()
     }
 
     const onVisibility = () => {
@@ -212,8 +221,11 @@ export function Pager({ panels, locked }: PagerProps) {
       }
     }
 
+    let lastWidth = width()
     const resizeObserver = new ResizeObserver(() => {
-      // Resize / rotation: realign without animation
+      // Rotation / resize: realign without animation. A height-only change must not cut a settle
+      if (width() === lastWidth) return
+      lastWidth = width()
       killTween()
       setTrackX(-latest.current.index * width())
       emit()
@@ -252,6 +264,7 @@ export function Pager({ panels, locked }: PagerProps) {
     viewport.addEventListener('pointermove', onPointerMove)
     viewport.addEventListener('pointerup', onPointerEnd)
     viewport.addEventListener('pointercancel', onPointerEnd)
+    viewport.addEventListener('touchmove', onTouchMove, { passive: false })
     document.addEventListener('visibilitychange', onVisibility)
     resizeObserver.observe(viewport)
 
@@ -260,6 +273,7 @@ export function Pager({ panels, locked }: PagerProps) {
       viewport.removeEventListener('pointermove', onPointerMove)
       viewport.removeEventListener('pointerup', onPointerEnd)
       viewport.removeEventListener('pointercancel', onPointerEnd)
+      viewport.removeEventListener('touchmove', onTouchMove)
       document.removeEventListener('visibilitychange', onVisibility)
       resizeObserver.disconnect()
       killTween()
