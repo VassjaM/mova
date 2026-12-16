@@ -20,8 +20,16 @@ export interface SheetShellProps {
   openVariant?: SheetVariant
   /** How the sheet leaves. Default `slide`. */
   closeVariant?: SheetVariant
+  /** Bottom sheet on phones, side sheet on wide screens (spec 03 §8). Default `bottom`. */
+  presentation?: 'bottom' | 'side'
   /** Swipe down to dismiss (touch and pen only). Default true. */
   drag?: boolean
+}
+
+/** Distance that fully clears the screen edge: the panel's own height (bottom) or its way to the right edge (side). */
+function travelOf(panel: HTMLElement, presentation: 'bottom' | 'side'): number {
+  if (presentation === 'bottom') return panel.offsetHeight
+  return window.innerWidth - panel.getBoundingClientRect().left + Number(gsap.getProperty(panel, 'x'))
 }
 
 function CloseIcon() {
@@ -45,6 +53,7 @@ export function SheetShell({
   onExited,
   openVariant = 'slide',
   closeVariant = 'slide',
+  presentation = 'bottom',
   drag = true,
 }: SheetShellProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -60,6 +69,8 @@ export function SheetShell({
   const unlockRef = useRef<(() => void) | null>(null)
   const titleId = useId()
   const reduced = useReducedMotion()
+  // All movement is px on one axis: y for bottom, x for side (spec 03 §8.3)
+  const axis = presentation === 'side' ? 'x' : 'y'
 
   useEffect(() => {
     openRef.current = open
@@ -123,22 +134,23 @@ export function SheetShell({
         unlockRef.current ??= lockDocumentScroll()
         panel.focus({ preventScroll: true })
         gsap.killTweensOf([panel, ...fades])
-        const panelHeight = panel.offsetHeight
+        const travel = travelOf(panel, presentation)
         if (openVariant === 'instant') {
           // The browser already showed this state: appear at rest
-          gsap.set(panel, { y: 0, opacity: 1 })
+          gsap.set(panel, { x: 0, y: 0, opacity: 1 })
           gsap.set(fades, { opacity: 1 })
         } else if (reduced || openVariant === 'fade') {
           // Reduced: fade only, no travel
-          gsap.set(panel, { y: 0 })
+          gsap.set(panel, { x: 0, y: 0 })
           if (!wasOpen) gsap.set([panel, ...fades], { opacity: 0 })
           gsap.to([panel, ...fades], { opacity: 1, duration: duration.fast, ease: ease.snappy })
         } else if (wasOpen) {
           // Reopened during the exit: continue from the current position
-          gsap.to(panel, { y: 0, opacity: 1, duration: duration.slow, ease: ease.drawer })
+          gsap.to(panel, { [axis]: 0, opacity: 1, duration: duration.slow, ease: ease.drawer })
           gsap.to(fades, { opacity: 1, duration: duration.slow, ease: ease.snappy })
         } else {
-          gsap.fromTo(panel, { y: panelHeight, opacity: 1 }, { y: 0, duration: duration.slow, ease: ease.drawer })
+          gsap.set(panel, { x: 0, y: 0 })
+          gsap.fromTo(panel, { [axis]: travel, opacity: 1 }, { [axis]: 0, duration: duration.slow, ease: ease.drawer })
           gsap.fromTo(fades, { opacity: 0 }, { opacity: 1, duration: duration.slow, ease: ease.snappy })
         }
       } else if (dialog.open) {
@@ -149,13 +161,36 @@ export function SheetShell({
         } else if (reduced || closeVariant === 'fade') {
           gsap.to([panel, ...fades], { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: () => finishRef.current() })
         } else {
-          // Exit is faster than enter; starts from the current y
-          gsap.to(panel, { y: panel.offsetHeight, duration: duration.exit, ease: ease.drawer, onComplete: () => finishRef.current() })
+          // Exit is faster than enter; starts from the current position
+          gsap.to(panel, { [axis]: travelOf(panel, presentation), duration: duration.exit, ease: ease.drawer, onComplete: () => finishRef.current() })
           gsap.to(fades, { opacity: 0, duration: duration.exit, ease: ease.drawer })
         }
       }
     },
     { dependencies: [open, reduced], scope: dialogRef, revertOnUpdate: false },
+  )
+
+  // Presentation change (resize across tiers): same dialog, new layout, no animation (spec 03 §12)
+  const presentationRef = useRef(presentation)
+  useGSAP(
+    () => {
+      const dialog = dialogRef.current
+      const panel = panelRef.current
+      const scrim = scrimRef.current
+      const grain = grainRef.current
+      if (presentationRef.current === presentation) return
+      presentationRef.current = presentation
+      if (!dialog?.open || !panel || !scrim || !grain) return
+      gsap.killTweensOf([panel, scrim, grain])
+      // Closing: finish now (focus restore runs as usual). Otherwise show the open rest state
+      if (!openRef.current) {
+        finishRef.current()
+        return
+      }
+      gsap.set(panel, { x: 0, y: 0, opacity: 1 })
+      gsap.set([scrim, grain], { opacity: 1 })
+    },
+    { dependencies: [presentation], revertOnUpdate: false },
   )
 
   return (
@@ -164,6 +199,7 @@ export function SheetShell({
       aria-labelledby={titleId}
       // A closing sheet is not touchable: nothing may interrupt the exit
       data-closing={open ? undefined : ''}
+      data-presentation={presentation}
       // Esc: run our exit animation instead of the instant native close
       onCancel={(event) => {
         event.preventDefault()
@@ -172,18 +208,17 @@ export function SheetShell({
       onClose={() => {
         if (openRef.current) onClose('slide')
       }}
-      className="m-0 h-full max-h-none w-full max-w-none overflow-clip bg-transparent data-[closing]:pointer-events-none p-0 text-text-hi backdrop:bg-transparent open:flex open:items-end"
+      className="sheet-dialog m-0 h-full max-h-none w-full max-w-none overflow-clip bg-transparent p-0 text-text-hi backdrop:bg-transparent data-[closing]:pointer-events-none"
     >
       <div ref={scrimRef} className="absolute inset-0 touch-none bg-scrim" onClick={() => onClose('slide')} aria-hidden="true" />
       <div
         ref={panelRef}
         tabIndex={-1}
         // The extension hides the gap when a drag lifts the panel; the focus ring is not needed on a container
-        className="relative mx-auto flex w-full max-w-[var(--column-max)] flex-col rounded-t-xl bg-surface-1 outline-none after:absolute after:inset-x-0 after:top-full after:h-24 after:bg-surface-1 after:content-['']"
-        style={{ maxHeight: 'calc(100dvh - env(safe-area-inset-top) - 12px)' }}
+        className="sheet-panel relative flex flex-col bg-surface-1 outline-none"
       >
         <div ref={headerRef} className="shrink-0 touch-none">
-          <div className="mx-auto mt-2 h-[5px] w-9 rounded-full bg-text-low" aria-hidden="true" />
+          <div className="sheet-grabber mx-auto mt-2 h-[5px] w-9 rounded-full bg-text-low" aria-hidden="true" />
           <header className="flex items-center justify-between gap-3 py-1 pl-5 pr-2">
             <h2 id={titleId} className="type-title-m text-text-hi">
               {title}
@@ -191,7 +226,7 @@ export function SheetShell({
             <Button variant="ghost" size="icon" aria-label="Close" icon={<CloseIcon />} onClick={() => onClose('slide')} />
           </header>
         </div>
-        <div ref={bodyRef} className="pb-safe overflow-y-auto overscroll-contain px-5 pt-2">
+        <div ref={bodyRef} className="sheet-body pb-safe overflow-y-auto overscroll-contain px-5 pt-2">
           {children}
         </div>
       </div>

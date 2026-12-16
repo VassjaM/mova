@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SheetShell, type SheetVariant } from '../components/SheetShell'
 import { gsap, useGSAP } from '../lib/gsap'
+import { useLayoutTier } from '../lib/layout'
 import { duration, ease } from '../lib/motion'
 import { getPopCount, lastPopVisual } from './historyTransition'
 import { useShellInternals } from './ShellContext'
@@ -27,6 +28,7 @@ export function SheetHost({ tab, splat }: { tab: TabId; splat: string }) {
   const [seenPops, setSeenPops] = useState(getPopCount)
   const [firstSheet, setFirstSheet] = useState(true)
   const contentRef = useRef<HTMLDivElement>(null)
+  const compact = useLayoutTier() === 'compact'
 
   // Remember the last match so the sheet can animate out
   if (match && kept?.key !== splat) {
@@ -79,6 +81,8 @@ export function SheetHost({ tab, splat }: { tab: TabId; splat: string }) {
     <SheetShell
       open={open}
       title={def.title(params)}
+      presentation={compact ? 'bottom' : 'side'}
+      drag={compact}
       openVariant={openVariant}
       closeVariant={closeVariant}
       onClose={(intent) => closeSheet(intent)}
