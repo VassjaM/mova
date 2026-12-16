@@ -1,0 +1,310 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import {
+  AXIS_LOCK_PX,
+  AXIS_MAX_ANGLE_DEG,
+  CLICK_SUPPRESS_MS,
+  COMMIT_RATIO,
+  EDGE_ZONE,
+  FLICK_VELOCITY,
+  clamp,
+  createVelocityTracker,
+  rubberBand,
+  settleDuration,
+} from '../animations/gesture'
+import { useReducedMotion } from '../animations/useReducedMotion'
+import { gsap } from '../lib/gsap'
+import { duration, ease, sequence } from '../lib/motion'
+import { setProgress } from './pagerProgress'
+import { useShellInternals, type NavSource } from './ShellContext'
+import { TABS, type TabId } from './tabs'
+
+interface PagerProps {
+  panels: Record<TabId, ReactNode>
+  /** True while a sheet is open: gestures are ignored (spec 02 §6.8). */
+  locked: boolean
+}
+
+type Phase = 'idle' | 'pending' | 'dragging' | 'ignored'
+
+const AXIS_TAN = Math.tan((AXIS_MAX_ANGLE_DEG * Math.PI) / 180)
+const LAST_INDEX = TABS.length - 1
+// Text editing and nested horizontal scrollers keep their own gestures (spec 02 §4.2)
+const IGNORE_TARGET_SELECTOR = '[data-pager-ignore], input, textarea, select, [contenteditable]'
+
+/** Fractional position with rubber-band damping past either end (spec 02 §4.4). */
+function dampPosition(rawP: number, w: number): number {
+  if (rawP < 0) return -rubberBand(-rawP * w, w) / w
+  if (rawP > LAST_INDEX) return LAST_INDEX + rubberBand((rawP - LAST_INDEX) * w, w) / w
+  return rawP
+}
+
+interface PagerControls {
+  /** Move the track to a committed tab without a swipe (tap slide, or instant). */
+  goTo(index: number, source: NavSource): void
+}
+
+/**
+ * Three panels side by side on one track. Horizontal swipes use raw pointer events
+ * (spec 02 §4.1 allows this; the behaviour is the contract, not the library).
+ */
+export function Pager({ panels, locked }: PagerProps) {
+  const { index, goToTab, navSourceRef } = useShellInternals()
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const controlsRef = useRef<PagerControls | null>(null)
+  const reduced = useReducedMotion()
+
+  // Latest props for the long-lived gesture handlers
+  const latest = useRef({ index, locked, reduced, goToTab })
+  useLayoutEffect(() => {
+    latest.current = { index, locked, reduced, goToTab }
+  })
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current
+    const track = trackRef.current
+    if (!viewport || !track) return
+
+    const setTrackX = gsap.quickSetter(track, 'x', 'px') as (value: number) => void
+    const width = () => viewport.clientWidth
+    const currentX = () => Number(gsap.getProperty(track, 'x'))
+    const currentP = () => (width() > 0 ? -currentX() / width() : 0)
+    const emit = () => setProgress(currentP())
+
+    let tween: gsap.core.Tween | null = null
+    const killTween = () => {
+      tween?.kill()
+      tween = null
+    }
+
+    // Gesture state
+    let phase: Phase = 'idle'
+    let pointerId = -1
+    let startX = 0
+    let startY = 0
+    let startP = 0
+    let lastRawP = 0
+    const tracker = createVelocityTracker()
+
+    const settleTo = (target: number, velocityPxPerS: number) => {
+      killTween()
+      const targetX = -target * width()
+      const remaining = Math.abs(currentX() - targetX)
+      tween = gsap.to(track, {
+        x: targetX,
+        // Reduced: finish the user's own movement quickly, no long travel
+        duration: latest.current.reduced
+          ? duration.fast
+          : settleDuration(remaining, velocityPxPerS, duration.base, duration.slow),
+        ease: latest.current.reduced ? ease.snappy : ease.drawer,
+        onUpdate: emit,
+        onComplete: emit,
+      })
+    }
+
+    // A swipe that started on a card or button must not also open it
+    const armClickSuppression = () => {
+      const suppress = (event: Event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        cleanup()
+      }
+      const cleanup = () => {
+        viewport.removeEventListener('click', suppress, true)
+        window.clearTimeout(timer)
+      }
+      const timer = window.setTimeout(cleanup, CLICK_SUPPRESS_MS)
+      viewport.addEventListener('click', suppress, true)
+    }
+
+    const endDrag = () => {
+      delete viewport.dataset.dragging
+      phase = 'idle'
+    }
+
+    const release = (cancelled: boolean, releaseX: number, releaseTime: number) => {
+      // Finger velocity -> panel direction (positive = towards the next panel). Cancel: distance rule only
+      tracker.add(releaseX, releaseTime)
+      const v = cancelled ? 0 : -tracker.velocity(releaseTime)
+      const s = Math.round(startP)
+      const p = lastRawP
+      let target: number
+      if (Math.abs(v) >= FLICK_VELOCITY) {
+        target = v > 0 ? Math.ceil(p) : Math.floor(p) // a flick goes where the finger was going
+      } else if (p - s >= COMMIT_RATIO) {
+        target = s + 1
+      } else if (s - p >= COMMIT_RATIO) {
+        target = s - 1
+      } else {
+        target = s
+      }
+      target = clamp(clamp(target, s - 1, s + 1), 0, LAST_INDEX)
+
+      endDrag()
+      armClickSuppression()
+      // URL, aria-current and inert update now, not at the end of the tween
+      if (target !== latest.current.index) latest.current.goToTab(TABS[target].id, 'swipe')
+      settleTo(target, v)
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      // A new primary touch is a new gesture: recovers from a lost pointerup/pointercancel
+      if (event.isPrimary && phase !== 'idle') endDrag()
+      if (phase !== 'idle') {
+        // A second finger: abort an undecided gesture, ignore it during a drag
+        if (event.pointerId !== pointerId && phase === 'pending') phase = 'ignored'
+        return
+      }
+      if (event.pointerType === 'mouse') return // desktop uses the bar and keys
+      if (latest.current.locked) return
+      pointerId = event.pointerId
+      const target = event.target instanceof Element ? event.target : null
+      const inEdge = event.clientX < EDGE_ZONE || event.clientX > window.innerWidth - EDGE_ZONE
+      if (inEdge || target?.closest(IGNORE_TARGET_SELECTOR)) {
+        phase = 'ignored'
+        return
+      }
+      // A running settle is interrupted; the gesture continues from where the track is
+      killTween()
+      startP = currentP()
+      lastRawP = startP
+      startX = event.clientX
+      startY = event.clientY
+      tracker.reset()
+      tracker.add(event.clientX, event.timeStamp)
+      phase = 'pending'
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return
+      if (phase === 'pending') {
+        const dx = event.clientX - startX
+        const dy = event.clientY - startY
+        if (Math.hypot(dx, dy) < AXIS_LOCK_PX) return
+        if (Math.abs(dy) <= Math.abs(dx) * AXIS_TAN) {
+          phase = 'dragging'
+          viewport.dataset.dragging = ''
+          // Rebase so the track starts exactly under the finger (no jump at the lock)
+          startX = event.clientX
+        } else {
+          phase = 'ignored' // the browser scrolls vertically; the axis never changes mid-gesture
+          return
+        }
+      }
+      if (phase !== 'dragging') return
+      tracker.add(event.clientX, event.timeStamp)
+      const w = width()
+      const rawP = startP - (event.clientX - startX) / w
+      lastRawP = rawP
+      // Past either end the overshoot is damped, never a hard wall
+      const shown = dampPosition(rawP, w)
+      setTrackX(-shown * w)
+      setProgress(shown)
+    }
+
+    const onPointerEnd = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return
+      if (phase === 'dragging') release(event.type === 'pointercancel', event.clientX, event.timeStamp)
+      else phase = 'idle'
+    }
+
+    // WebKit may still pan the panel vertically during a locked horizontal drag: stop that
+    // (only while dragging; in `pending` native vertical scroll must win)
+    const onTouchMove = (event: TouchEvent) => {
+      if (phase === 'dragging' && event.cancelable) event.preventDefault()
+    }
+
+    const onVisibility = () => {
+      if (document.hidden && phase === 'dragging') {
+        endDrag()
+        settleTo(Math.round(startP), 0)
+      }
+    }
+
+    let lastWidth = width()
+    const resizeObserver = new ResizeObserver(() => {
+      // Rotation / resize: realign without animation. A height-only change must not cut a settle
+      if (width() === lastWidth) return
+      lastWidth = width()
+      killTween()
+      setTrackX(-latest.current.index * width())
+      emit()
+    })
+
+    controlsRef.current = {
+      goTo(target, source) {
+        // The swipe already runs its own settle; a tab change mid-drag waits for the release
+        if (source === 'swipe' || phase === 'dragging') return
+        killTween()
+        if (source === 'tap' && !latest.current.reduced) {
+          const steps = Math.max(1, Math.ceil(Math.abs(target - currentP()) - 1e-6))
+          tween = gsap.to(track, {
+            x: -target * width(),
+            duration: steps >= 2 ? sequence.pager.tapTwoSteps : sequence.pager.tapOneStep,
+            ease: ease.drawer,
+            onUpdate: emit,
+            onComplete: emit,
+          })
+          return
+        }
+        // key / pop / initial, or reduced motion: jump
+        setTrackX(-target * width())
+        emit()
+        if (source === 'tap') {
+          // Reduced: a short fade tells where the new panel came from
+          const incoming = track.children[target]
+          if (incoming) {
+            gsap.fromTo(incoming, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
+          }
+        }
+      },
+    }
+
+    viewport.addEventListener('pointerdown', onPointerDown)
+    viewport.addEventListener('pointermove', onPointerMove)
+    viewport.addEventListener('pointerup', onPointerEnd)
+    viewport.addEventListener('pointercancel', onPointerEnd)
+    viewport.addEventListener('touchmove', onTouchMove, { passive: false })
+    document.addEventListener('visibilitychange', onVisibility)
+    resizeObserver.observe(viewport)
+
+    return () => {
+      viewport.removeEventListener('pointerdown', onPointerDown)
+      viewport.removeEventListener('pointermove', onPointerMove)
+      viewport.removeEventListener('pointerup', onPointerEnd)
+      viewport.removeEventListener('pointercancel', onPointerEnd)
+      viewport.removeEventListener('touchmove', onTouchMove)
+      document.removeEventListener('visibilitychange', onVisibility)
+      resizeObserver.disconnect()
+      killTween()
+      controlsRef.current = null
+      delete viewport.dataset.dragging
+    }
+  }, [])
+
+  // A committed tab change: slide for a tap, jump otherwise (spec 02 §4.6)
+  useLayoutEffect(() => {
+    const source = navSourceRef.current
+    navSourceRef.current = 'pop'
+    controlsRef.current?.goTo(index, source)
+  }, [index, navSourceRef])
+
+  return (
+    <div ref={viewportRef} className="pager-viewport">
+      <div ref={trackRef} className="pager-track">
+        {TABS.map((tab, i) => (
+          <section
+            key={tab.id}
+            id={`panel-${tab.id}`}
+            aria-labelledby={`title-${tab.id}`}
+            className="pager-panel"
+            // Stay rendered (visible mid-swipe) but unreachable by focus, clicks and screen readers
+            inert={i !== index}
+          >
+            {panels[tab.id]}
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}

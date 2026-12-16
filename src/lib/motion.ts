@@ -35,6 +35,15 @@ export const sequence = {
   ring: {
     mountDelay: 0.1, // §8.5: ProgressRing draw on mount
   },
+  pager: {
+    tapOneStep: 0.3, // spec 02 §4.6: bar tap, one panel
+    tapTwoSteps: 0.36, // spec 02 §4.6: bar tap, Today <-> Me
+    // swipe settle uses duration.base .. duration.slow (spec 02 §4.5)
+  },
+  sheet: {
+    dismissMin: 0.16, // spec 02 §6.5: fastest drag-dismiss (= duration.fast, own name for the role)
+    // dismiss max = duration.exit; snap back = duration.base .. duration.slow
+  },
 } as const
 
 /** Cubic-bezier control points, identical to the --ease-* vars in tokens.css. */

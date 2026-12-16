@@ -60,6 +60,7 @@
   --card-pad: 20px;
   --card-pad-compact: 16px;
   --column-max: 480px;
+  --bar-h: 60px;
 
   /* Z-index */
   --z-base: 0;
