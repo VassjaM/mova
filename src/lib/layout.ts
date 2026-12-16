@@ -26,7 +26,10 @@ function subscribe(onChange: () => void): () => void {
   return () => lists.forEach((list) => list.removeEventListener('change', onChange))
 }
 
-/** Reactive, like useReducedMotion. */
+/**
+ * Reactive, like useReducedMotion. The matchMedia change fires inside the rendering steps and the
+ * store update renders before paint, so CSS and JS tiers never disagree on screen.
+ */
 export function useLayoutTier(): LayoutTier {
   return useSyncExternalStore(subscribe, getLayoutTier, () => 'compact')
 }

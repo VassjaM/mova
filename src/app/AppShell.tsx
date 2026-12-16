@@ -188,8 +188,23 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
       const target = event.target instanceof Element ? event.target : null
       lastNavHrefRef.current = target?.closest('nav[data-nav]') ? target.getAttribute('href') : null
     }
+    // Focus moved to another element outside the nav. A null target is not forgotten: that is also
+    // how focus is lost when the nav itself gets hidden by a tier change
+    const onFocusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget instanceof Element ? event.relatedTarget : null
+      if (next && !next.closest('nav[data-nav]')) lastNavHrefRef.current = null
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!(event.target instanceof Element && event.target.closest('nav[data-nav]'))) lastNavHrefRef.current = null
+    }
     document.addEventListener('focusin', onFocusIn)
-    return () => document.removeEventListener('focusin', onFocusIn)
+    document.addEventListener('focusout', onFocusOut)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      document.removeEventListener('focusin', onFocusIn)
+      document.removeEventListener('focusout', onFocusOut)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
   }, [])
 
   // Tier change: hand focus over to the same link in the nav that is now visible (spec 03 §12)
