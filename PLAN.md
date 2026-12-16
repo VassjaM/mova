@@ -246,7 +246,7 @@ transitions** (Flip) and close by **swipe down** or a close button.
   clearly dominant horizontal direction.
 - Every gesture has a visible button alternative + keyboard support on desktop.
 - Browser back button works (routes stay real URLs).
-- `TODO(spec)`: bottom bar design, swipe thresholds, transition animations.
+- Bottom bar design, swipe thresholds and transition animations: decided in `docs/specs/02-navigation.md`.
 
 ---
 

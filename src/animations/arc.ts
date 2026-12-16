@@ -15,7 +15,8 @@ export function setArc(el: SVGGeometryElement, fraction: number): void {
   const clamped = Math.min(Math.max(fraction, 0), 1)
   el.style.strokeDasharray = String(length)
   el.style.strokeDashoffset = String(length * (1 - clamped))
-  el.style.visibility = clamped > 0 ? 'visible' : 'hidden'
+  // 'inherit', not 'visible': a hidden ancestor (inactive pager panel) must still hide the arc
+  el.style.visibility = clamped > 0 ? 'inherit' : 'hidden'
 }
 
 /** Drop the dash so the stroke is drawn in full (needed before the ring morphs into the check). */

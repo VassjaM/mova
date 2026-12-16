@@ -7,12 +7,13 @@
   color-scheme: dark;
 
   /* Neutrals (warm) */
+  /* Colors, type size, grain, durations and z-grain are mirrored in index.html (launch splash, spec 04) */
   --bg: #0f0e0c;
   --surface-1: #181715;
-  --surface-2: #21201d;
+  --surface-2: #21201d; /* mirrored in index.html splash */
   --surface-3: #2b2a26;
   --text-hi: #f2eee6;
-  --text-mid: #a8a398;
+  --text-mid: #a8a398; /* mirrored in index.html splash */
   /* Small text only on --bg / --surface-1 (spec 01 §3.4) */
   --text-low: #8f8a7f;
   --line: rgb(242 238 230 / 0.08);
@@ -51,15 +52,33 @@
   --focus: var(--primary-text);
 
   /* Grain (static, over everything, spec 01 §4) */
-  --grain-opacity: 0.08;
+  --grain-opacity: 0.08; /* mirrored in index.html splash */
 
   /* Layout */
+  /* Compact values; medium / expanded override them below (spec 03 §14) */
   --page-x: 20px;
+  --page-top: 12px;
   --section-gap: 32px;
   --stack-gap: 12px;
   --card-pad: 20px;
   --card-pad-compact: 16px;
   --column-max: 480px;
+  --content-max: var(--column-max);
+  --measure: 36rem;
+  --card-min: 280px;
+  --aside-w: 320px;
+  --rail-w: 88px;
+  --rail-item-h: 72px;
+  --sidebar-w: 256px;
+  --nav-row-h: 56px;
+  --sheet-side-w: var(--column-max);
+  --sheet-inset: 12px;
+  /* Stepped display sizes for screen titles and hero numbers (spec 03 §7) */
+  --fs-display-title: 4rem;
+  --fs-display-hero: 9rem; /* mirrored in index.html splash (12rem at expanded) */
+  --bar-h: 60px;
+  /* Content end above the fixed bottom bar (spec 02 §3.2) */
+  --panel-end: calc(var(--bar-h) + env(safe-area-inset-bottom) + 32px);
 
   /* Z-index */
   --z-base: 0;
@@ -67,19 +86,51 @@
   --z-nav: 20;
   --z-sheet: 40;
   --z-toast: 50;
-  --z-grain: 100;
+  --z-grain: 100; /* mirrored in index.html splash (101 = this + 1) */
 
   /* Durations – must match src/lib/motion.ts (seconds there) */
   --dur-press: 100ms;
-  --dur-fast: 160ms;
+  --dur-fast: 160ms; /* mirrored in index.html splash */
   --dur-base: 240ms;
   --dur-slow: 400ms;
-  --dur-exit: 280ms;
+  --dur-exit: 280ms; /* mirrored in index.html splash */
   --dur-emphasis: 600ms;
   --dur-hold: 700ms;
   --dur-stagger: 40ms;
   --dur-spinner: 700ms;
   --dur-spinner-pulse: 1200ms;
+}
+
+/* Breakpoints: keep in sync with src/lib/layout.ts and the custom variants in index.css */
+/* Landscape phone and very short windows */
+@media (max-height: 499px) {
+  :root {
+    --bar-h: 48px;
+  }
+}
+
+/* medium */
+@media (min-width: 768px) and (min-height: 500px) {
+  :root {
+    --page-x: 32px;
+    --page-top: 32px;
+    --stack-gap: 16px;
+    --content-max: 720px;
+    /* No bottom bar on wide tiers */
+    --panel-end: 32px;
+    --fs-display-title: 5rem;
+  }
+}
+
+/* expanded */
+@media (min-width: 1280px) and (min-height: 500px) {
+  :root {
+    --page-x: 48px;
+    --page-top: 48px;
+    --content-max: 1120px;
+    --fs-display-title: 7rem;
+    --fs-display-hero: 12rem;
+  }
 }
 
 /* Radius and eases: literal values, so they are also emitted as CSS variables */
@@ -98,7 +149,7 @@
 
   /* Same curves as CustomEase in src/lib/motion.ts. No ease-in on purpose */
   --ease-*: initial;
-  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1); /* mirrored in index.html splash */
   --ease-soft: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);

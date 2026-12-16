@@ -7,6 +7,12 @@
 /* Hover only for fine pointers: touch devices fire hover on tap (spec 01 §8) */
 @custom-variant hover (@media (hover: hover) and (pointer: fine) { &:hover });
 
+/* Layout tiers (spec 03 §3). Keep in sync with src/lib/layout.ts and the @media blocks in tokens.css.
+   The height condition keeps a landscape phone compact, so it keeps its bar and swipe paging. */
+@custom-variant medium (@media (min-width: 768px) and (min-height: 500px));
+@custom-variant expanded (@media (min-width: 1280px) and (min-height: 500px));
+@custom-variant short (@media (max-height: 499px));
+
 html,
 body {
   background-color: var(--bg);
@@ -19,11 +25,19 @@ body {
   font-synthesis: none;
 }
 
-/* Desktop: a centered column, a real desktop layout is out of scope */
+/* The document scrolls (spec 02 §3). The gutter keeps desktop layouts from shifting when the sheet lock hides the scrollbar */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* A sheet is present: the page behind must not scroll (spec 02 §6.7) */
+html[data-scroll-lock] {
+  overflow: hidden;
+}
+
+/* No width cap here: the content frame caps itself per tier (spec 03 §4.1) */
 #root {
-  max-width: var(--column-max);
-  min-height: 100dvh;
-  margin-inline: auto;
+  min-height: 100svh;
 }
 
 button,
@@ -40,6 +54,11 @@ summary,
   outline-offset: 3px;
 }
 
+/* Last input was a tap/click: hide rings from code-moved focus (main.tsx). Text fields keep theirs. */
+html[data-input='pointer'] :focus-visible:not(input, textarea, select, [contenteditable]) {
+  outline: none;
+}
+
 /* Data numbers keep their width while they change */
 .tabular {
   font-variant-numeric: tabular-nums;
@@ -47,7 +66,7 @@ summary,
 
 /* Safe area (iPhone): never under the notch, island or home indicator */
 @utility pt-safe {
-  padding-top: max(env(safe-area-inset-top), 12px);
+  padding-top: max(env(safe-area-inset-top), var(--page-top));
 }
 
 @utility pb-safe {
@@ -98,6 +117,20 @@ summary,
   }
 }
 
+/* One content frame per panel: width capped per tier and centered (spec 03 §6.1) */
+@utility panel-frame {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+}
+
+/* Equal cards: 1 column on phones, more as the frame grows. min() keeps 320px screens from overflowing */
+@utility card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min), 100%), 1fr));
+  gap: var(--stack-gap);
+}
+
 /* Forced colors: chromeless buttons and cards stay visible */
 @media (forced-colors: active) {
   button,
@@ -131,4 +164,339 @@ summary,
   .spinner {
     animation: spinner-pulse var(--dur-spinner-pulse) linear infinite;
   }
+}
+
+/*
+ * App shell (spec 02 §3): the document scrolls, so Safari's toolbar shrinks like on any site.
+ * Only the active panel is in flow and sets the document height; the other two have zero height
+ * and are shown at their own saved position through a translateY (see Pager).
+ */
+.shell {
+  min-height: 100svh;
+}
+
+/* A grid item or child with min-width: auto would grow to its min-content (chip row, 300% track) */
+.shell > * {
+  min-width: 0;
+}
+
+/* clip on both axes: hides the neighbours sideways and cuts their overflowing content, so inactive
+   panels never add document height. clip is no scroll container, so sticky keeps working.
+   overflow-anchor: the browser must not correct the scroll position during a panel swap. */
+.pager-viewport {
+  overflow: clip;
+  overflow-anchor: none;
+  min-height: 100svh;
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Each panel keeps its own column; width 300% = three viewports, permanent layer for the drag */
+.pager-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  width: 300%;
+  will-change: transform;
+}
+
+.pager-panel {
+  min-width: 0;
+  /* Vertical pans scroll the document; horizontal ones belong to the pager */
+  touch-action: pan-y pinch-zoom;
+  padding-bottom: var(--panel-end);
+}
+
+/* Zero layout height: the document is only as tall as the active panel. The content still paints
+   (overflow is visible) and the viewport clips it. */
+.pager-panel:not([data-active]) {
+  height: 0;
+  padding-bottom: 0;
+}
+
+/* A horizontal drag is active: no text selection, and the pressed card must not stay pressed */
+[data-dragging] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[data-dragging] .pressable:active {
+  transform: none;
+}
+
+/* Bottom bar (spec 02 §5): two layers, the clipped active one carries the pill */
+/* Fixed: Safari moves it together with its own toolbar, no script involved (spec 02 §3.5) */
+.bottom-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: var(--z-nav);
+  background-color: var(--bg);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  /* A vertical drag here must not bounce the whole app */
+  touch-action: none;
+}
+
+/* Items stay together on a wide compact screen (iPad mini, landscape phone); the bar background is full width */
+.bar-items {
+  max-width: var(--column-max);
+  margin-inline: auto;
+  position: relative;
+  height: var(--bar-h);
+}
+
+.bar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 100%;
+}
+
+.bar-link,
+.bar-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.bar-link {
+  color: var(--text-mid);
+  transition: opacity var(--dur-fast) ease;
+}
+
+.bar-link:active {
+  opacity: 0.7;
+}
+
+/* Pressing the active tab dims its pill a little (the base link is hidden under it) */
+.bar-items:has(.bar-link[aria-current]:active) .bar-active {
+  opacity: 0.85;
+}
+
+.bar-active {
+  position: absolute;
+  inset: 0;
+  background-color: var(--surface-2);
+  color: var(--text-hi);
+  pointer-events: none;
+  /* Hidden until the first clip is written (BottomBar layout effect) */
+  clip-path: inset(0 100% 0 0);
+}
+
+/* The opacity press on bar links is kept under reduced motion (opacity only, spec 02 §5.5) */
+
+/* Landscape phone: icon beside the label, like iOS compact tab bars (spec 03 §5.1) */
+@media (max-height: 499px) {
+  .bar-link,
+  .bar-item {
+    flex-direction: row;
+    gap: 8px;
+  }
+}
+
+/* Side navigation: one component, rail at medium, sidebar at expanded (spec 03 §5.2, §5.3) */
+.side-nav-col {
+  display: none;
+  grid-area: nav;
+  border-right: 1px solid var(--line);
+}
+
+/* Sticky, not fixed: it stays in the grid and needs no offset for main.
+   svh: Safari's toolbar must not move the centered items. */
+.side-nav {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg);
+  padding-block: max(env(safe-area-inset-top), 16px) max(env(safe-area-inset-bottom), 16px);
+  padding-left: env(safe-area-inset-left);
+}
+
+.side-nav-brand {
+  color: var(--text-hi);
+  text-align: center;
+}
+
+/* Rail: three items stacked and vertically centered (thumb zone on an iPad held in landscape) */
+.side-nav-items {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.side-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: var(--rail-item-h);
+  height: var(--rail-item-h);
+  border-radius: var(--radius-m);
+  color: var(--text-mid);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    opacity var(--dur-fast) ease;
+}
+
+.side-link[aria-current='page'] {
+  background-color: var(--surface-2);
+  color: var(--text-hi);
+}
+
+.side-link:active {
+  opacity: 0.7;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .side-link:not([aria-current='page']):hover {
+    background-color: var(--surface-1);
+    color: var(--text-hi);
+  }
+
+  .bar-link:hover {
+    color: var(--text-hi);
+  }
+
+  /* Cards and links are clickable with a mouse */
+  a[href],
+  button:not(:disabled, [aria-disabled='true']),
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  html,
+  .sheet-body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-3) transparent;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 500px) {
+  /* medium: rail + one area. Every column is minmax(0, 1fr), never auto (a wide child must not widen the page) */
+  .shell {
+    display: grid;
+    grid-template-areas: 'nav main';
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  }
+
+  .side-nav-col {
+    display: block;
+  }
+
+  .pager-viewport {
+    grid-area: main;
+  }
+
+  .bottom-bar {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 500px) {
+  /* expanded: sidebar with big Bebas labels, top-aligned like a list */
+  .shell {
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  }
+
+  .side-nav {
+    padding: max(env(safe-area-inset-top), 32px) 16px 32px max(env(safe-area-inset-left), 16px);
+  }
+
+  .side-nav-brand {
+    text-align: left;
+    padding-inline: 16px;
+  }
+
+  .side-nav-items {
+    flex: none;
+    align-items: stretch;
+    justify-content: flex-start;
+    margin-top: 32px;
+  }
+
+  .side-link {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 16px;
+    width: auto;
+    height: var(--nav-row-h);
+    padding-inline: 16px;
+  }
+}
+
+/* Static pager mode (medium / expanded): one area at a time, no transforms (spec 03 §5.4) */
+.pager-viewport[data-mode='static'] .pager-track {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  will-change: auto;
+}
+
+.pager-viewport[data-mode='static'] .pager-panel {
+  grid-area: 1 / 1;
+}
+
+/* Nothing hidden may paint over the active panel */
+.pager-viewport[data-mode='static'] .pager-panel:not([data-active]) {
+  visibility: hidden;
+}
+
+/* Sheet layout per presentation (spec 03 §8). The same dialog stays mounted across a change. */
+.sheet-dialog[open] {
+  display: flex;
+  align-items: flex-end;
+}
+
+/* Bottom sheet: centered, width capped, rounded top, extension hides the gap when a drag lifts it */
+.sheet-panel {
+  width: 100%;
+  max-width: var(--column-max);
+  margin-inline: auto;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
+  border-top-left-radius: var(--radius-xl);
+  border-top-right-radius: var(--radius-xl);
+}
+
+.sheet-panel::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 6rem;
+  background-color: var(--surface-1);
+}
+
+/* Side sheet: floats at the right edge, full height, no grabber, no drag */
+.sheet-dialog[data-presentation='side'][open] {
+  align-items: stretch;
+  justify-content: flex-end;
+}
+
+.sheet-dialog[data-presentation='side'] .sheet-panel {
+  width: min(var(--sheet-side-w), calc(100vw - 2 * var(--sheet-inset)));
+  max-width: none;
+  max-height: none;
+  height: auto;
+  margin: max(var(--sheet-inset), env(safe-area-inset-top)) max(var(--sheet-inset), env(safe-area-inset-right))
+    max(var(--sheet-inset), env(safe-area-inset-bottom)) 0;
+  border-radius: var(--radius-xl);
+}
+
+.sheet-dialog[data-presentation='side'] .sheet-panel::after,
+.sheet-dialog[data-presentation='side'] .sheet-grabber {
+  display: none;
 }

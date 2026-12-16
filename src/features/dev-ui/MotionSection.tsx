@@ -1,4 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import {
+  SPLASH_DELAY_MS,
+  clearSplashTimings,
+  readSplashTimings,
+  replaySplash,
+  type SplashTiming,
+} from '../../app/splash'
 import { Button } from '../../components/Button'
 import { duration } from '../../lib/motion'
 import { Caption, Note, Section } from './Section'
@@ -35,7 +42,12 @@ function Track({ label, ease, durationVar }: { label: string; ease: string; dura
           }}
         />
       </div>
-      <Button size="s" variant="secondary" onClick={() => setRight((v) => !v)} aria-label={`Replay ${label}`}>
+      <Button
+        size="s"
+        variant="secondary"
+        onClick={() => setRight((v) => !v)}
+        aria-label={`Replay ${label}`}
+      >
         Play
       </Button>
     </div>
@@ -59,9 +71,48 @@ function SyncCheck() {
           <span className="text-text-hi">{name}</span>
           <span>css {css}ms</span>
           <span>ts {ts}ms</span>
-          <span className={same ? 'text-text-hi' : 'text-danger'}>{same ? 'match' : 'DIFFERENT'}</span>
+          <span className={same ? 'text-text-hi' : 'text-danger'}>
+            {same ? 'match' : 'DIFFERENT'}
+          </span>
         </div>
       ))}
+    </div>
+  )
+}
+
+/** Last boot timings (ms until the first view committed), newest first, to tune the delay. */
+function SplashTimings() {
+  const [timings, setTimings] = useState<SplashTiming[]>([])
+  // Read once on mount (after the shell's own mount effect recorded this load)
+  useEffect(() => {
+    queueMicrotask(() => setTimings(readSplashTimings()))
+  }, [])
+  if (timings.length === 0)
+    return <p className="type-body-s text-text-mid">No boots recorded yet.</p>
+  const sorted = timings.map((t) => t.ms).sort((x, y) => x - y)
+  const median = sorted[Math.floor(sorted.length / 2)]
+  return (
+    <div className="tabular type-body-s flex flex-col gap-1 text-text-mid">
+      <span className="text-text-hi">
+        median {median} ms · max {sorted[sorted.length - 1]} ms · delay {SPLASH_DELAY_MS} ms
+      </span>
+      {[...timings].reverse().map((t, i) => (
+        <span key={i}>
+          {t.ms} ms · {t.nav}
+        </span>
+      ))}
+      <div>
+        <Button
+          size="s"
+          variant="secondary"
+          onClick={() => {
+            clearSplashTimings()
+            setTimings([])
+          }}
+        >
+          Clear
+        </Button>
+      </div>
     </div>
   )
 }
@@ -76,10 +127,25 @@ export function MotionSection() {
         ))}
       </div>
 
+      <Caption>Launch splash (replays the exit; honors reduced motion)</Caption>
+      <div>
+        <Button size="s" variant="secondary" onClick={replaySplash}>
+          Replay splash
+        </Button>
+      </div>
+
+      <Caption>Boot timings (ms to the first view, last 10)</Caption>
+      <SplashTimings />
+
       <Caption>Durations (snappy ease)</Caption>
       <div className="flex flex-col gap-3">
         {DURATIONS.map((name) => (
-          <Track key={name} label={`${name} ${duration[name] * 1000}ms`} ease="ease-snappy" durationVar={`--dur-${name}`} />
+          <Track
+            key={name}
+            label={`${name} ${duration[name] * 1000}ms`}
+            ease="ease-snappy"
+            durationVar={`--dur-${name}`}
+          />
         ))}
       </div>
 
