@@ -94,6 +94,8 @@ export function Pager({ panels, locked }: PagerProps) {
     // scroll position, their saved one. Saved values are clamped to what the content still allows.
     const applyOffsets = (activeIndex: number) => {
       const y = window.scrollY
+      // An inactive panel has no end padding, but it will have once it is active again
+      const end = parseFloat(getComputedStyle(panels()[activeIndex]).paddingBottom) || 0
       panels().forEach((panel, i) => {
         // Static mode has no transforms at all (sticky elements need no transformed ancestor)
         const isStatic = latest.current.mode === 'static'
@@ -103,7 +105,7 @@ export function Pager({ panels, locked }: PagerProps) {
           return
         }
         const tab = TABS[i].id
-        const clamped = Math.min(getSaved(tab), Math.max(0, panel.scrollHeight - window.innerHeight))
+        const clamped = Math.min(getSaved(tab), Math.max(0, panel.scrollHeight + end - window.innerHeight))
         setSaved(tab, clamped)
         if (isStatic) gsap.set(panel, { clearProps: 'transform' })
         else gsap.set(panel, { y: y - clamped })
@@ -118,6 +120,12 @@ export function Pager({ panels, locked }: PagerProps) {
     let startP = 0
     let lastRawP = 0
     const tracker = createVelocityTracker()
+
+    // A touch that does not become a horizontal drag must not leave the track between two panels
+    const resumeSettle = () => {
+      if (tween) tween.resume()
+      else if (Math.abs(currentP() - latest.current.index) > 0.001) settleTo(latest.current.index, 0)
+    }
 
     const settleTo = (target: number, velocityPxPerS: number) => {
       killTween()
@@ -198,8 +206,9 @@ export function Pager({ panels, locked }: PagerProps) {
         phase = 'ignored'
         return
       }
-      // A running settle is interrupted; the gesture continues from where the track is
-      killTween()
+      // A running settle only pauses: it resumes if this touch turns into a scroll or a tap,
+      // and is killed at the axis lock if it becomes a swipe
+      tween?.pause()
       startP = currentP()
       lastRawP = startP
       startX = event.clientX
@@ -217,6 +226,8 @@ export function Pager({ panels, locked }: PagerProps) {
         if (Math.hypot(dx, dy) < AXIS_LOCK_PX) return
         if (Math.abs(dy) <= Math.abs(dx) * AXIS_TAN) {
           phase = 'dragging'
+          killTween()
+          startP = currentP()
           viewport.dataset.dragging = ''
           // Rebase so the track starts exactly under the finger (no jump at the lock)
           startX = event.clientX
@@ -225,6 +236,7 @@ export function Pager({ panels, locked }: PagerProps) {
           applyOffsets(latest.current.index)
         } else {
           phase = 'ignored' // the browser scrolls vertically; the axis never changes mid-gesture
+          resumeSettle()
           return
         }
       }
@@ -242,7 +254,10 @@ export function Pager({ panels, locked }: PagerProps) {
     const onPointerEnd = (event: PointerEvent) => {
       if (event.pointerId !== pointerId) return
       if (phase === 'dragging') release(event.type === 'pointercancel', event.clientX, event.timeStamp)
-      else phase = 'idle'
+      else {
+        phase = 'idle'
+        resumeSettle()
+      }
     }
 
     // WebKit may still pan the panel vertically during a locked horizontal drag: stop that
@@ -263,6 +278,11 @@ export function Pager({ panels, locked }: PagerProps) {
       // Rotation / resize: realign without animation. A height-only change must not cut a settle
       if (latest.current.mode === 'static' || width() === lastWidth) return
       lastWidth = width()
+      // Rotation mid-swipe: the gesture ends as ignored, its start position is stale
+      if (phase === 'dragging' || phase === 'pending') {
+        phase = 'ignored'
+        delete viewport.dataset.dragging
+      }
       killTween()
       setTrackX(-latest.current.index * width())
       emit()
@@ -292,8 +312,9 @@ export function Pager({ panels, locked }: PagerProps) {
       swap(next) {
         // Runs before paint, after React moved data-active / inert: one frame, no intermediate state
         setActiveTab(TABS[next].id)
-        applyOffsets(next) // clamp the others first, with the old document still in place
-        window.scrollTo({ top: getSaved(TABS[next].id), behavior: 'instant' })
+        applyOffsets(next) // re-clamp the saved positions against each panel's own content
+        // 'auto' = instant here: no global scroll-behavior: smooth exists (spec 02 §3.2)
+        window.scrollTo({ top: getSaved(TABS[next].id), behavior: 'auto' })
         // Read back: the browser may have clamped it. The others mirror the new position
         setSaved(TABS[next].id, window.scrollY)
         applyOffsets(next)
