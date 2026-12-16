@@ -13,6 +13,7 @@ import { DevToolbar } from './DevToolbar'
 import { HoldSection } from './HoldSection'
 import { MotionSection } from './MotionSection'
 import { SpacingSection } from './SpacingSection'
+import { TierProbe } from './TierProbe'
 import { TypographySection } from './TypographySection'
 
 /** /dev/ui: every token and component on one page, for testing on the iPhone. No data, no Supabase. */
@@ -21,8 +22,9 @@ export default function StyleguidePage() {
   const [tokensVersion, setTokensVersion] = useState(0)
 
   return (
-    <div className="min-h-dvh">
+    <div className="mx-auto min-h-dvh max-w-[var(--column-max)]">
       <DevToolbar onTokensChange={() => setTokensVersion((v) => v + 1)} />
+      <TierProbe />
       <main className="px-safe pb-safe">
         <ColorsSection version={tokensVersion} />
         <TypographySection />

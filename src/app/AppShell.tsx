@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { useLayoutTier, type LayoutTier } from '../lib/layout'
 import { prefersReducedMotion } from '../lib/motion'
 import { CrewPanel } from '../features/crew/CrewPanel'
 import { MePanel } from '../features/me/MePanel'
 import { TodayPanel } from '../features/today/TodayPanel'
 import { BottomBar } from './BottomBar'
 import { Pager } from './Pager'
+import { SideNav } from './SideNav'
 import { ShellContext, type CloseIntent, type NavSource, type ShellInternals } from './ShellContext'
 import { SheetHost } from './SheetHost'
+import { snapshotActive } from './scrollMemory'
 import { matchSheet, SHEETS } from './sheets'
 import { isTabId, TABS, tabIndex, type TabId } from './tabs'
 
@@ -18,6 +21,9 @@ const ARROW_IGNORE_SELECTOR =
   'input, textarea, select, [contenteditable], [role="slider"], [role="spinbutton"], [data-pager-ignore]'
 
 const MAIN_NAV_SELECTOR = 'nav[aria-label="Main"]'
+
+// Both navs are mounted; only the one of the current tier is visible (spec 03 §4.3)
+const visibleNav = (tier: LayoutTier) => `nav[data-nav="${tier === 'compact' ? 'bar' : 'side'}"]`
 
 function isInAppSheet(state: unknown): boolean {
   return (state as { sheet?: boolean } | null)?.sheet === true
@@ -43,19 +49,22 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
   const triggerRef = useRef<Element | null>(null)
   const pendingFocusRef = useRef<'link' | 'heading' | null>(null)
   const closingRef = useRef(false)
+  const lastNavHrefRef = useRef<string | null>(null)
   // Safari does not focus buttons on tap, so remember what was pressed last (focus restore)
   const lastPressedRef = useRef<Element | null>(null)
 
   // Latest values for callbacks that outlive a render (keeps the context value stable)
-  const latest = useRef({ tab, sheetOpen, splat, state: location.state as unknown })
+  const tier = useLayoutTier()
+  const latest = useRef({ tab, sheetOpen, splat, tier, state: location.state as unknown })
   useEffect(() => {
-    latest.current = { tab, sheetOpen, splat, state: location.state }
+    latest.current = { tab, sheetOpen, splat, tier, state: location.state }
   })
 
   const goToTab = useCallback<ShellInternals['goToTab']>(
     (target, source) => {
       const { tab: current, sheetOpen: locked } = latest.current
       if (locked || target === current) return
+      snapshotActive() // before React moves the active panel
       navSourceRef.current = source
       navigate(`/${target}`, { replace: true })
     },
@@ -97,10 +106,10 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
     [navigate],
   )
 
-  const scrollToTop = useCallback<ShellInternals['scrollToTop']>((target, instant = false) => {
-    const panel = document.getElementById(`panel-${target}`)
-    if (!panel || panel.scrollTop <= 0) return
-    panel.scrollTo({ top: 0, behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth' })
+  // Only the active panel is in flow, so "scroll the panel" is "scroll the document"
+  const scrollToTop = useCallback<ShellInternals['scrollToTop']>((_target, instant = false) => {
+    if (window.scrollY <= 0) return
+    window.scrollTo({ top: 0, behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth' })
   }, [])
 
   const clearCloseIntent = useCallback(() => setCloseIntent(null), [])
@@ -169,13 +178,47 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
   useEffect(() => {
     const pending = pendingFocusRef.current
     pendingFocusRef.current = null
-    if (pending === 'link') document.querySelector<HTMLElement>(`${MAIN_NAV_SELECTOR} a[href="/${tab}"]`)?.focus()
+    if (pending === 'link') document.querySelector<HTMLElement>(`${visibleNav(latest.current.tier)} a[href="/${tab}"]`)?.focus()
     else if (pending === 'heading') document.getElementById(`title-${tab}`)?.focus({ preventScroll: true })
   }, [tab])
+
+  // Remember the last focused nav link: a tier change can hide that nav and focus falls to <body>
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target instanceof Element ? event.target : null
+      lastNavHrefRef.current = target?.closest('nav[data-nav]') ? target.getAttribute('href') : null
+    }
+    // Focus moved to another element outside the nav. A null target is not forgotten: that is also
+    // how focus is lost when the nav itself gets hidden by a tier change
+    const onFocusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget instanceof Element ? event.relatedTarget : null
+      if (next && !next.closest('nav[data-nav]')) lastNavHrefRef.current = null
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!(event.target instanceof Element && event.target.closest('nav[data-nav]'))) lastNavHrefRef.current = null
+    }
+    document.addEventListener('focusin', onFocusIn)
+    document.addEventListener('focusout', onFocusOut)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      document.removeEventListener('focusin', onFocusIn)
+      document.removeEventListener('focusout', onFocusOut)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
+  }, [])
+
+  // Tier change: hand focus over to the same link in the nav that is now visible (spec 03 §12)
+  useEffect(() => {
+    const href = lastNavHrefRef.current
+    const active = document.activeElement
+    const lost = !active || active === document.body || active.closest('nav[data-nav]:not(' + visibleNav(tier) + ')')
+    if (href && lost) document.querySelector<HTMLElement>(`${visibleNav(tier)} a[href="${href}"]`)?.focus()
+  }, [tier])
 
   return (
     <ShellContext.Provider value={value}>
       <div className="shell">
+        <SideNav />
         <Pager panels={PANELS} locked={sheetOpen} />
         <BottomBar />
       </div>

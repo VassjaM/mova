@@ -54,13 +54,30 @@
   --grain-opacity: 0.08;
 
   /* Layout */
+  /* Compact values; medium / expanded override them below (spec 03 §14) */
   --page-x: 20px;
+  --page-top: 12px;
   --section-gap: 32px;
   --stack-gap: 12px;
   --card-pad: 20px;
   --card-pad-compact: 16px;
   --column-max: 480px;
+  --content-max: var(--column-max);
+  --measure: 36rem;
+  --card-min: 280px;
+  --aside-w: 320px;
+  --rail-w: 88px;
+  --rail-item-h: 72px;
+  --sidebar-w: 256px;
+  --nav-row-h: 56px;
+  --sheet-side-w: var(--column-max);
+  --sheet-inset: 12px;
+  /* Stepped display sizes for screen titles and hero numbers (spec 03 §7) */
+  --fs-display-title: 4rem;
+  --fs-display-hero: 9rem;
   --bar-h: 60px;
+  /* Content end above the fixed bottom bar (spec 02 §3.2) */
+  --panel-end: calc(var(--bar-h) + env(safe-area-inset-bottom) + 32px);
 
   /* Z-index */
   --z-base: 0;
@@ -81,6 +98,38 @@
   --dur-stagger: 40ms;
   --dur-spinner: 700ms;
   --dur-spinner-pulse: 1200ms;
+}
+
+/* Breakpoints: keep in sync with src/lib/layout.ts and the custom variants in index.css */
+/* Landscape phone and very short windows */
+@media (max-height: 499px) {
+  :root {
+    --bar-h: 48px;
+  }
+}
+
+/* medium */
+@media (min-width: 768px) and (min-height: 500px) {
+  :root {
+    --page-x: 32px;
+    --page-top: 32px;
+    --stack-gap: 16px;
+    --content-max: 720px;
+    /* No bottom bar on wide tiers */
+    --panel-end: 32px;
+    --fs-display-title: 5rem;
+  }
+}
+
+/* expanded */
+@media (min-width: 1280px) and (min-height: 500px) {
+  :root {
+    --page-x: 48px;
+    --page-top: 48px;
+    --content-max: 1120px;
+    --fs-display-title: 7rem;
+    --fs-display-hero: 12rem;
+  }
 }
 
 /* Radius and eases: literal values, so they are also emitted as CSS variables */

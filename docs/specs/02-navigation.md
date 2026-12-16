@@ -2,6 +2,7 @@
 
 > Status: **Approved by the user (2026-12-16).**
 > **Amended after review 02 (2026-12-16):** these changes adopt the reviewed implementation and do not change the agreed behaviour. Affected sections: §4.1 (raw pointer events, `touch-action` on the panels, `touchmove` guard), §4.2 (`startX` rebase, click suppression from release), §4.7, §6.5 + §12.3 (velocity window anchored to the release) and §7 / §7.3 (Filler, no `pan-x` on the chip row). See `docs/reviews/02-navigation-review.md`.
+> **Amendment 2 – document scroll (2026-12-16, user requirement after the iPhone test):** the scroll model of §3 is replaced. **The document scrolls**, so Safari's toolbar shrinks like on any website; panels are no longer scroll containers. This overrides §15 Q1 (answer A). Affected: §2.4, §3 (rewritten), §4.1, §4.7, §5.2, §5.6, §6.7, §11, §12.1, §13. Sheets on back/forward and wide layouts: amended by spec 03 (§2.2, §3–§8).
 > Author: advisor · Date: 2026-12-16 · Sources: PLAN.md §1, §6, §10, §12, §14 · spec 01 (design system, implemented) · `docs/decisions.md` · `.claude/skills/emil-design-eng`, `review-animations`
 > Resolves the `TODO(spec)` in PLAN §6.2: bottom bar design, swipe thresholds, transition animations.
 > Open questions for the user are in **§15** (3 questions, each with a recommendation).
@@ -87,54 +88,136 @@ Every tab change carries a **source**, which decides the animation (§4.6). It i
 - `/crew` opens the shell with Crew active, positioned **before first paint** (`useLayoutEffect`, no slide).
 - `/me/demo/settings` opens Me **and** the sheet. The sheet plays its normal open animation (§6.4). Closing it uses the `replace` branch (§2.2), so the history becomes `/me`.
 - Document title per tab: `Today · MOVA`, `Crew · MOVA`, `Me · MOVA`. With a sheet: `<Sheet title> · MOVA`.
-- `history.scrollRestoration = 'manual'` (set once in `main.tsx`). The document never scrolls (§3), and panels keep their own positions.
+- `history.scrollRestoration = 'manual'` (set once in `main.tsx`, unchanged by amendment 2). The browser must never restore a document scroll position on its own: MOVA restores per-tab positions itself (§3.3). A reload or deep link starts at the top.
 
 ---
 
-## 3. Shell layout & scroll architecture
+## 3. Shell layout & scroll architecture (rewritten by amendment 2: document scroll)
+
+> The original model ("the document never scrolls, each panel is its own scroll container", §15 Q1 A) is **superseded**. Reason: in Safari on the iPhone, the toolbar (bottom tab bar) only shrinks while the **document** scrolls, not when an inner `overflow` container scrolls. The user wants it to shrink like on any website.
 
 ```
-┌──────── #root (max-width 480px, centered on desktop) ────────┐
-│ .shell  (height: 100dvh; display: grid; grid-template-rows: 1fr auto; overflow: clip)
-│ ┌────────────── .pager-viewport (overflow: clip) ───────────┐ │
-│ │ .pager-track (width: 300%, display: flex, translateX)     │ │
-│ │ ┌─ panel today ─┐┌─ panel crew ─┐┌─ panel me ─┐           │ │
-│ │ │ own scroller  ││ own scroller ││ own scroller│           │ │
-│ │ └───────────────┘└──────────────┘└─────────────┘          │ │
-│ └───────────────────────────────────────────────────────────┘ │
-│ ┌────────────── nav.bottom-bar (--bar-h + safe area) ────────┐ │
-└───────────────────────────────────────────────────────────────┘
-SheetHost → <dialog> in the top layer (above everything except its own grain)
+document (html) scrolls ─────────────────────────────────────────────── window.scrollY
+#root
+└ .shell (min-height: 100svh)
+  └ main.pager-viewport (overflow: clip, min-height: 100svh)
+    └ .pager-track (grid, 3 columns, width 300%, translateX)
+      ┌ panel today [data-active] ┐┌ panel crew ───────────┐┌ panel me ─────────────┐
+      │ in flow: its height IS    ││ height: 0, content     ││ height: 0, content    │
+      │ the document height       ││ overflows, translateY  ││ overflows, translateY │
+      │                           ││ = scrollY − saved(crew)││ = scrollY − saved(me) │
+      │ … padding-bottom: bar     ││ (clipped by viewport)  ││                       │
+      └───────────────────────────┘└────────────────────────┘└───────────────────────┘
+nav.bottom-bar  position: fixed; bottom: 0 (+ safe area)        z: --z-nav
+.grain          position: fixed; top: 0; height: 100lvh        z: --z-grain
+SheetHost → <dialog> in the top layer; document scroll locked while present (§6.7)
 ```
 
-**Decision: the document does not scroll. Each panel is its own vertical scroll container.** (Confirm in §15 Q1.)
+### 3.1 Decision and consequences
 
-| Why | Detail |
+**The document scrolls. Only the active panel is in normal flow and sets the document height.** The two inactive panels stay mounted (React state, images and listeners survive). They sit in their own track columns beside the active one with **zero layout height**: their content overflows downwards and is clipped by the viewport. A vertical offset shows each one at its own saved position when it becomes visible during a swipe or a tap slide.
+
+| Gained | Cost, and how it is handled |
 |---|---|
-| Independent scroll positions for free | All three panels stay mounted, so each keeps its `scrollTop` while you visit the others. No save/restore, no flash |
-| Swiping between two scrolled panels just works | Both panels are visible side by side during the drag at their own positions. With document scrolling this needs fake offsets on the neighbours and a `scrollTo` jump at the end |
-| Predictable bar position | The bottom bar is a grid row, not `position: fixed`. With a non-scrolling document, Safari's toolbar does not collapse, so `100dvh` is stable and the bar never jumps |
-| Sheet scroll lock is trivial | There is no document scroll to lock (§6.7) |
+| Safari's toolbar shrinks while scrolling (user requirement) | Fixed bottom bar must cope with the moving toolbar (§3.5) |
+| Status-bar tap scrolls to the top natively | – |
+| Native document momentum + bounce, as on any website; browser find, keyboard Space/PageDown scrolling work without focus tricks | Per-tab scroll positions must be saved and restored (§3.3) |
+| | The neighbour must be shown at its own position during a swipe (§3.4) |
+| | Sheets need a document scroll lock (§6.7) |
+| | Safari's pull-to-refresh can now trigger at the top of the page (§3.6) |
 
-**Costs (accepted, see §15 Q1):**
-- In Safari (not installed to the home screen) the address/tab bar does not minimise while you scroll, so the visible content area is a bit smaller. In standalone mode (PWA, phase 8) this cost disappears.
-- Tapping the iOS status bar does not scroll a panel to the top (it only works for document scroll). **Compensation:** tapping the already active tab in the bottom bar scrolls that panel to the top (iOS convention, §5.6).
+### 3.2 CSS (`src/styles/index.css`)
 
-**Rubber band.** The decision "keep the native iOS bounce, no `overscroll-behavior` on the root" (decisions.md) stays. The bounce now lives where scrolling lives: every panel scroller bounces natively. Rules:
-- Panel scrollers: `overflow-y: auto; overscroll-behavior-y: contain` (keeps their own bounce, stops chaining to the page).
-- Root (`html`, `body`): **no** `overscroll-behavior` (unchanged).
-- Areas that must never pan the page (bottom bar, sheet scrim, sheet header): `touch-action: none`, so a vertical drag there cannot bounce the whole app.
+| Selector | Rules | Why |
+|---|---|---|
+| `html`, `body` | **No** `height`, **no** `overflow`, **no** `overscroll-behavior`. `html { scrollbar-gutter: stable; }` | The document is the scroller. The gutter keeps desktop layouts from shifting by a scrollbar width when the sheet lock hides the scrollbar |
+| `html` | **Never** `scroll-behavior: smooth` globally | Restores use `scrollTo({ behavior: 'instant' })`; a global smooth value would animate them |
+| `.shell` | `min-height: 100svh;` (compact: plain block; wide tiers: grid, spec 03 §4.2). **Not** `height: 100dvh`, **not** `overflow: clip` | A fixed shell height would make it a viewport-sized box and stop the document from scrolling |
+| `.pager-viewport` (a `<main>`, spec 03 §4.3) | `overflow: clip; overflow-anchor: none; min-height: 100svh; touch-action: pan-y pinch-zoom;` | `clip` on both axes: hides the neighbours sideways **and** cuts their overflowing content at the active panel's height, so inactive content never adds document height. `clip` is not a scroll container, so `position: sticky` inside still sticks to the document. `overflow-anchor: none`: Chrome's scroll anchoring must not "correct" the scroll position during a panel swap. `pinch-zoom` is newly allowed (zoom works with document scrolling) |
+| `.pager-track` | `display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; width: 300%; will-change: transform;` | Each panel keeps its own column (its x position on the track). `align-items: start`, so a panel's height is its own content, not the row's |
+| `.pager-panel` | `min-width: 0; touch-action: pan-y pinch-zoom; padding-bottom: var(--panel-end);` **no** `overflow`, **no** `height` | Panels are no longer scroll containers |
+| `.pager-panel:not([data-active])` | `height: 0; padding-bottom: 0;` | Zero layout height: the row (and the document) is only as tall as the active panel. The content still paints (overflow is visible), and the viewport clips it |
+| `[data-dragging]` rules | unchanged | |
 
-**CSS to add** (`src/styles/index.css`):
-- `.shell`: `height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: clip;`
-- `.pager-viewport`: `overflow: clip; touch-action: pan-y;` — `clip`, not `hidden`: `hidden` creates a scroll container that the browser may scroll sideways when something off-screen gets focus.
-- `.pager-track`: `display: flex; width: 300%; height: 100%; will-change: transform;` (permanent layer: no promotion hitch at drag start).
-- `.pager-panel`: `flex: 0 0 calc(100% / 3); height: 100%; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;` (the `touch-action` was added by amendment, §4.1), plus `padding-bottom: 32px` for the content end.
-- `[data-dragging]` on the viewport while a horizontal drag is active: `user-select: none; -webkit-user-select: none;` and `[data-dragging] .pressable:active { transform: none; }` (a button you started the swipe on must not stay pressed-in while the page moves).
+**`data-active`** is rendered by React on the committed panel, together with `inert` on the others (§4.9). Tokens: `--bar-h: 60px` (unchanged) and new `--panel-end: calc(var(--bar-h) + env(safe-area-inset-bottom) + 32px)`, the content end above the fixed bar (spec 03 §14 sets it to `32px` on wide tiers, where there is no bottom bar).
 
-Tokens added to `tokens.css`: `--bar-h: 60px` (§5.2).
+**Rule for all later specs:** no `position: fixed` inside a panel. Panels sit inside transformed ancestors (track `x`, panel `y`), and a transform turns `fixed` into "relative to the panel". Overlays go to the top layer (`<dialog>`) or a portal outside `.shell`.
 
-The global grain layer (`.grain`, fixed, z 100) stays as it is. Panels slide **under** a static grain, which is correct: the texture belongs to the glass, not to the page.
+### 3.3 Per-tab scroll memory
+
+New module `src/app/scrollMemory.ts` (no React state; plain module values):
+
+```ts
+export function setActiveTab(tab: TabId): void       // called only by the Pager's swap (below)
+export function snapshotActive(): void               // saved[active] = window.scrollY
+export function getSaved(tab: TabId): number         // 0 until visited
+export function setSaved(tab: TabId, y: number): void
+export function startTracking(): () => void          // one passive window 'scroll' listener: saved[active] = scrollY
+```
+
+**When positions are saved**
+- Continuously: the passive `scroll` listener writes `saved[active]`. Status-bar taps, keyboard scrolling, find-in-page: all covered.
+- **Synchronously before any commit**, because the listener may lag a frame: `goToTab()` calls `snapshotActive()` before `navigate()`; the pager calls it at the axis lock (§3.4); the popstate probe (spec 03 §2.2, installed in `main.tsx`) calls it first thing, before React Router reacts.
+
+**The swap** (Pager, `useLayoutEffect` on the committed index, **every source**: swipe, tap, key, pop, initial). It runs after React has moved `data-active`/`inert` and **before paint**, so no frame shows an intermediate state:
+
+```ts
+setActiveTab(next)
+window.scrollTo({ top: getSaved(next), behavior: 'instant' })
+const y = window.scrollY                      // read back: the browser may have clamped it
+setSaved(next, y)
+gsap.set(panel[next], { y: 0 })
+for (const i of inactive) gsap.set(panel[i], { y: y - getSaved(i) })
+// only then: start the tap slide (§4.6) or let the running swipe settle continue
+```
+
+Why nothing jumps: before the swap, the incoming panel had the offset `scrollY_old − saved(next)`, so its content at `saved(next)` sat at the viewport top. After the swap it is in flow and the document is at `saved(next)`: the same content at the same place. The outgoing panel gets the mirrored offset, so it keeps showing exactly what it showed. Both happen in one layout effect.
+
+**Clamping:** if an inactive panel's content got shorter while you were away, its saved value may exceed its new maximum. At the axis lock and in the swap, clamp each `saved(i)` to `max(0, panel[i].scrollHeight − window.innerHeight)` (`scrollHeight` still reports the content height of a zero-height panel).
+
+**Initial load, deep link, reload:** all positions are 0; `scrollRestoration = 'manual'` keeps the browser from restoring anything.
+
+### 3.4 During a swipe
+
+- `pending` → **native document scroll wins** (unchanged). If Safari starts scrolling it sends `pointercancel` and the gesture is `ignored`.
+- At the axis lock (`pending → dragging-x`): `snapshotActive()`, then set the neighbours' offsets from the **live** position: `gsap.set(panel[i], { y: window.scrollY − getSaved(i) })` (clamped, §3.3). The user may have scrolled since the last swap.
+- While `dragging-x`: the non-passive `touchmove` listener on the viewport (§4.1 amendment) calls `preventDefault()`, which now stops the **document** from scrolling. The axis rule and "no vertical scroll while dragging-x" are unchanged.
+- Release → `goToTab(target, 'swipe')` → the swap (§3.3) runs immediately (URL, `inert`, `data-active` and scroll position change at release, as before); the settle tween continues on the track `x`.
+- A touch always stops document momentum first (native), so `scrollY` is stable during `dragging-x`.
+
+### 3.5 Bottom bar: `position: fixed`
+
+| Rule | Value |
+|---|---|
+| Position | `position: fixed; inset-inline: 0; bottom: 0; z-index: var(--z-nav);` |
+| Height | `--bar-h` + `padding-bottom: env(safe-area-inset-bottom)`; `padding-inline: env(safe-area-inset-left/right)` (unchanged) |
+| Background | Opaque `--bg` + 1 px `--line` top border (unchanged). Content now scrolls **under** the bar, so it must stay opaque. No `backdrop-filter`. On Safari 26, a fixed element at the bottom edge is sampled to tint the toolbar: an opaque `--bg` gives a seamless `--bg` tint |
+| Content end | Every panel ends with `padding-bottom: var(--panel-end)`, so the last card scrolls fully above the bar |
+| Moving toolbar | **No JS positioning** (no `visualViewport` tracking, no `bottom: calc(…)` updates). Safari moves fixed bottom elements together with its own toolbar while it collapses/expands; any script would lag a frame behind it and fight it |
+| `touch-action: none` | Stays on the bar: a drag that starts on the bar neither scrolls the page nor rubber-bands |
+
+**Known WebKit issues (observe on the device, §13):** reports for Safari 26 describe fixed bottom elements shifting a few px while the toolbar starts to collapse (WebKit bug 297779), and a fixed bar ending up offset after the software keyboard was dismissed (FB20249802). Neither can be fixed from the page without fighting Safari. If the iPhone test shows a visible jump, report it. The first fallback to try is `position: sticky; bottom: 0` for the bar as the last child of `.shell`. Expect it to behave about the same; it is a 3-line change.
+
+### 3.6 Viewport units, rubber band, pull-to-refresh, grain
+
+| Topic | Rule |
+|---|---|
+| `svh` | In-flow minimum heights (`.shell`, `.pager-viewport`). Never changes while the toolbar moves, so scrolling never triggers a relayout |
+| `lvh` | The fixed grain layer: `position: fixed; top: 0; left: 0; width: 100%; height: 100lvh` instead of `inset: 0`, so no ungrained strip appears while the toolbar collapses (spec 01 §4 otherwise unchanged; still no repaint on scroll) |
+| `dvh` | Only inside the modal sheet (`max-height: calc(100dvh − …)`), where the document is locked and the toolbar does not move |
+| `vh` | Never |
+| Rubber band | Native **document** bounce at both ends; `html`/`body` keep **no** `overscroll-behavior` (decisions.md, review N10). Panels have no `overscroll-behavior` any more (not scrollers). The sheet body keeps `overscroll-behavior: contain` |
+| Pull-to-refresh | Safari reloads the page when you pull down hard at the top of a scrolling document. Accepted: a reload keeps the URL (tab, sheet), and in-progress workouts are kept in localStorage (PLAN §7.2). Observe on the device. If it fires by accident too often, the fix is `overscroll-behavior-y: contain` on `html`, which would need a user decision because it may also change the bounce |
+| Grain | Otherwise unchanged: fixed, static, over everything. Content scrolls under it |
+
+### 3.7 Other scroll behaviour
+
+| Topic | Rule |
+|---|---|
+| Tap on the active tab | `window.scrollTo({ top: 0, behavior })` (§5.6) |
+| Status-bar tap (iOS) | Native document scroll to top; the tracker records it |
+| Focus | Programmatic focus (arrow switch heading, sheet focus restore) keeps `preventScroll: true`; Tab moving into the active panel scrolls the document natively (wanted) |
+| Find in page | Searches the active panel only: `inert` content is excluded from find-in-page |
 
 ---
 
@@ -169,8 +252,9 @@ Observer.create({
 If Observer misbehaves with a second pointer on iOS (§4.7), the coder may implement the same behaviour with raw pointer events. **The behaviour in this section is the contract, not the library.**
 
 **Amendment (review 02): raw pointer events are the accepted implementation.** The pager uses `pointerdown/move/up/cancel` listeners on the viewport, not Observer. Consequences:
-- **`touch-action: pan-y` sits on each `.pager-panel` as well as on the viewport.** Each panel is its own scroll container, so it decides its own pans; the viewport rule alone would not govern them. The viewport keeps `pan-y` for touches that hit-test through an `inert` panel onto the track.
-- **Vertical lock during a horizontal drag:** a non-passive `touchmove` listener on the viewport calls `preventDefault()` while the state is `dragging-x`, and does nothing in `pending`. `touch-action` alone does not stop WebKit from starting a vertical pan in the middle of a swipe.
+- **`touch-action: pan-y pinch-zoom` sits on each `.pager-panel` as well as on the viewport** (amendment 2: panels are no longer scroll containers, the vertical pan now scrolls the document; `pinch-zoom` is allowed again). The viewport keeps it for touches that hit-test through an `inert` panel onto the track.
+- **Vertical lock during a horizontal drag:** a non-passive `touchmove` listener on the viewport calls `preventDefault()` while the state is `dragging-x`, and does nothing in `pending`. `touch-action` alone does not stop WebKit from starting a vertical pan in the middle of a swipe. With amendment 2 this blocks the **document** scroll (and so also Safari's toolbar collapse) for the rest of the drag.
+- **At the axis lock** the pager also snapshots the active scroll position and positions the neighbours at their saved offsets (§3.4).
 - **No stuck states:** a `pointerdown` with `isPrimary === true` always starts a new gesture and resets any stale state. Only non-primary pointers take the multi-touch branch (§4.7).
 
 ### 4.2 Gesture state machine
@@ -288,7 +372,8 @@ Why the tap is faster than a sheet (0.30 vs 0.40): the bar is used tens of times
 | Second finger before the axis decision | Abort: gesture `ignored`, track untouched |
 | Second finger during `dragging-x` | Ignored. Only the first `pointerId` moves the track (no jump) |
 | The swipe started on a button, card or link | At the **release** of a `dragging-x` gesture (amendment: the timer starts at release, not at the lock, so a drag longer than 400 ms cannot leak its click), the next `click` within 400 ms on the viewport is cancelled in the **capture** phase. The listener is one-shot: it is removed after firing or after 400 ms. The `[data-dragging]` CSS rule releases the press-in scale. Accepted cost: a real tap within 400 ms of a swipe release is swallowed while the content is still settling |
-| Swipe starts while a panel is momentum-scrolling vertically | The touch stops the momentum (native). The new gesture is judged normally |
+| Swipe starts while the document is momentum-scrolling vertically | The touch stops the momentum (native). The new gesture is judged normally; the neighbour offsets use the position at the axis lock (§3.4) |
+| Safari's toolbar is collapsed when a swipe commits to a panel saved at 0 | The swap scrolls the document to 0 (§3.3). Safari may expand its toolbar, as on any page that reaches the top. That is native behaviour, not ours to animate |
 | `visibilitychange` → hidden during `dragging-x` | Settle to the start index `s` |
 | Viewport resize / rotation (ResizeObserver on the viewport) | Kill any tween, `gsap.set(x = −index × newWidth)`, no animation |
 | A tab change arrives while `dragging-x` (e.g. the user pressed ← on a keyboard during a touch drag) | Ignored while dragging; the release decides |
@@ -320,8 +405,8 @@ Click handling: `onClick` → if a modifier key is held or `button !== 0`, let t
 
 | Part | Value |
 |---|---|
-| Bar | Grid row below the pager. Height `--bar-h` (**60 px**) + `padding-bottom: env(safe-area-inset-bottom)` (34 px on Face-ID iPhones → 94 px total). `padding-inline: env(safe-area-inset-left/right)` for landscape |
-| Background | `--bg`, a 1 px `--line` top border. **No** `backdrop-filter`, no transparency (content never scrolls under the bar, it ends above it) |
+| Bar | **`position: fixed` at the bottom (amendment 2, §3.5)**. Height `--bar-h` (**60 px**) + `padding-bottom: env(safe-area-inset-bottom)` (34 px on Face-ID iPhones → 94 px total). `padding-inline: env(safe-area-inset-left/right)` for landscape |
+| Background | Opaque `--bg`, a 1 px `--line` top border. **No** `backdrop-filter`, no transparency: content scrolls under the bar and ends above it thanks to `--panel-end` (§3.2) |
 | Grain | Nothing to do: the global grain layer covers the bar like everything else |
 | Items | Three equal columns (`grid-template-columns: repeat(3, 1fr)`), each the full bar height (60 px tall, ≈ 130 px wide at 390). Far above the 48 px minimum, and in the thumb zone by definition |
 | Item content | Icon 24 px over label, gap 2 px, centered |
@@ -370,8 +455,8 @@ Result: the pill slides with the finger, and the color of icon and label changes
 The bar items do **not** use the `pressable` scale: the base and active layers would scale out of sync. Feedback is the pill starting to move in the same frame as the tap (`click`), which is stronger than a scale. In addition, `:active` on a base link sets its icon/label opacity to 0.7 (`fast` `ease`); this also works under reduced motion.
 
 ### 5.6 Tap on the active tab
-- Scrolls that panel to the top: `scroller.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })`.
-- If the panel is already at the top: nothing.
+- Scrolls the document (the active panel) to the top: `window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })` (amendment 2). The iOS status-bar tap now does the same natively.
+- If `window.scrollY <= 0`: nothing.
 - With keyboard activation (`detail === 0`): `behavior: 'auto'` (instant).
 
 ---
@@ -475,7 +560,16 @@ Dismiss calls `closeSheet()` **at release** with `closeIntent = 'drag'`; `SheetS
 - **Focus trap:** native `<dialog>` + `showModal()` (unchanged). The background is inert.
 - **Initial focus:** the panel element (`tabIndex={-1}`, `autoFocus`), so no focus ring appears on the close button after a touch open, and VoiceOver starts at the dialog label.
 - **Restore:** after `onExited`, focus the stored trigger with `focus({ preventScroll: true })` if it is still connected and not inside an `inert` panel; otherwise focus the active panel's `<h1>`. On a deep link (no trigger), the panel heading.
-- **Scroll lock:** nothing to lock. The document never scrolls (§3), the panels are inert behind the modal dialog, the sheet body has `overscroll-behavior: contain`, and the scrim/header have `touch-action: none`. **No** `position: fixed` body hack, **no** `overflow: hidden` on `body`.
+- **Scroll lock (amendment 2).** `showModal()` makes the page inert but does **not** stop the document from scrolling: a drag on the scrim, or a scroll that chains out of a short sheet body, would scroll the page behind and move Safari's toolbar. So the document is locked while a sheet is present (open **or** exiting):
+
+  | Option | Verdict |
+  |---|---|
+  | **`overflow: hidden` on the root element** | **Chosen.** Keeps `scrollY` exactly (no jump, nothing to restore), and keeps the fixed bar and sticky elements where they are. WebKit honours root `overflow: hidden` for touch scrolling since iOS 16, and MOVA targets iOS 26. `html { scrollbar-gutter: stable }` (§3.2) prevents the desktop layout shift when the scrollbar disappears |
+  | `position: fixed` on `body` with `top: −scrollY`, restored with `scrollTo` on close | Rejected as default. It changes the document height to the viewport, so Safari re-expands its toolbar on open; on close it needs a `scrollTo` that can flash for a frame; and it breaks sticky elements (spec 03 side nav, Today aside). Kept only as the fallback if the device test fails |
+  | Global non-passive `touchmove` + `preventDefault` outside the sheet body | Rejected: fragile filtering (the sheet body, inputs, the drag hook all need exceptions), and it does nothing for wheel/keyboard scrolling on desktop |
+
+  **Implementation:** `src/lib/scrollLock.ts` exports `lockDocumentScroll(): () => void`. It is reference-counted, so the `/dev/ui` demo and a route sheet can never unlock each other. It sets `data-scroll-lock` on `<html>`, and CSS has `html[data-scroll-lock] { overflow: hidden; }`. `SheetShell` locks right after `showModal()` and unlocks right after `dialog.close()` (in `finish`, and in the unmount cleanup). The lock covers the exit animation, too. Belt and braces stay: the scrim and the header keep `touch-action: none`, and the sheet body keeps `overscroll-behavior: contain`.
+  **Device check (§13):** with a sheet open, dragging on the scrim or over-scrolling a short sheet body must neither scroll the page nor move Safari's toolbar. If it does, switch `scrollLock.ts` to the fixed-body technique. The module is the only place that changes.
 
 ### 6.8 Pager lock
 While a sheet is open (or closing): `observer.disable()`, arrow keys do nothing, the bar is covered by the dialog. Re-enable on `onExited`.
@@ -613,7 +707,9 @@ No changes. No Supabase calls. No user data. `/dev/ui` unchanged.
 | Back from `/me/demo/settings` that was opened in-app | Sheet fades out, URL `/me`, focus back on the trigger |
 | Fast repeated bar taps (Today → Me → Crew) | Each tap retargets the running tween from the current `x`; the pill follows; the final URL is the last tap |
 | Swipe while the tap slide runs | The press kills the tween; the swipe starts from the current fractional position |
-| Panel content updates while off-screen | Allowed (it is mounted); scroll position kept |
+| Panel content updates while off-screen | Allowed (it is mounted); its saved scroll position is kept and clamped to its new height at the next swipe/swap (§3.3) |
+| Document scrolled while a sheet opens from a deep link | Lock applies at `showModal()`; the position stays (§6.7) |
+| Software keyboard opens in a sheet input | The document is locked; Safari may scroll the visual viewport to show the input. Observe on the device (§13); no special handling |
 | `prefers-reduced-motion` changes mid-session | Next animation uses the new value (`useReducedMotion` is reactive) |
 | App returns from background | Nothing to restore; positions are live DOM state |
 | StrictMode double effects | Observer and listeners are created in `useGSAP`/effects and explicitly killed/removed in cleanup |
@@ -627,7 +723,9 @@ No changes. No Supabase calls. No user data. `/dev/ui` unchanged.
 | File | Action | Responsibility |
 |---|---|---|
 | `src/App.tsx` | change | Route table §2.1. Grain stays here |
-| `src/main.tsx` | change | `history.scrollRestoration = 'manual'` |
+| `src/main.tsx` | change | `history.scrollRestoration = 'manual'`; amendment 2: `startTracking()` from `scrollMemory`, and the popstate probe (spec 03 §2.2) calls `snapshotActive()` first |
+| `src/app/scrollMemory.ts` | **new (amendment 2)** | Per-tab saved positions, passive scroll tracker, `snapshotActive()` (§3.3) |
+| `src/lib/scrollLock.ts` | **new (amendment 2)** | Reference-counted `lockDocumentScroll()` (§6.7) |
 | `src/app/tabs.ts` | new | `TABS` (id, path, label, document title), `TabId`, `tabIndex(tab)` |
 | `src/app/ShellContext.tsx` | new | Provider + `useShell()` (§12.2); holds the nav-source ref and `closeIntent` |
 | `src/app/AppShell.tsx` | new | Validates `:tab`, renders `.shell` grid: `Pager` + `BottomBar` + `SheetHost`; arrow-key handler; document title |
@@ -650,6 +748,22 @@ No changes. No Supabase calls. No user data. `/dev/ui` unchanged.
 | `src/features/placeholder/DemoSheet.tsx` | new | §7.4 |
 | `LINKS.md` | change | §14 |
 | `docs/decisions.md` | change (after approval) | Entries listed in §14 |
+
+**Amendment 2 – file notes for the coder (document scroll).** One commit per row group, in this order. Each step leaves the app working:
+
+| File | Change |
+|---|---|
+| `src/styles/tokens.css` | Add `--panel-end: calc(var(--bar-h) + env(safe-area-inset-bottom) + 32px)` |
+| `src/styles/index.css` | `.shell`: `min-height: 100svh`, remove `height: 100dvh`, `display: grid`, `grid-template-*` and `overflow: clip` (compact is a plain block; spec 03 adds the wide grid). `.pager-viewport`: `overflow: clip; overflow-anchor: none; min-height: 100svh; touch-action: pan-y pinch-zoom`. `.pager-track`: grid, 3 × `minmax(0, 1fr)`, `align-items: start`, keep `width: 300%` and `will-change`; remove `height: 100%`. `.pager-panel`: remove `height`, `overflow-y`, `overscroll-behavior-y`, `-webkit-overflow-scrolling`; `touch-action: pan-y pinch-zoom`; `padding-bottom: var(--panel-end)`. New `.pager-panel:not([data-active]) { height: 0; padding-bottom: 0; }`. `.bottom-bar`: `position: fixed; inset-inline: 0; bottom: 0; z-index: var(--z-nav)`. `html { scrollbar-gutter: stable }`, `html[data-scroll-lock] { overflow: hidden }`. Keep `.shell > * { min-width: 0 }` |
+| `src/styles/grain.css` | `.grain`: `top: 0; left: 0; width: 100%; height: 100lvh` instead of `inset: 0` (§3.6) |
+| `src/app/scrollMemory.ts` | New (§3.3) |
+| `src/main.tsx` | `startTracking()` once, next to `scrollRestoration` |
+| `src/app/Pager.tsx` | Render `data-active` on the committed panel. New swap in a `useLayoutEffect` on `index` that runs **before** `controlsRef.current.goTo(...)` (merge it into the existing effect: swap first, then slide/jump), §3.3. At the axis lock: `snapshotActive()` + neighbour offsets (§3.4). Panel `y` offsets via `gsap.set(panel, { y })` (the panels are not touched by any other transform). ResizeObserver: also re-clamp and reapply the neighbour offsets after a width change |
+| `src/app/AppShell.tsx` | `goToTab`: `snapshotActive()` before `navigate()`. `scrollToTop`: `window.scrollTo` / `window.scrollY` (§5.6) |
+| `src/app/BottomBar.tsx` | No logic change (it is positioned by CSS) |
+| `src/lib/scrollLock.ts` | New (§6.7) |
+| `src/components/SheetShell.tsx` | Lock after `showModal()`, unlock after `dialog.close()` and on unmount (§6.7). `max-height` stays `100dvh`-based |
+| `src/features/*/…Panel.tsx` | No change needed (the panels never referenced their own scroller). `Filler` stays so every panel is ≥ 2.5 screens |
 
 `src/lib/gsap.ts` keeps registering all plugins (review N17: GSAP now ships in the main bundle; accepted consciously, because the pager needs Observer on the first screen anyway and the plugins are small next to the gain of one registration point).
 
@@ -749,6 +863,14 @@ Routing & history
 
 Pager
 - [ ] Vertical scrolling in every panel feels native (momentum, bounce at both ends) and never moves the pager, including diagonal scrolls.
+- [ ] **(Amendment 2)** Safari's toolbar (bottom tab bar) shrinks while scrolling down and comes back when scrolling up, on all three tabs.
+- [ ] **(Amendment 2)** The bottom bar stays glued to the bottom while the toolbar shrinks and grows: no visible jump beyond Safari's own movement, no gap under it, nothing under the home indicator. Same after opening and dismissing the keyboard in the sheet's Note input (report any offset; §3.5 lists known WebKit issues).
+- [ ] **(Amendment 2)** The last card of each panel scrolls fully above the bar.
+- [ ] **(Amendment 2)** Tapping the iOS status bar scrolls the active tab to the top.
+- [ ] **(Amendment 2)** Scroll Today far down, swipe to Crew (at the top), swipe back: Today is exactly where you left it. During both swipes the incoming panel is already at its own position, and nothing jumps at release or when the settle ends.
+- [ ] **(Amendment 2)** Same with bar taps, ← / → keys and after a back/forward pop: no frame shows the wrong position.
+- [ ] **(Amendment 2)** Pinch-zoom works on the page; a two-finger pinch never moves the pager.
+- [ ] **(Amendment 2, observe)** Pull hard at the top: report whether Safari's pull-to-refresh triggers too easily (§3.6).
 - [ ] A slow drag past a quarter of the width commits; below a quarter it springs back.
 - [ ] A short, quick flick commits.
 - [ ] Drag 40 %, then flick back → stays.
@@ -777,6 +899,7 @@ Sheets
 - [ ] Pulling up lifts the sheet slightly with resistance and no gap at the bottom.
 - [ ] Scrolling the 30-row list never drags the sheet; reaching the top and pulling with a **new** touch drags it.
 - [ ] The pager cannot be swiped while a sheet is open; the page behind never scrolls.
+- [ ] **(Amendment 2)** With a sheet open, dragging on the scrim or over-scrolling a short sheet body moves neither the page nor Safari's toolbar. After closing, the page is at exactly the same scroll position as before opening (no jump, no flash).
 - [ ] Focus the "Note" input: no zoom. Report how the keyboard and the sheet behave (observe only, not blocking).
 
 Reduced motion (iOS Settings → Accessibility → Motion → Reduce Motion), toggled mid-session
@@ -820,7 +943,7 @@ The Styleguide row stays.
 
 **docs/decisions.md** (added after approval):
 - Tabs replace history entries; sheets push; back closes a sheet (spec 02 §2.2).
-- Document does not scroll; each panel scrolls on its own (spec 02 §3, §15 Q1).
+- ~~Document does not scroll; each panel scrolls on its own (spec 02 §3, §15 Q1).~~ Superseded by amendment 2: the document scrolls; per-tab positions are saved and restored (§3).
 - Pager on GSAP Observer; thresholds 10 px / 30° / 24 px edge / 25 % / 400 px/s (spec 02 §4).
 - Bottom bar = nav links with `aria-current`, clip-path indicator, icon + label (spec 02 §5, §15 Q2).
 - Sheets: one level, URL-backed, drag-to-dismiss on touch only; Flip API reserved (spec 02 §6).
@@ -851,6 +974,6 @@ Each panel scrolling on its own makes swiping between scrolled panels clean and 
 Whatever you pick, a direct link (e.g. `/crew`) always opens that tab.
 
 ### Answers (user, 2026-12-16)
-- Q1: **A** – one scroll area per panel.
+- Q1: **A** – one scroll area per panel. **Superseded (user, 2026-12-16, after the iPhone test):** the document scrolls so Safari's toolbar shrinks (amendment 2, §3). Effectively option B; its costs (offsets, scroll restore) are solved in §3.3–§3.4.
 - Q2: **A** – icons + labels.
 - Q3: **A** – always open on Today.

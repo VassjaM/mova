@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { clamp } from '../animations/gesture'
 import { CrewIcon, MeIcon, TodayIcon } from '../components/icons/TabIcons'
+import { navLinkClick } from './navLinkClick'
 import { getProgress, subscribe } from './pagerProgress'
 import { useShell } from './ShellContext'
 import { TABS, type TabId } from './tabs'
@@ -30,7 +31,8 @@ function ItemContent({ id, label }: { id: TabId; label: string }) {
  * clipped to the pill rectangle, so the color flips exactly at the pill's edge (spec 02 §5.4).
  */
 export function BottomBar() {
-  const { tab, goToTab, scrollToTop } = useShell()
+  const shell = useShell()
+  const { tab } = shell
   const itemsRef = useRef<HTMLDivElement>(null)
   const activeRef = useRef<HTMLDivElement>(null)
 
@@ -45,6 +47,8 @@ export function BottomBar() {
 
     // Written straight to the DOM: no React state per frame (spec 02 §4.8)
     const render = (p: number) => {
+      // Hidden on wide tiers (display: none): nothing to draw
+      if (barWidth === 0) return
       const itemWidth = barWidth / TABS.length
       const pillWidth = itemWidth - PILL_INSET_X * 2
       const left = clamp(p, 0, TABS.length - 1) * itemWidth + PILL_INSET_X
@@ -65,17 +69,8 @@ export function BottomBar() {
     }
   }, [])
 
-  const handleClick = (event: MouseEvent<HTMLAnchorElement>, id: TabId) => {
-    // Cmd/Ctrl-click and friends keep the browser's link behaviour
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
-    event.preventDefault()
-    const byKeyboard = event.detail === 0
-    if (id === tab) scrollToTop(id, byKeyboard)
-    else goToTab(id, byKeyboard ? 'key' : 'tap')
-  }
-
   return (
-    <nav aria-label="Main" className="bottom-bar">
+    <nav aria-label="Main" data-nav="bar" className="bottom-bar">
       <div ref={itemsRef} className="bar-items">
         <div className="bar-grid">
           {TABS.map(({ id, path, label }) => (
@@ -84,7 +79,7 @@ export function BottomBar() {
               href={path}
               aria-current={id === tab ? 'page' : undefined}
               className="bar-link"
-              onClick={(event) => handleClick(event, id)}
+              onClick={(event) => navLinkClick(event, id, shell)}
             >
               <ItemContent id={id} label={label} />
             </a>

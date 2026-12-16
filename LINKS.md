@@ -20,6 +20,8 @@ Everything you can open, in one place. Keep this file updated whenever a page or
 | Demo sheet | [/today/demo](https://mova-vm.vercel.app/today/demo) (after release) | [/today/demo](https://mova-vm-staging.vercel.app/today/demo) | Phase-2 test sheet; also `/crew/demo/…`, `/me/demo/…`. Removed when real sheets exist |
 | Styleguide | [/dev/ui](https://mova-vm.vercel.app/dev/ui) | [/dev/ui](https://mova-vm-staging.vercel.app/dev/ui) | All tokens + components, hold-to-log, dev toolbar (palette, grain, gold tuner, slow-mo). Unlisted, not linked in the app. |
 
+All pages adapt to the screen: bottom bar on phones, rail on tablets (from 768 px), sidebar on desktops (from 1280 px). `/dev/ui` shows the current layout tier.
+
 ## Design previews (local files, open in the browser)
 
 | File | What it is |
