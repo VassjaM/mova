@@ -68,7 +68,7 @@ animation, but information stays quick to take in.
 | Gestures | GSAP Observer + Draggable | swipe navigation, swipe between exercises |
 | Routing | React Router | SPA |
 | Backend | Supabase (Postgres, Auth, RLS, Auth Hook, optional Realtime) | Free plan |
-| Hosting | Vercel (Hobby) | auto-deploy on push to `main` |
+| Hosting | Vercel (Hobby) | `main` → production (mova-vm.vercel.app), `staging` → test (mova-vm-staging.vercel.app) |
 | Avatars | `blobatar` | deterministic from the username |
 | Fonts | self-hosted via `@fontsource` | no Google Fonts CDN |
 | Charts | custom SVG + GSAP | full animation control |
@@ -133,7 +133,10 @@ Rules:
 2. **Approval:** I read the spec and approve it or request changes.
 3. **Build:** `coder` implements the spec on a feature branch.
 4. **Review:** `advisor` checks code against spec + conventions (+ `review-animations`).
-5. **Merge:** I test on the iPhone → merge into `main` → Vercel deploys.
+5. **Staging:** the feature branch is merged into `staging` → Vercel deploys it to
+   https://mova-vm-staging.vercel.app (protected by Vercel login) → I test on the iPhone.
+6. **Release:** after my OK, `staging` is merged into `main` → Vercel deploys production
+   (https://mova-vm.vercel.app).
 
 ### 5.3 Files in the repo
 
@@ -515,7 +518,7 @@ looks different every year/for every person.
 - Each feature in `src/features/<name>/` (components, hooks, queries together).
 - Only design tokens for colors/fonts/motion.
 - Commits: Conventional Commits, small and topical.
-- Branches: `feature/<name>` → merge into `main`.
+- Branches: `feature/<name>` → `staging` (iPhone test) → `main` (production).
 
 ---
 
