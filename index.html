@@ -6,9 +6,108 @@
     <meta name="color-scheme" content="dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>MOVA</title>
+    <!-- Launch splash (spec 04). Plain HTML/CSS, so it paints with the first frame.
+         tokens.css is not loaded yet, so every value below is a mirrored literal of a token.
+         If a CSP is added later, this inline <style> and the inline <script> need hashes. -->
+    <!-- crossorigin is required even on the same origin, or the preload is not reused -->
+    <link rel="preload" href="/fonts/bebas-neue-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <style id="splash-css">
+      /* #0f0e0c = --bg: prevents a white flash before any other CSS arrives */
+      html { background: #0f0e0c; color-scheme: dark; }
+      /* Own family name with block: a swap on the wordmark would be a visible jump (app text keeps swap) */
+      @font-face { font-family: 'Bebas Neue Splash'; src: url(/fonts/bebas-neue-latin-400.woff2) format('woff2'); font-display: block; }
+      /* z-index 101 = --z-grain (100) + 1; 9rem = --fs-display-hero; fade 280ms = --dur-exit, cubic-bezier = --ease-snappy */
+      #splash {
+        --splash-size: 9rem;
+        position: fixed; inset: 0; z-index: 101;
+        display: grid; place-items: center;
+        background: #0f0e0c; /* --bg */
+        pointer-events: none;
+        transition: opacity 280ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      /* Same tile, size, opacity (--grain-opacity) and origin as the app's grain layer (grain.css),
+         so the two overlap pixel for pixel during the fade */
+      #splash::after {
+        content: ''; position: absolute; inset: 0;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px;
+        opacity: 0.08;
+      }
+      .splash-word {
+        /* --text-hi; 0.82 and -0.01em = type-display-hero */
+        font: 400 var(--splash-size) / 0.82 'Bebas Neue Splash', 'Arial Narrow', 'Impact', sans-serif;
+        letter-spacing: -0.01em; color: #f2eee6;
+        font-synthesis: none; -webkit-font-smoothing: antialiased;
+        text-box: trim-both cap alphabetic;
+        transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      /* Expanded tier: --fs-display-hero is 12rem there (keep in sync with src/lib/layout.ts) */
+      @media (min-width: 1280px) and (min-height: 500px) { #splash { --splash-size: 12rem; } }
+      /* Fade out: opacity, and the word recedes a little (normal path only) */
+      #splash[data-leaving] { opacity: 0; }
+      #splash[data-leaving] .splash-word { transform: scale(0.96); }
+      /* Warm load: short opacity-only blink. 160ms = --dur-fast */
+      #splash[data-fast] { transition-duration: 160ms; }
+      #splash[data-fast][data-leaving] .splash-word { transform: none; }
+      @media (prefers-reduced-motion: reduce) {
+        #splash { transition-duration: 160ms; }
+        #splash[data-leaving] .splash-word { transform: none; }
+      }
+      /* Like the app: no grain with higher contrast */
+      @media (prefers-contrast: more) { #splash::after { display: none; } }
+      /* Failure state: 32px below the wordmark, absolute so the wordmark never moves */
+      .splash-fail {
+        position: absolute; left: 0; right: 0;
+        top: calc(50% + var(--splash-size) * 0.41 + 32px);
+        text-align: center; pointer-events: auto;
+        font: 15px / 1.4 system-ui, -apple-system, sans-serif;
+        color: #a8a398; /* --text-mid */
+      }
+      .splash-fail[hidden] { display: none; }
+      .splash-fail p { margin: 0 0 12px; }
+      .splash-fail button {
+        height: 48px; padding: 0 20px; border: 0;
+        border-radius: 16px; /* --radius-m */
+        background: #21201d; /* --surface-2 */
+        color: #f2eee6; /* --text-hi */
+        font: inherit; font-weight: 600; cursor: pointer;
+      }
+      .splash-noscript {
+        position: fixed; left: 0; right: 0; bottom: calc(32px + env(safe-area-inset-bottom)); z-index: 102;
+        margin: 0; text-align: center;
+        font: 15px / 1.4 system-ui, -apple-system, sans-serif; color: #a8a398;
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" aria-hidden="true">
+      <span class="splash-word">MOVA</span>
+      <div class="splash-fail" hidden>
+        <p>MOVA couldn't start.</p>
+        <button type="button" onclick="location.reload()">Reload</button>
+      </div>
+    </div>
+    <noscript><p class="splash-noscript">MOVA needs JavaScript.</p></noscript>
     <div id="root"></div>
+    <script>
+      // Boot watchdog (spec 04 §8). Non-destructive: if the app boots later, markAppReady still removes the splash.
+      (function () {
+        function show(message) {
+          var splash = document.getElementById('splash')
+          if (!splash || splash.hasAttribute('data-leaving')) return
+          var fail = splash.querySelector('.splash-fail')
+          fail.querySelector('p').textContent = message
+          fail.hidden = false
+          splash.removeAttribute('aria-hidden')
+        }
+        // Capture phase: a script that fails to load fires error on its element, not on window
+        addEventListener('error', function (event) {
+          var target = event.target
+          if (target === window || (target && target.tagName === 'SCRIPT')) show("MOVA couldn't start.")
+        }, true)
+        addEventListener('unhandledrejection', function () { show("MOVA couldn't start.") })
+        setTimeout(function () { show('Taking longer than usual.') }, 10000)
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
