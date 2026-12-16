@@ -39,7 +39,15 @@
         font-synthesis: none; -webkit-font-smoothing: antialiased;
         text-box: trim-both cap alphabetic;
         transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
+        /* The word only appears when loading is slow. Base opacity 0, so cancelling the animation
+           (splash.ts fast path) leaves it hidden. 350ms delay = SPLASH_DELAY_MS
+           in src/app/splash.ts (keep in sync); 200ms is splash-only, no token; ease = --ease-snappy */
+        opacity: 0;
+        animation: splash-word-in 200ms cubic-bezier(0.23, 1, 0.32, 1) 350ms both;
       }
+      /* Fast path (splash.ts): the word must not start fading in during the exit */
+      #splash[data-fast] .splash-word { animation: none; opacity: 0; }
+      @keyframes splash-word-in { from { opacity: 0; } to { opacity: 1; } }
       /* Expanded tier: --fs-display-hero is 12rem there (keep in sync with src/lib/layout.ts) */
       @media (min-width: 1280px) and (min-height: 500px) { #splash { --splash-size: 12rem; } }
       /* Fade out: opacity, and the word recedes a little (normal path only) */
