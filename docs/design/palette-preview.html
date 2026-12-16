@@ -1,0 +1,326 @@
+<!doctype html>
+<!--
+  MOVA palette comparison (design artifact for spec 01 §3.2 / §13 Q1).
+  Static, self-contained, no external requests. Open directly in a browser.
+  Fonts load from node_modules via relative path when opened inside the repo;
+  otherwise system fallbacks are used (Bebas look-alike: Impact / Arial Narrow).
+  Contrast numbers are hand-computed WCAG 2.x ratios, before grain.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>MOVA – palette preview</title>
+<style>
+  @font-face {
+    font-family: 'Bebas Neue';
+    src: url('../../node_modules/@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Inter Variable';
+    src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+  }
+
+  :root {
+    --bg: #0E0E10;
+    --surface-1: #17171A;
+    --surface-2: #202024;
+    --surface-3: #2A2A2F;
+    --text-hi: #F4F4F5;
+    --text-mid: #A1A1AA;
+    --text-low: #83838C;
+    --line: rgb(255 255 255 / 0.08);
+    --danger: #FF4D6D;
+    --danger-bg: color-mix(in srgb, var(--danger) 14%, var(--bg));
+    --display: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+    --sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text-hi); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  body { padding: max(env(safe-area-inset-top), 16px) 16px 48px; }
+
+  /* Static grain, same technique as spec §4: SVG noise as background image on one fixed layer */
+  .grain {
+    position: fixed; inset: 0; pointer-events: none; z-index: 100; opacity: 0.06;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    background-size: 160px 160px;
+  }
+
+  header.page { max-width: 1680px; margin: 0 auto 24px; }
+  header.page h1 { font-family: var(--display); font-weight: 400; font-size: 64px; line-height: 0.9; margin: 0 0 8px; letter-spacing: 0; }
+  header.page p { color: var(--text-mid); font-size: 15px; line-height: 22px; margin: 0; max-width: 720px; }
+
+  .grid { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; max-width: 1680px; margin: 0 auto; }
+  .col { width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 24px; outline: 1px solid var(--line); }
+
+  /* Derived tokens per column (spec §3.3) */
+  .col {
+    --p20: color-mix(in srgb, var(--primary) 20%, var(--bg));
+    --p30: color-mix(in srgb, var(--primary) 30%, var(--bg));
+    --p45: color-mix(in srgb, var(--primary) 45%, var(--bg));
+    --p60: color-mix(in srgb, var(--primary) 60%, var(--bg));
+    --p75: color-mix(in srgb, var(--primary) 75%, var(--bg));
+  }
+
+  .tag { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-mid); font-feature-settings: 'case'; }
+  .name { font-family: var(--display); font-size: 32px; line-height: 0.95; letter-spacing: 0.01em; }
+  .swatches { display: flex; gap: 8px; }
+  .sw { flex: 1; border-radius: 10px; padding: 10px; min-height: 64px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+
+  .hero { display: flex; align-items: baseline; gap: 8px; }
+  .hero .num { font-family: var(--display); font-size: 120px; line-height: 0.82; color: var(--primary-text); font-variant-numeric: tabular-nums; }
+  .hero .unit { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; color: var(--text-mid); }
+
+  .btn { height: 56px; border: 0; border-radius: 16px; font: 600 15px/20px var(--sans); letter-spacing: 0.04em; text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 24px; width: 100%; font-feature-settings: 'case'; }
+  .btn-primary { background: var(--primary); color: var(--primary-ink); }
+  .row { display: flex; gap: 8px; }
+  .row .btn { height: 48px; }
+  .btn-secondary { background: var(--surface-2); color: var(--text-hi); }
+  .btn-ghost { background: transparent; color: var(--text-hi); outline: 1px solid var(--line); }
+  .btn-danger { background: var(--danger-bg); color: var(--danger); height: 48px; }
+
+  .viz { display: flex; gap: 16px; align-items: center; }
+  .ring { width: 120px; height: 120px; flex: none; position: relative; }
+  .ring .center { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .bars { flex: 1; height: 120px; display: flex; align-items: flex-end; gap: 6px; }
+  .bars div { flex: 1; border-radius: 6px 6px 2px 2px; }
+
+  .card { background: var(--surface-1); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .card h3 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  .card p { margin: 0; font-size: 15px; line-height: 22px; color: var(--text-mid); }
+  .card small { font-size: 13px; line-height: 18px; color: var(--text-low); }
+  .card .stat { font-family: var(--display); font-size: 44px; line-height: 0.92; color: var(--primary-text); font-variant-numeric: tabular-nums; }
+  .badge { align-self: flex-start; background: var(--accent); color: var(--accent-ink); font: 600 12px/16px var(--sans); letter-spacing: 0.08em; padding: 6px 10px; border-radius: 9999px; text-transform: uppercase; }
+
+  .hold { display: flex; align-items: center; gap: 16px; }
+  .hold svg { width: 88px; height: 88px; flex: none; }
+  .hold .txt { font-size: 13px; line-height: 18px; color: var(--text-mid); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--text-low); font-weight: 600; }
+  td { color: var(--text-mid); }
+  .ok { color: var(--text-hi); }
+  .bad { color: var(--danger); }
+  .note { font-size: 13px; line-height: 18px; color: var(--text-mid); margin: 0; }
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="page">
+  <h1>MOVA PALETTES</h1>
+  <p>Spec 01 §3.2. The user's original pair, then three refined pairs. Each column sits on <code>#0E0E10</code> with 6% static grain. "Fill" = buttons and solid shapes; "text" = numbers, icons, ring strokes on dark. Contrast ratios are listed per column (before grain).</p>
+</header>
+
+<main class="grid">
+
+  <!-- ============ USER ORIGINAL ============ -->
+  <section class="col" style="--primary:#D93508; --primary-text:#D93508; --primary-ink:#FFFFFF; --accent:#73CFE8; --accent-ink:#0E0E10;">
+    <div>
+      <div class="tag">0 · User original (untuned)</div>
+      <div class="name">Vermilion + Cyan</div>
+    </div>
+    <div class="swatches">
+      <div class="sw" style="background:#D93508;color:#fff">#D93508<br>13° · 93% · 44%</div>
+      <div class="sw" style="background:#73CFE8;color:#0E0E10">#73CFE8<br>193° · 72% · 68%</div>
+    </div>
+    <div class="hero"><span class="num">142.5</span><span class="unit">KG</span></div>
+    <button class="btn btn-primary">Start workout</button>
+    <div class="row"><button class="btn btn-secondary">Repeat last</button><button class="btn btn-ghost">Skip</button></div>
+    <button class="btn btn-danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete workout</button>
+    <div class="viz">
+      <div class="ring">
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-3)" stroke-width="10"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--primary-text)" stroke-width="10" stroke-linecap="round" stroke-dasharray="215.6 326.7" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="14 326.7" stroke-dashoffset="-232" transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="center">2/3</div>
+      </div>
+      <div class="bars">
+        <div style="height:40%;background:var(--p30)"></div><div style="height:55%;background:var(--p45)"></div><div style="height:35%;background:var(--p30)"></div><div style="height:70%;background:var(--p60)"></div><div style="height:62%;background:var(--p75)"></div><div style="height:96%;background:var(--accent)"></div><div style="height:80%;background:var(--primary)"></div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="badge">New PR</span>
+      <h3>Bench press</h3>
+      <div class="stat">87.5 KG</div>
+      <p>Up 2.5 kg from last week. Three sets of eight.</p>
+      <small>Logged today, 18:42</small>
+    </div>
+    <div class="hold">
+      <svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="44" fill="var(--primary)"/><path d="M38,57 L51,70 L75,44" fill="none" stroke="var(--primary-ink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="txt">Hold-to-log, completed state (disc flooded with primary).</span>
+    </div>
+    <table>
+      <tr><th>Pairing</th><th>bg</th><th>s1</th><th>s2</th><th>s3</th></tr>
+      <tr><td>Primary as text</td><td class="bad">4.10</td><td class="bad">3.80</td><td class="bad">3.45</td><td class="bad">3.03</td></tr>
+      <tr><td>Accent as text</td><td class="ok">10.9</td><td class="ok">10.1</td><td class="ok">9.1</td><td class="ok">8.0</td></tr>
+      <tr><td>Label on primary</td><td colspan="4">#FFF <span class="ok">4.71</span> · #F4F4F5 <span class="bad">4.28</span> · ink <span class="bad">4.10</span></td></tr>
+      <tr><td>Label on accent</td><td colspan="4">ink <span class="ok">10.9</span></td></tr>
+      <tr><td>Danger hue gap</td><td colspan="4">24° (13° vs 349°)</td></tr>
+    </table>
+    <p class="note">Exact complementary pair (13° / 193°), but the orange reads red and dim on black, small orange text fails AA, and the cyan is about 3× brighter than the orange, so the accent outshines the primary.</p>
+  </section>
+
+  <!-- ============ PAIR A – Ember + Lagoon (tuned user direction) ============ -->
+  <section class="col" style="--primary:#C9470C; --primary-text:#FF7A45; --primary-ink:#FFFFFF; --accent:#7FC6D6; --accent-ink:#0E0E10;">
+    <div>
+      <div class="tag">A · Tuned user direction · recommended</div>
+      <div class="name">Ember + Lagoon</div>
+    </div>
+    <div class="swatches">
+      <div class="sw" style="background:#C9470C;color:#fff">fill #C9470C<br>19° · 89% · 42%</div>
+      <div class="sw" style="background:#FF7A45;color:#0E0E10">text #FF7A45<br>17° · 100% · 64%</div>
+      <div class="sw" style="background:#7FC6D6;color:#0E0E10">#7FC6D6<br>191° · 51% · 67%</div>
+    </div>
+    <div class="hero"><span class="num">142.5</span><span class="unit">KG</span></div>
+    <button class="btn btn-primary">Start workout</button>
+    <div class="row"><button class="btn btn-secondary">Repeat last</button><button class="btn btn-ghost">Skip</button></div>
+    <button class="btn btn-danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete workout</button>
+    <div class="viz">
+      <div class="ring">
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-3)" stroke-width="10"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--primary-text)" stroke-width="10" stroke-linecap="round" stroke-dasharray="215.6 326.7" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="14 326.7" stroke-dashoffset="-232" transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="center">2/3</div>
+      </div>
+      <div class="bars">
+        <div style="height:40%;background:var(--p30)"></div><div style="height:55%;background:var(--p45)"></div><div style="height:35%;background:var(--p30)"></div><div style="height:70%;background:var(--p60)"></div><div style="height:62%;background:var(--p75)"></div><div style="height:96%;background:var(--accent)"></div><div style="height:80%;background:var(--primary)"></div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="badge">New PR</span>
+      <h3>Bench press</h3>
+      <div class="stat">87.5 KG</div>
+      <p>Up 2.5 kg from last week. Three sets of eight.</p>
+      <small>Logged today, 18:42</small>
+    </div>
+    <div class="hold">
+      <svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="44" fill="var(--primary)"/><path d="M38,57 L51,70 L75,44" fill="none" stroke="var(--primary-ink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="txt">Hold-to-log, completed state (deep fill, white check).</span>
+    </div>
+    <table>
+      <tr><th>Pairing</th><th>bg</th><th>s1</th><th>s2</th><th>s3</th></tr>
+      <tr><td>Primary-text</td><td class="ok">7.46</td><td class="ok">6.92</td><td class="ok">6.28</td><td class="ok">5.52</td></tr>
+      <tr><td>Fill as shape</td><td class="ok">4.03</td><td class="ok">3.74</td><td class="ok">3.39</td><td>2.99</td></tr>
+      <tr><td>Accent as text</td><td class="ok">10.1</td><td class="ok">9.33</td><td class="ok">8.47</td><td class="ok">7.45</td></tr>
+      <tr><td>Label on fill</td><td colspan="4">#FFF <span class="ok">4.78</span> · #F4F4F5 <span class="bad">4.35</span> · ink <span class="bad">4.03</span></td></tr>
+      <tr><td>Label on accent</td><td colspan="4">ink <span class="ok">10.1</span></td></tr>
+      <tr><td>Danger hue gap</td><td colspan="4">fill 30° · text 28°</td></tr>
+    </table>
+    <p class="note">Keeps your logic (deep orange fill with white labels, complementary sea blue). The hue moves from red toward real orange (13° → 19°), a brighter text tint carries numbers and rings, and the blue is calmer (saturation 72% → 51%) so it no longer outshines the orange.</p>
+  </section>
+
+  <!-- ============ PAIR B – Blaze + Deep teal ============ -->
+  <section class="col" style="--primary:#F57A22; --primary-text:#F57A22; --primary-ink:#0E0E10; --accent:#3FA39A; --accent-ink:#0E0E10;">
+    <div>
+      <div class="tag">B · Bright orange, muted teal</div>
+      <div class="name">Blaze + Deep teal</div>
+    </div>
+    <div class="swatches">
+      <div class="sw" style="background:#F57A22;color:#0E0E10">#F57A22<br>25° · 91% · 55%</div>
+      <div class="sw" style="background:#3FA39A;color:#0E0E10">#3FA39A<br>175° · 46% · 44%</div>
+    </div>
+    <div class="hero"><span class="num">142.5</span><span class="unit">KG</span></div>
+    <button class="btn btn-primary">Start workout</button>
+    <div class="row"><button class="btn btn-secondary">Repeat last</button><button class="btn btn-ghost">Skip</button></div>
+    <button class="btn btn-danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete workout</button>
+    <div class="viz">
+      <div class="ring">
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-3)" stroke-width="10"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--primary-text)" stroke-width="10" stroke-linecap="round" stroke-dasharray="215.6 326.7" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="14 326.7" stroke-dashoffset="-232" transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="center">2/3</div>
+      </div>
+      <div class="bars">
+        <div style="height:40%;background:var(--p30)"></div><div style="height:55%;background:var(--p45)"></div><div style="height:35%;background:var(--p30)"></div><div style="height:70%;background:var(--p60)"></div><div style="height:62%;background:var(--p75)"></div><div style="height:96%;background:var(--accent)"></div><div style="height:80%;background:var(--primary)"></div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="badge">New PR</span>
+      <h3>Bench press</h3>
+      <div class="stat">87.5 KG</div>
+      <p>Up 2.5 kg from last week. Three sets of eight.</p>
+      <small>Logged today, 18:42</small>
+    </div>
+    <div class="hold">
+      <svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="44" fill="var(--primary)"/><path d="M38,57 L51,70 L75,44" fill="none" stroke="var(--primary-ink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="txt">Hold-to-log, completed state (bright fill, dark check).</span>
+    </div>
+    <table>
+      <tr><th>Pairing</th><th>bg</th><th>s1</th><th>s2</th><th>s3</th></tr>
+      <tr><td>Primary as text</td><td class="ok">7.06</td><td class="ok">6.55</td><td class="ok">5.94</td><td class="ok">5.23</td></tr>
+      <tr><td>Accent as text</td><td class="ok">6.35</td><td class="ok">5.89</td><td class="ok">5.35</td><td class="ok">4.70</td></tr>
+      <tr><td>Label on primary</td><td colspan="4">ink <span class="ok">7.06</span> · #FFF <span class="bad">2.73</span></td></tr>
+      <tr><td>Label on accent</td><td colspan="4">ink <span class="ok">6.35</span> · #FFF <span class="bad">3.04</span></td></tr>
+      <tr><td>Danger hue gap</td><td colspan="4">36° (25° vs 349°)</td></tr>
+    </table>
+    <p class="note">The "glow" option: a true orange that lights up on black, with one token for everything and dark labels. The teal is muted and slightly darker than the orange, so the orange always leads. The calmest complement, but it moves away from your light blue.</p>
+  </section>
+
+  <!-- ============ PAIR C – Ember + Sand ============ -->
+  <section class="col" style="--primary:#C9470C; --primary-text:#FF7A45; --primary-ink:#FFFFFF; --accent:#E8CFA6; --accent-ink:#0E0E10;">
+    <div>
+      <div class="tag">C · Analogous, warm only</div>
+      <div class="name">Ember + Sand</div>
+    </div>
+    <div class="swatches">
+      <div class="sw" style="background:#C9470C;color:#fff">fill #C9470C<br>19° · 89% · 42%</div>
+      <div class="sw" style="background:#FF7A45;color:#0E0E10">text #FF7A45<br>17° · 100% · 64%</div>
+      <div class="sw" style="background:#E8CFA6;color:#0E0E10">#E8CFA6<br>37° · 59% · 78%</div>
+    </div>
+    <div class="hero"><span class="num">142.5</span><span class="unit">KG</span></div>
+    <button class="btn btn-primary">Start workout</button>
+    <div class="row"><button class="btn btn-secondary">Repeat last</button><button class="btn btn-ghost">Skip</button></div>
+    <button class="btn btn-danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete workout</button>
+    <div class="viz">
+      <div class="ring">
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-3)" stroke-width="10"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--primary-text)" stroke-width="10" stroke-linecap="round" stroke-dasharray="215.6 326.7" transform="rotate(-90 60 60)"/>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="14 326.7" stroke-dashoffset="-232" transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="center">2/3</div>
+      </div>
+      <div class="bars">
+        <div style="height:40%;background:var(--p30)"></div><div style="height:55%;background:var(--p45)"></div><div style="height:35%;background:var(--p30)"></div><div style="height:70%;background:var(--p60)"></div><div style="height:62%;background:var(--p75)"></div><div style="height:96%;background:var(--accent)"></div><div style="height:80%;background:var(--primary)"></div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="badge">New PR</span>
+      <h3>Bench press</h3>
+      <div class="stat">87.5 KG</div>
+      <p>Up 2.5 kg from last week. Three sets of eight.</p>
+      <small>Logged today, 18:42</small>
+    </div>
+    <div class="hold">
+      <svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="44" fill="var(--primary)"/><path d="M38,57 L51,70 L75,44" fill="none" stroke="var(--primary-ink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="txt">Hold-to-log, completed state (deep fill, white check).</span>
+    </div>
+    <table>
+      <tr><th>Pairing</th><th>bg</th><th>s1</th><th>s2</th><th>s3</th></tr>
+      <tr><td>Primary-text</td><td class="ok">7.46</td><td class="ok">6.92</td><td class="ok">6.28</td><td class="ok">5.52</td></tr>
+      <tr><td>Fill as shape</td><td class="ok">4.03</td><td class="ok">3.74</td><td class="ok">3.39</td><td>2.99</td></tr>
+      <tr><td>Accent as text</td><td class="ok">12.8</td><td class="ok">11.9</td><td class="ok">10.8</td><td class="ok">9.46</td></tr>
+      <tr><td>Label on fill</td><td colspan="4">#FFF <span class="ok">4.78</span> · ink <span class="bad">4.03</span></td></tr>
+      <tr><td>Label on accent</td><td colspan="4">ink <span class="ok">12.8</span></td></tr>
+      <tr><td>Danger hue gap</td><td colspan="4">fill 30° · text 28°</td></tr>
+    </table>
+    <p class="note">The calmest, most editorial option: a warm-only palette (orange plus sand, like a stadium at dusk). Very "Not Boring Weather". Celebrations pop less, because sand sits close to white text.</p>
+  </section>
+
+</main>
+</body>
+</html>

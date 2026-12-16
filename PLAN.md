@@ -78,41 +78,43 @@ animation, but information stays quick to take in.
 ## 4. Brand & visual design
 
 ### 4.1 Mood
-Dark, bold, athletic, calm. Big type, lots of black, one strong color.
+Dark, bold, athletic, calm. Big type, lots of black, chalk-white type and actions.
+One real color – a medal gold – reserved for achievements (palette F, see `docs/specs/01-design-system.md`).
 Reference images go into `docs/design/references/` and are the basis for the design spec.
 
 ### 4.2 Color system
 | Token | Purpose |
 |---|---|
-| `--bg` | Near-black, slightly grey (e.g. `#0E0E10` – final value in design spec) **with grain texture**. Makes up most of the UI. |
-| `--surface-1..3` | Slightly lighter greys for cards/sheets (elevation through lightness, not shadows) |
-| `--primary` | **One main color** |
-| `--primary-10..90` | Derived from primary (opacity + lighter/darker shades) for states, charts, rings |
-| `--accent` | **Max. one** second color, used sparingly (e.g. PRs, celebrations) |
+| `--bg` | Warm near-black `#0F0E0C` **with grain texture**. Makes up most of the UI. |
+| `--surface-1..3` | Slightly lighter warm greys for cards/sheets (elevation through lightness, not shadows) |
+| `--primary` | **Chalk** (warm near-white). The action color: carried by fill, size and position, not by hue |
+| `--primary-10..90` | Derived from primary (warm grey scale) for states, charts, rings |
+| `--accent` | **The only real hue** (medal gold), used sparingly and only for achievements (PRs, goal reached, celebrations, Wrapped highlights) |
 | `--text-hi / --text-mid / --text-low` | Text in three emphasis levels |
 | `--danger` | Only for destructive actions |
 
 Rules:
-- Color is the exception, black is the rule.
-- Charts use only primary shades (+ accent for highlights).
+- Black is the rule, chalk is the voice, gold is the reward.
+- Hierarchy comes from fill, size and position; there is never more than one primary (chalk-filled) action per view.
+- Charts use only chalk shades (warm greys) + gold for the record.
 - Contrast at least WCAG AA for text.
 
 ### 4.3 Grain texture
 - Subtle noise overlay over the whole background (SVG `feTurbulence` or a small
   tiled noise PNG, fixed, low opacity, `pointer-events: none`).
 - Must not hurt performance (no animated filter on large areas).
-- `TODO(spec)`: intensity, static vs. very slowly shifting.
+- Decided: opacity 0.08, static, over everything (details in `docs/specs/01-design-system.md`).
 
 ### 4.4 Typography
 | Role | Font | Use |
 |---|---|---|
 | Display | **Bebas Neue** (uppercase only) | Headlines, big numbers, stats, Wrapped |
-| Text | Candidate: **Inter** (alternatives: DM Sans, Manrope) | Body, labels, inputs |
+| Text | **Plus Jakarta Sans** (variable, self-hosted) | Body, labels, inputs |
 
 - Big type scale (e.g. display up to 96–140px on mobile for key numbers).
 - Bebas Neue never for running text or small labels (readability).
 - Tabular numbers (`font-variant-numeric: tabular-nums`) for all stats.
-- `TODO(spec)`: final text font + type scale after looking at the references.
+- Type scale: see `docs/specs/01-design-system.md`.
 
 ---
 
@@ -424,7 +426,7 @@ looks different every year/for every person.
 3. **Pick variants:** each slide has several text/layout variants. Choice by
    **seeded random** (`seed = userId + year`) → different per person, identical on reload.
 4. **Fill variables:** `{{favoriteExercise}}`, `{{totalWorkouts}}` etc.
-5. **Theme:** animation preset + primary shade from `wrapped/themes.json` via seed
+5. **Theme:** animation preset + gold/chalk emphasis from `wrapped/themes.json` via seed
    (stays within the MOVA color system).
 6. **Render:** each layout type (`big-number`, `ranking`, `chart`, `quote`,
    `badge`) is a React component with its own GSAP timeline. Navigate by tap/swipe like a story.
@@ -552,7 +554,7 @@ npm create vite@latest mova -- --template react-ts
 cd mova
 npm install
 npm install gsap @gsap/react @supabase/supabase-js react-router blobatar
-npm install @fontsource/bebas-neue @fontsource-variable/inter
+npm install @fontsource/bebas-neue @fontsource-variable/plus-jakarta-sans
 git init
 git add .
 git commit -m "chore: initial project setup"
@@ -613,7 +615,7 @@ Then create `.claude/agents/advisor.md`, `.claude/agents/coder.md`,
 
 ### Decided
 - [x] Name: **MOVA**
-- [x] Dark theme; base near-black with grain; one primary color + derived shades; max. one accent
+- [x] Dark theme; warm near-black base with grain (0.08, static); chalk primary + derived warm greys; gold as the only accent
 - [x] Typography: Bebas Neue for display/numbers + a readable text font
 - [x] Navigation: gesture-first (swipe), always with buttons, optimized for mobile
 - [x] Log flow: "Focus Flow" (one focus screen per exercise, swipe between exercises)
@@ -622,8 +624,8 @@ Then create `.claude/agents/advisor.md`, `.claude/agents/coder.md`,
 
 ### Open
 - [ ] Add reference images to `docs/design/references/` → design spec (phase 1)
-- [ ] Final primary + accent color
-- [ ] Final text font (Inter vs. DM Sans vs. Manrope)
+- [x] Final primary + accent color: palette F – chalk + medal gold on warm near-black (gold may be tuned later)
+- [x] Final text font: Plus Jakarta Sans
 - [ ] Crew dashboard rules (advisor spec, §8)
 - [ ] Rest-timer defaults and editing workouts afterwards
 - [ ] Domain later (e.g. own domain instead of `*.vercel.app`)
