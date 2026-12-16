@@ -49,3 +49,4 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-16 – Navigation: bottom bar (compact), rail (medium), sidebar with big Bebas labels (expanded); one area at a time on every tier; swipe paging only on compact (spec 03 §5).
 - 2026-12-16 – Sheets: bottom sheet on compact, modal side sheet on medium and expanded, drag only on compact (spec 03 §8).
 - 2026-12-16 – Content frame 480 / 720 / 1120 px, reading width 36rem, card grid minimum 280 px (spec 03 §6).
+- 2026-12-16 – Focus rings show only after keyboard input: `html[data-input]` tracks the last input (main.tsx); after a tap/click, focus moved by code (e.g. back to a sheet trigger) shows no ring. Text fields keep theirs. (user report on staging)
