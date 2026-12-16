@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+@import '@fontsource/bebas-neue';
+@import '@fontsource-variable/inter';
+@import './tokens.css';
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text-hi);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* All stats use tabular numbers so digits don't jump while animating */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

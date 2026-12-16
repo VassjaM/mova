@@ -1,0 +1,39 @@
+/*
+ * MOVA design tokens (PLAN.md §4).
+ * Values are placeholders until the design spec (phase 1) is approved.
+ * Components must only use these tokens – no magic values.
+ */
+:root {
+  /* Background & elevation: elevation through lightness, not shadows */
+  --bg: #0e0e10;
+  --surface-1: #161619; /* TODO(spec) */
+  --surface-2: #1e1e22; /* TODO(spec) */
+  --surface-3: #28282d; /* TODO(spec) */
+
+  /* One main color + max. one accent – final values TODO(spec) */
+  --primary: #c6ff3d;
+  --accent: #ff5c39;
+  --danger: #ff3b3b;
+
+  /* Text in three emphasis levels */
+  --text-hi: #f4f4f5;
+  --text-mid: #a1a1aa;
+  --text-low: #63636b;
+}
+
+/* Expose tokens to Tailwind as utilities (bg-bg, text-text-hi, font-display, …) */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-text-hi: var(--text-hi);
+  --color-text-mid: var(--text-mid);
+  --color-text-low: var(--text-low);
+
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+}
