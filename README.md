@@ -2,6 +2,7 @@
 
 A "Not Boring"-style workout tracker for me and my friends.
 The full plan lives in [PLAN.md](PLAN.md); feature specs in [docs/specs](docs/specs).
+All URLs and pages: [LINKS.md](LINKS.md).
 
 ## Development
 
