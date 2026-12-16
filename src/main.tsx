@@ -15,6 +15,20 @@ installPopProbe()
 // iOS Safari only applies :active when a touch listener exists (spec 01 §8)
 document.addEventListener('touchstart', () => {}, { passive: true })
 
+// Input modality: focus restored by code (e.g. after a sheet closes) matches :focus-visible
+// even after a tap or click. Remember how the user interacted last, so CSS can hide the ring
+// for pointer users while keyboard users keep it.
+const root = document.documentElement
+root.dataset.input = 'pointer'
+document.addEventListener('pointerdown', () => (root.dataset.input = 'pointer'), { capture: true, passive: true })
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (!event.metaKey && !event.ctrlKey && !event.altKey) root.dataset.input = 'keyboard'
+  },
+  { capture: true, passive: true },
+)
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

@@ -54,6 +54,11 @@ summary,
   outline-offset: 3px;
 }
 
+/* Last input was a tap/click: hide rings from code-moved focus (main.tsx). Text fields keep theirs. */
+html[data-input='pointer'] :focus-visible:not(input, textarea, select, [contenteditable]) {
+  outline: none;
+}
+
 /* Data numbers keep their width while they change */
 .tabular {
   font-variant-numeric: tabular-nums;
