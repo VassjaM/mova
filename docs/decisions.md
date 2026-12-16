@@ -29,3 +29,4 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-16 – Decimal separator for weights is "." ("82.5 kg") (user decision, spec 01 §13 Q8).
 - 2026-12-16 – Branch flow: feature branch → `staging` (iPhone test, mova-vm-staging.vercel.app, Vercel-login protected) → `main` (production, mova-vm.vercel.app).
 - 2026-12-16 – Keep the native iOS overscroll bounce (no `overscroll-behavior-y: none`); --bg makes it seamless (user decision, review N10).
+- 2026-12-16 – Phase 1 (design system) tested on iPhone via staging and released to main (user OK).

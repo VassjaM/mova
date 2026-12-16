@@ -9,3 +9,4 @@
 - Colors, typography and motion only from design tokens (src/styles/tokens.css, src/lib/motion.ts).
 - Units: kg only.
 - Branch flow: `feature/<name>` → `staging` (user tests on iPhone at https://mova-vm-staging.vercel.app) → `main` (production, https://mova-vm.vercel.app). Never push straight to `main`.
+- When a page/route or environment is added, update LINKS.md.
