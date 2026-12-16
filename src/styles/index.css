@@ -103,3 +103,26 @@ summary,
     border-color: CanvasText;
   }
 }
+
+/* Button spinner: a 25% arc, 700ms linear; static pulse under reduced motion (spec 01 §8.1) */
+@keyframes spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinner-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.spinner {
+  animation: spinner-rotate var(--dur-hold) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: spinner-pulse 1.2s linear infinite;
+  }
+}
