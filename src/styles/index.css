@@ -132,3 +132,106 @@ summary,
     animation: spinner-pulse var(--dur-spinner-pulse) linear infinite;
   }
 }
+
+/*
+ * App shell (spec 02 §3): the document never scrolls, every panel scrolls on its own.
+ * The bottom bar is a grid row, not position: fixed, so Safari's toolbar cannot move it.
+ */
+.shell {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: clip;
+}
+
+/* clip, not hidden: hidden is a scroll container the browser may scroll sideways on focus */
+.pager-viewport {
+  overflow: clip;
+  touch-action: pan-y;
+}
+
+/* Permanent layer: no promotion hitch at drag start */
+.pager-track {
+  display: flex;
+  width: 300%;
+  height: 100%;
+  will-change: transform;
+}
+
+.pager-panel {
+  flex: 0 0 calc(100% / 3);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  /* Vertical pans belong to the panel; horizontal ones to the pager */
+  touch-action: pan-y;
+  padding-bottom: 32px;
+}
+
+/* A horizontal drag is active: no text selection, and the pressed card must not stay pressed */
+[data-dragging] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[data-dragging] .pressable:active {
+  transform: none;
+}
+
+/* Bottom bar (spec 02 §5): two layers, the clipped active one carries the pill */
+.bottom-bar {
+  background-color: var(--bg);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  /* A vertical drag here must not bounce the whole app */
+  touch-action: none;
+}
+
+.bar-items {
+  position: relative;
+  height: var(--bar-h);
+}
+
+.bar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 100%;
+}
+
+.bar-link,
+.bar-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.bar-link {
+  color: var(--text-mid);
+  transition: opacity var(--dur-fast) ease;
+}
+
+.bar-link:active {
+  opacity: 0.7;
+}
+
+.bar-active {
+  position: absolute;
+  inset: 0;
+  background-color: var(--surface-2);
+  color: var(--text-hi);
+  pointer-events: none;
+}
+
+/* The bar stays still under reduced motion; only the pager decides how it moves */
+@media (prefers-reduced-motion: reduce) {
+  .bar-link:active {
+    opacity: 0.7;
+  }
+}

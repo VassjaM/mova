@@ -1,27 +1,17 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AppShell } from './app/AppShell'
 
 // Separate chunk: the styleguide never grows the main bundle
 const StyleguidePage = lazy(() => import('./features/dev-ui/StyleguidePage'))
 
-/** Phase 0 placeholder: proves that Tailwind, design tokens and fonts work. */
-function Home() {
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-2">
-      <h1 className="type-display-hero text-text-hi">MOVA</h1>
-      <p className="type-body-m text-text-mid">Foundation ready.</p>
-    </main>
-  )
-}
-
-/** Minimal router (phase 1). Real navigation comes with phase 2. */
+/** Routes (spec 02 §2.1). /dev/ui lives outside the shell: no pager, no bar. */
 function App() {
   return (
     <BrowserRouter>
       {/* One static grain layer over everything (the sheet adds its own, see SheetShell) */}
       <div className="grain" aria-hidden="true" />
       <Routes>
-        <Route path="/" element={<Home />} />
         <Route
           path="/dev/ui"
           element={
@@ -30,6 +20,8 @@ function App() {
             </Suspense>
           }
         />
+        <Route path="/" element={<Navigate to="/today" replace />} />
+        <Route path="/:tab/*" element={<AppShell />} />
       </Routes>
     </BrowserRouter>
   )
