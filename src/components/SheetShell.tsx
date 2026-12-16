@@ -5,6 +5,8 @@ import { gsap, useGSAP } from '../lib/gsap'
 import { duration, ease } from '../lib/motion'
 import { Button } from './Button'
 
+export type SheetVariant = 'slide' | 'fade' | 'instant'
+
 export interface SheetShellProps {
   open: boolean
   /** Called for every close request (button, Esc, scrim, drag). The parent sets `open` to false. */
@@ -13,8 +15,10 @@ export interface SheetShellProps {
   children: ReactNode
   /** After the close animation has finished and the dialog is closed. */
   onExited?: () => void
-  /** `fade` when the browser already animated the way out (back gesture). Default `slide`. */
-  closeVariant?: 'slide' | 'fade'
+  /** How the sheet appears: `instant` when the browser already animated the history step (spec 03 §2.2). */
+  openVariant?: SheetVariant
+  /** How the sheet leaves. Default `slide`. */
+  closeVariant?: SheetVariant
   /** Swipe down to dismiss (touch and pen only). Default true. */
   drag?: boolean
 }
@@ -38,6 +42,7 @@ export function SheetShell({
   title,
   children,
   onExited,
+  openVariant = 'slide',
   closeVariant = 'slide',
   drag = true,
 }: SheetShellProps) {
@@ -105,7 +110,11 @@ export function SheetShell({
         panel.focus({ preventScroll: true })
         gsap.killTweensOf([panel, ...fades])
         const panelHeight = panel.offsetHeight
-        if (reduced) {
+        if (openVariant === 'instant') {
+          // The browser already showed this state: appear at rest
+          gsap.set(panel, { y: 0, opacity: 1 })
+          gsap.set(fades, { opacity: 1 })
+        } else if (reduced || openVariant === 'fade') {
           // Reduced: fade only, no travel
           gsap.set(panel, { y: 0 })
           if (!wasOpen) gsap.set([panel, ...fades], { opacity: 0 })
@@ -121,7 +130,9 @@ export function SheetShell({
       } else if (dialog.open) {
         if (dismissingRef.current) return // the drag's own tween finishes the exit
         gsap.killTweensOf([panel, ...fades])
-        if (reduced || closeVariant === 'fade') {
+        if (closeVariant === 'instant') {
+          finishRef.current()
+        } else if (reduced || closeVariant === 'fade') {
           gsap.to([panel, ...fades], { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: () => finishRef.current() })
         } else {
           // Exit is faster than enter; starts from the current y
