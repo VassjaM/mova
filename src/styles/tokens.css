@@ -78,10 +78,16 @@
   --dur-emphasis: 600ms;
   --dur-hold: 700ms;
   --dur-stagger: 40ms;
+  --dur-spinner: 700ms;
+  --dur-spinner-pulse: 1200ms;
 }
 
 /* Radius and eases: literal values, so they are also emitted as CSS variables */
 @theme static {
+  /* Tailwind's transition-* utilities: color changes use ease at --dur-fast (spec 01 §7.2) */
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: ease;
+
   --radius-*: initial;
   --radius-xs: 6px;
   --radius-s: 10px;

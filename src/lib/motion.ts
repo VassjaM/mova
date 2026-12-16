@@ -14,6 +14,27 @@ export const duration = {
   emphasis: 0.6, // signature moments
   hold: 0.7, // hold-to-log
   stagger: 0.04, // between items of a group entrance
+  spinner: 0.7, // button spinner rotation (own token, so retuning hold never changes it)
+  spinnerPulse: 1.2, // reduced-motion spinner pulse
+} as const
+
+/**
+ * One-off values of signature sequences (spec 01 §9.4). They are deliberately not
+ * global duration tokens: nothing else should reuse them.
+ */
+export const sequence = {
+  holdToLog: {
+    release: 0.2, // §9.4 B: ring and scale snap back
+    labelOut: 0.12, // §9.4 C: "LOG" fades out
+    morph: 0.36, // §9.4 C: ring -> check
+    pop: 0.18, // §9.4 C: scale up to the pop
+    settle: 0.32, // §9.4 C: bouncy settle back to 1
+    labelInDelay: 0.08, // §9.4 D: label returns after the reset starts
+    tapHint: 1.2, // §9.4 B: helper text stays highlighted
+  },
+  ring: {
+    mountDelay: 0.1, // §8.5: ProgressRing draw on mount
+  },
 } as const
 
 /** Cubic-bezier control points, identical to the --ease-* vars in tokens.css. */
