@@ -1,6 +1,6 @@
 # Spec 03 – Responsive layout: phone, tablet, desktop
 
-> Status: **Draft – needs user approval.** Nothing here is implemented until approved.
+> Status: **Approved by the user (2026-12-16), answers in §19.** **Amended (2026-12-16) for document scrolling** (spec 02 amendment 2): the document scrolls on every tier; affected here: §4.1, §4.2, §5.2, §5.3, §5.4, §6.1, §6.3, §9, §10, §12, §14, §15, §17.
 > Author: advisor · Date: 2026-12-16 · Sources: PLAN.md §1, §4, §6, §14 · spec 01 (design system) · spec 02 (navigation, approved + amended) · `docs/reviews/02-navigation-review.md` · `docs/decisions.md` · current `src/app/*`, `src/styles/index.css`, `src/styles/tokens.css`, `src/styles/typography.css`, `src/components/SheetShell.tsx` · `.claude/skills/emil-design-eng`
 > Trigger: the user's phase-2 test on the iPhone via staging (three findings, §2).
 > Open questions for the user are in **§19** (4 questions, each with a recommendation). Everything else is decided in this spec.
@@ -127,7 +127,7 @@ Media queries cannot read CSS variables, so the queries are written twice, like 
 
 ### 4.1 `#root`
 
-`#root` loses `max-width: var(--column-max)` and `margin-inline: auto` and keeps `min-height: 100dvh`. The 480 px cap moves **into** the layout: compact panels cap their content at `--content-max` (= 480 px in compact, §6.1). `/dev/ui` keeps its look by wrapping its page in its own `max-w-[var(--column-max)] mx-auto` container (§15).
+`#root` loses `max-width: var(--column-max)` and `margin-inline: auto` and its `min-height` becomes `100svh` (document scroll: `svh` never relayouts while Safari's toolbar moves, spec 02 §3.6). The 480 px cap moves **into** the layout: compact panels cap their content at `--content-max` (= 480 px in compact, §6.1). `/dev/ui` keeps its look by wrapping its page in its own `max-w-[var(--column-max)] mx-auto` container (§15).
 
 ### 4.2 Grid per tier
 
@@ -146,13 +146,14 @@ compact                       medium                                  expanded
 
 | | compact | medium | expanded |
 |---|---|---|---|
-| `grid-template-areas` | `"main" "bar"` | `"nav main"` | `"nav main"` |
-| `grid-template-columns` | `minmax(0, 1fr)` | `var(--rail-w) minmax(0, 1fr)` | `var(--sidebar-w) minmax(0, 1fr)` |
-| `grid-template-rows` | `minmax(0, 1fr) auto` | `minmax(0, 1fr)` | `minmax(0, 1fr)` |
-| Side nav | `display: none` | rail | sidebar |
-| Bottom bar | shown | `display: none` | `display: none` |
+| `.shell` display | block (`min-height: 100svh`) | grid | grid |
+| `grid-template-areas` | – | `"nav main"` | `"nav main"` |
+| `grid-template-columns` | – | `var(--rail-w) minmax(0, 1fr)` | `var(--sidebar-w) minmax(0, 1fr)` |
+| `grid-template-rows` | – | none (auto: the row is as tall as the active panel) | same |
+| Side nav | `display: none` | rail (sticky, §5.2) | sidebar (sticky, §5.3) |
+| Bottom bar | `position: fixed` at the bottom (spec 02 §3.5) | `display: none` | `display: none` |
 
-`.shell` keeps `height: 100dvh; overflow: clip`, and the document still never scrolls (spec 02 §3).
+**Amended (document scroll):** the **document scrolls on every tier** (spec 02 §3). `.shell` has `min-height: 100svh` and no fixed height and no `overflow`. The grid row has no fixed height, so the document is as tall as the active panel. The nav column stretches over the whole row (`align-items: stretch` is the grid default), and the nav inside it is sticky (§5.2).
 
 ### 4.3 DOM order and landmarks
 
@@ -160,7 +161,7 @@ compact                       medium                                  expanded
 <div className="shell">
   <SideNav />            {/* grid-area: nav. Before main, so Tab order = visual order on wide tiers */}
   <Pager … />            {/* its viewport becomes <main> (new landmark), grid-area: main */}
-  <BottomBar />          {/* grid-area: bar. After main, as in spec 02 */}
+  <BottomBar />          {/* position: fixed (spec 02 §3.5). After main, so Tab order = active panel → bar */}
 </div>
 <SheetHost … />
 ```
@@ -182,7 +183,7 @@ compact                       medium                                  expanded
 
 | Part | Value |
 |---|---|
-| Container | `<nav aria-label="Main" data-nav="side" class="side-nav">`, width `--rail-w` (88 px), full height, `--bg`, 1 px `--line` right border. `padding-block: max(env(safe-area-inset-top), 16px) max(env(safe-area-inset-bottom), 16px)`, `padding-left: env(safe-area-inset-left)` |
+| Container | Two elements (amended for document scroll). **Outer** `<div class="side-nav-col">` = the grid item in area `nav`. It stretches over the whole document height and carries the 1 px `--line` right border, so the border never ends early. **Inner** `<nav aria-label="Main" data-nav="side" class="side-nav">`: `position: sticky; top: 0; height: 100svh;`, width `--rail-w` (88 px), `--bg`, `padding-block: max(env(safe-area-inset-top), 16px) max(env(safe-area-inset-bottom), 16px)`, `padding-left: env(safe-area-inset-left)`. `svh`, not `dvh`: if iPad Safari's toolbar collapses, the vertically centered items must not shift. `position: sticky` and not `fixed`, so the nav stays in the grid and needs no extra offset for the main column |
 | Wordmark | "MOVA" at the top, `type-display-xs` (24 px Bebas, the Bebas minimum), `--text-hi`, centered. Plain text (`<p>`), not a link and not a heading |
 | Items | The three links, stacked and **vertically centered** in the rail (reachable with the thumb when an iPad is held in landscape). Each item is 72 × 72 px (`--rail-item-h`), centered in the rail, gap 8 px. Icon 24 px over the label (`type-label`), gap 4 px, the same icons as the bar |
 | Active | Pill: the link itself gets `--surface-2` background, radius `--radius-m`, icon + label `--text-hi`, `aria-current="page"` |
@@ -195,7 +196,7 @@ compact                       medium                                  expanded
 
 | Part | Value |
 |---|---|
-| Container | Same element and classes as the rail, width `--sidebar-w` (256 px), `padding: max(env(safe-area-inset-top), 32px) 16px 32px max(env(safe-area-inset-left), 16px)` |
+| Container | Same two elements and classes as the rail (sticky, `100svh`), width `--sidebar-w` (256 px), `padding: max(env(safe-area-inset-top), 32px) 16px 32px max(env(safe-area-inset-left), 16px)` |
 | Wordmark | "MOVA" in `type-display-s` (32 px Bebas), `--text-hi`, left-aligned with the item labels, 32 px above the first item |
 | Items | **Top-aligned** list (mouse users read from the top). Each row is a full-width link of height `--nav-row-h` (56 px), `padding-inline: 16px`, radius `--radius-m`, gap 8 px between rows (room for the 3 px-offset focus ring). Icon 24 px + label, gap 16 px |
 | Label | **Big type:** `type-display-s` (32 px Bebas, uppercase): TODAY, CREW, ME. The navigation *is* the typography, as in reference image 2. 32 px is above the 24 px Bebas minimum, so it is a display use, not a small label |
@@ -213,13 +214,14 @@ On medium and expanded, Today/Crew/Me **stay three routes shown one at a time** 
 | Click/tap on a side-nav link (`tap`) | The incoming panel becomes visible | Incoming panel opacity 0 → 1, `fast` 160 ms, `snappy` (the existing reduced-motion tap path, spec 02 M3). **Kept under reduced motion** (opacity only) |
 | ← / → keys, a link activated by keyboard (`key`) | Instant | none (keyboard actions never animate) |
 | Back/forward, first load (`pop`, `initial`) | Instant | none |
-| Click on the active link | Scrolls that panel to the top (spec 02 §5.6) | native smooth scroll; `auto` under reduced motion or from the keyboard |
+| Click on the active link | Scrolls the document to the top (spec 02 §5.6) | native smooth scroll; `auto` under reduced motion or from the keyboard |
 
 **Why no slide on wide tiers:** the nav is vertical, so a horizontal slide would contradict where the items sit. Desktop users switch areas often with a mouse, so the switch must feel instant. A 160 ms fade only prevents a hard cut.
 
 **Static mode mechanics** (`[data-mode="static"]` on the viewport):
-- The track drops its transform (`gsap.set(track, { clearProps: 'transform' })`) and becomes `display: grid; width: 100%; will-change: auto`. All three panels sit in the same cell (`grid-area: 1 / 1`).
-- Inactive panels keep `inert` and also get `visibility: hidden`. This keeps their boxes, so **each panel keeps its own scroll position**, exactly like on the phone. Nothing hidden is painted.
+- The track drops its transform (`gsap.set(track, { clearProps: 'transform' })`) and becomes `grid-template-columns: minmax(0, 1fr); width: 100%; will-change: auto`. All three panels sit in the same cell (`grid-area: 1 / 1`). The panels' `y` offsets are cleared too. Sticky elements inside a panel (Today's aside) then have no transformed ancestor.
+- Inactive panels keep `inert` and the zero-height rule (spec 02 §3.2), and also get `visibility: hidden`, so nothing hidden is painted over the active panel. Only the active panel sets the document height.
+- **Scroll positions per area work exactly as on the phone:** every switch runs the same swap (spec 02 §3.3: save the outgoing position, `scrollTo` the saved position of the incoming one, before paint). Only then does the 160 ms fade start, so the fade shows the incoming area already at its own position.
 - Pointer gestures are off, **even for touch** (iPad). On wide tiers there is one navigation model: the side nav. The pager's `onPointerDown` returns early when the mode is `static`.
 - The progress store is set to the committed index immediately, so the (hidden) bar is correct after a resize back to compact.
 
@@ -254,7 +256,7 @@ Every panel wraps its content in one frame (new utility `panel-frame`):
 }
 ```
 
-The panel keeps `px-safe` (now tiered through `--page-x`, §14) and `pt-safe` (now tiered through `--page-top`, §14). The **scroller stays full-width**, so on desktop the scrollbar sits at the window's right edge and the mouse wheel works over the side margins too.
+The panel keeps `px-safe` (now tiered through `--page-x`, §14) and `pt-safe` (now tiered through `--page-top`, §14). The **document** is the scroller (spec 02 §3), so on desktop the scrollbar sits at the window's right edge and the mouse wheel works anywhere, including over the side margins and the side nav.
 
 | Token | compact | medium | expanded |
 |---|---|---|---|
@@ -286,7 +288,7 @@ These only show that the grid works. The real layouts belong to phases 4–6, an
 
 | Panel | compact (unchanged) | medium / expanded |
 |---|---|---|
-| **Today** | Stack: header, ring card, START WORKOUT, RECENT list | Header full width. Below it a two-column grid `grid-template-columns: var(--aside-w) minmax(0, 1fr)` with gap `--section-gap`. **Left (aside, sticky `top: 0` inside the panel scroller):** ring card + START WORKOUT (`l`, full width of the 320 px aside; still the only chalk fill in the view). **Right:** "RECENT" + the 12 cards in a `card-grid` (1 column at medium, 2 at expanded 1280+) |
+| **Today** | Stack: header, ring card, START WORKOUT, RECENT list | Header full width. Below it a two-column grid `grid-template-columns: var(--aside-w) minmax(0, 1fr)` with gap `--section-gap`. **Left (aside, `position: sticky; top: var(--page-top)`, sticking to the document while the right column scrolls; works because the viewport is `overflow: clip`, not a scroll container, and static mode clears all transforms):** ring card + START WORKOUT (`l`, full width of the 320 px aside; still the only chalk fill in the view). **Right:** "RECENT" + the 12 cards in a `card-grid` (1 column at medium, 2 at expanded 1280+) |
 | **Crew** | Stack of 12 rows | Header, then the 12 rows in a `card-grid` (2 / 3 columns). Still alphabetical, no ranking |
 | **Me** | Avatar + YOU, horizontal chip scroller, rows | Header row: avatar `xl` left of "YOU" / "@you". **Chips wrap** (`medium:flex-wrap`, no horizontal scrolling, `data-pager-ignore` stays harmless). Rows in a `card-grid` |
 | `Filler` | as is | `max-width: var(--measure)` |
@@ -325,7 +327,7 @@ These only show that the grid works. The real layouts belong to phases 4–6, an
 | Header, body | Title `title-m`, ✕ 48 px ghost; scrolling body | Same. The sheet content renders at phone width unchanged: no sheet needs its own wide design |
 | Scrim | `--scrim`, tap = close | Same (modal) |
 | Drag to dismiss | Touch/pen (spec 02 §6.5) | **Off**, even on touch (`drag={tier === 'compact'}`) |
-| Focus, trap, Esc, scroll lock | Native `<dialog>` + `showModal()` | Identical |
+| Focus, trap, Esc, scroll lock | Native `<dialog>` + `showModal()`; document scroll lock via `lockDocumentScroll()` (spec 02 §6.7, amendment 2) | Identical |
 | Grain | Own grain layer in the top layer | Identical |
 
 The side sheet is the recommendation (confirm in §19 Q2): the list you came from stays visible next to it; long details (later: workout detail, exercise chart, settings) get the full height; and phone-designed sheet content works without changes. The Flip shared-element API (spec 02 §6.10) keeps working: card → side sheet is a horizontal move.
@@ -381,18 +383,18 @@ A **non-modal** master-detail side panel (the list stays clickable, and clicking
 | Focus | The global `:focus-visible` ring (2 px chalk, 3 px offset) everywhere, unchanged. Side nav and the sheet header must not clip overflow; the rail/sidebar padding and the 8 px gaps between items leave room for the ring |
 | Tab order | Wide tiers: side nav → active panel. Compact: active panel → bar (spec 02). Both follow from the DOM order (§4.3). Inactive panels are `inert` in every mode |
 | Arrow keys | ← / → switch areas on **all tiers**, with the same guards as spec 02 §9.1. Focus follows: if focus was on a nav link, focus the new active link **in the visible nav**; otherwise focus the new panel's `<h1>` |
-| Keyboard scrolling | The document does not scroll, so Space/PageDown work once focus is inside the active panel (Tab to a card, or the `<h1>` after an arrow switch). Accepted. No global key handler that scrolls panels |
+| Keyboard scrolling | **Amended:** the document scrolls, so ↑/↓, Space, PageUp/PageDown, Home/End scroll the active area natively on every tier, wherever focus is (outside inputs). No custom key handler. ← / → never scroll sideways (the document has no horizontal overflow) |
 | Mouse drag | Off on every tier (spec 02 §9.3). On wide tiers, text in panels can be selected with the mouse, since no gesture competes |
 | Trackpad | Two-finger horizontal swipe = browser back/forward (not observed). With a sheet open it closes the sheet: Safari animates it, so `hasUAVisualTransition` makes our close instant (§2.2) |
 | Touch on wide tiers | iPad and desktop touchscreens: tap works everywhere; swipe paging and sheet drag are off (§5.4, §8.1) |
-| Scrollbars | Fine pointer: panels and the sheet body get `scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent`. Wide tiers: panels get `scrollbar-gutter: stable`, so the centered frame does not shift by a scrollbar width when you switch between a long and a short panel |
+| Scrollbars | **Amended:** the document scrollbar belongs to `html`. Fine pointer: `html` and the sheet body get `scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent`. `html { scrollbar-gutter: stable }` (spec 02 §3.2) keeps the centered frame from shifting when you switch between a long and a short area, and when the sheet lock hides the scrollbar |
 | Screen readers | One `Main` nav exposed at a time. New `<main>` landmark. Sheet: unchanged dialog semantics |
 
 ---
 
 ## 10. Grain & safe areas
 
-**Grain:** unchanged. There is one fixed, static full-screen layer over everything (spec 01 §4), and the sheet carries its own. It needs no per-tier change, because it is a 160 px tile and its cost does not depend on the screen size. **Observe only (§17):** on a 1× desktop monitor the noise is physically coarser than on a 3× iPhone. If it looks too strong at 1920 × 1080 on 1×, report back. A possible fix is a token-only change (`--grain-opacity` under `(max-resolution: 1.5dppx)`) and needs the user's OK. It is not part of this spec.
+**Grain:** unchanged except its height. There is one fixed, static full-screen layer over everything (spec 01 §4), and the sheet carries its own. With document scrolling it is `top: 0; height: 100lvh` instead of `inset: 0` (spec 02 §3.6), so no ungrained strip appears while Safari's toolbar collapses. Content scrolls under it; the layer itself never repaints. It needs no per-tier change, because it is a 160 px tile and its cost does not depend on the screen size. **Observe only (§17):** on a 1× desktop monitor the noise is physically coarser than on a 3× iPhone. If it looks too strong at 1920 × 1080 on 1×, report back. A possible fix is a token-only change (`--grain-opacity` under `(max-resolution: 1.5dppx)`) and needs the user's OK. It is not part of this spec.
 
 **Safe areas:**
 
@@ -411,7 +413,8 @@ A **non-modal** master-detail side panel (the list stays clickable, and clicking
 | Topic | Rule |
 |---|---|
 | Tier | compact (height < 500 px), so the pager swipes and the bar stays. Same model as portrait |
-| Bar | `short` variant: `--bar-h: 48px`, icon beside the label (§5.1). Total with the home indicator: 48 + 21 = 69 px instead of 60 + 21 = 81 px |
+| Bar | `short` variant: `--bar-h: 48px`, icon beside the label (§5.1). Total with the home indicator: 48 + 21 = 69 px instead of 60 + 21 = 81 px. Still `position: fixed` (spec 02 §3.5); `--panel-end` follows `--bar-h` automatically |
+| Toolbar | Safari shrinks its toolbar while the document scrolls. On a 390 px tall screen this matters most |
 | Side insets | The notch side reports ≈ 47–62 px. `px-safe` and the bar's inline padding keep content and items out of it |
 | Content | Capped at `--content-max` (480 px) and centered, so lines do not run 800 px wide. The pager **viewport stays full-width**, so swipes start anywhere and neighbours slide in from the screen edge |
 | Swipe | Unchanged thresholds. The commit distance is 25 % of the viewport (≈ 211 px at 844 px). That is long, but a flick (≥ 400 px/s) commits at any distance, which is how most landscape swipes happen |
@@ -426,11 +429,13 @@ Layout switches through CSS, so React does not remount anything. Behaviour switc
 
 | Situation at the moment of the tier change | Behaviour |
 |---|---|
-| Idle | compact → wide: clear the track transform, switch to `static`. wide → compact: `setTrackX(−index × width)` in a layout effect (before paint), `swipe` mode |
+| Idle | compact → wide: clear the track transform and the panels' `y` offsets, switch to `static`. wide → compact: `setTrackX(−index × width)` and re-apply the neighbours' `y` offsets (spec 02 §3.3) in a layout effect (before paint), `swipe` mode |
+| Document scroll position | Kept by the browser for the active area; the content reflows, so the same `scrollY` may show slightly different content (normal web behaviour). Saved positions of the other areas are re-clamped at the next swap. No scroll correction, no animation |
+| Sticky side nav ↔ fixed bottom bar | Pure CSS switch; neither element moves content (the bar is out of flow, and `--panel-end` changes with the tier) |
 | **Mid-swipe** (`dragging-x`) | The gesture ends as `ignored`: no commit, no click suppression, `data-dragging` cleared. The tab stays the committed one. Then the idle rule above applies. Later pointer events of that touch are ignored until release |
 | Mid-settle or mid-tap-slide | Kill the tween, then the idle rule (jump to the committed index). The URL was already committed at release/tap |
 | Width change inside the same tier | Unchanged from spec 02 §4.7 (ResizeObserver realigns, in `swipe` mode only) |
-| **Sheet open, at rest** | Same dialog, new presentation. `gsap.set(panel, { x: 0, y: 0, opacity: 1 })`; scrim + grain opacity 1. Focus, typed text and the body scroll position stay |
+| **Sheet open, at rest** | Same dialog, new presentation. `gsap.set(panel, { x: 0, y: 0, opacity: 1 })`; scrim + grain opacity 1. Focus, typed text and the body scroll position stay. The document scroll lock (spec 02 §6.7) stays as it is |
 | Sheet opening (tween running) | Kill the tweens, set the open rest state as above |
 | Sheet closing (tween running) | Kill the tweens and finish immediately: `dialog.close()`, `onExited()` (focus restore runs as usual) |
 | **Sheet mid-drag** (compact → wide) | `drag` becomes false. `useSheetDrag` cleans up (kills tweens, drops the touch). `SheetShell` sets the open rest state. The sheet stays open. A drag that was past the dismiss threshold does **not** dismiss |
@@ -474,6 +479,7 @@ In `src/styles/tokens.css` (`:root`, layout group), with media-query overrides i
   --card-min: 280px;         /* new: min card width in card-grid */
   --aside-w: 320px;          /* new: Today's summary column on wide tiers */
   --bar-h: 60px;             /* unchanged; 48px in the short variant */
+  --panel-end: calc(var(--bar-h) + env(safe-area-inset-bottom) + 32px); /* spec 02 amendment 2: content end above the fixed bar */
   --rail-w: 88px;            /* new */
   --rail-item-h: 72px;       /* new */
   --sidebar-w: 256px;        /* new */
@@ -498,6 +504,7 @@ In `src/styles/tokens.css` (`:root`, layout group), with media-query overrides i
     --page-top: 32px;
     --stack-gap: 16px;
     --content-max: 720px;
+    --panel-end: 32px;         /* no bottom bar on wide tiers */
     --fs-display-title: 5rem;  /* 80px */
   }
 }
@@ -531,15 +538,16 @@ Implement in this order. Each step is one small commit and is testable on its ow
 | 1 | `src/main.tsx` | change | Call `installPopProbe()` before `createRoot(...).render(...)`, so it runs before React Router's listener |
 | 1 | `src/app/SheetHost.tsx` | change | Compute `openVariant`/`closeVariant` per §2.2: in-app close → `'slide'`; a change without `closeIntent` (not the first render) → map `lastPopVisual()`: `browser → 'instant'`, `none → 'slide'`, `unknown → 'fade'`. First render (deep link) → open `'slide'` |
 | 1 | `src/components/SheetShell.tsx` | change | `openVariant` / `closeVariant` with `'instant'` (show/hide at rest: `gsap.set` + `finish()`; no tween). Commit 1 ends here → **phase-2 fix, `feature/navigation`** |
+| 1b | Document scroll | change | **Spec 02 amendment 2** (its §12.1 "Amendment 2 – file notes"), also on `feature/navigation`, before phase 2 is released. The popstate probe from step 1 also calls `snapshotActive()` first (spec 02 §3.3). Every later step assumes document scrolling |
 | 2 | `src/lib/layout.ts` | **new** | `LAYOUT_QUERY`, `LayoutTier`, `getLayoutTier()`, `useLayoutTier()` (`useSyncExternalStore`, both queries; pattern of `useReducedMotion`) |
 | 2 | `src/styles/tokens.css` | change | §14 tokens and media blocks |
 | 2 | `src/styles/typography.css` | change | `type-display-hero` uses `var(--fs-display-hero)`; new `type-display-title` (§7) |
-| 2 | `src/styles/index.css` | change | `@custom-variant medium / expanded / short`; `#root` loses the max-width; `pt-safe` uses `--page-top`; `.shell` grid areas per tier (§4.2), `minmax(0, 1fr)` everywhere; `.bar-items` max-width; short-bar row layout; `.side-nav` styles (rail + sidebar density by variant); `[data-mode="static"]` rules (§5.4); `panel-frame` and `card-grid` utilities; fine-pointer cursor and scrollbar rules; `scrollbar-gutter: stable` on panels at medium+ |
+| 2 | `src/styles/index.css` | change | `@custom-variant medium / expanded / short`; `#root` loses the max-width; `pt-safe` uses `--page-top`; `.shell` grid areas per tier (§4.2), `minmax(0, 1fr)` everywhere; `.bar-items` max-width; short-bar row layout; `.side-nav-col` + sticky `.side-nav` (`top: 0; height: 100svh`; rail + sidebar density by variant, §5.2); `[data-mode="static"]` rules (§5.4: one grid cell, inactive `visibility: hidden`, no transforms); `panel-frame` and `card-grid` utilities; fine-pointer cursor and `html` scrollbar rules (§9). The shell stays a block on compact; the grid applies only at medium+ (§4.2) |
 | 3 | `src/app/navLinkClick.ts` | **new** | Extract the click handler from `BottomBar` (modifier keys pass through, `detail === 0` → `'key'`, active → `scrollToTop`) so `BottomBar` and `SideNav` share it |
 | 3 | `src/app/SideNav.tsx` | **new** | `<nav aria-label="Main" data-nav="side">`, wordmark, three links with icons, `aria-current`. No second layer and no clip-path (§5.5) |
 | 3 | `src/app/BottomBar.tsx` | change | `data-nav="bar"`; skip `render` while `barWidth === 0` (hidden on wide tiers); use `navLinkClick` |
 | 3 | `src/app/AppShell.tsx` | change | Render `SideNav` before `Pager` (§4.3); pass `tier` where needed; the nav selector for focus-follow picks the visible nav (`data-nav`); effect on `tier`: move focus out of a now-hidden nav (§12) |
-| 4 | `src/app/Pager.tsx` | change | Viewport element becomes `<main>`. New `mode` from `useLayoutTier()` (`compact → 'swipe'`, else `'static'`), kept in `latest`. `static`: `onPointerDown` returns early; `data-mode="static"` on the viewport; `clearProps: 'transform'` on the track; `goTo('tap')` → set progress + incoming-panel fade (R1); key/pop/initial → instant. Mode change handling per §12 (end a drag as ignored, kill tweens, realign before paint). ResizeObserver realign only in `swipe` mode |
+| 4 | `src/app/Pager.tsx` | change | Viewport element becomes `<main>`. New `mode` from `useLayoutTier()` (`compact → 'swipe'`, else `'static'`), kept in `latest`. `static`: `onPointerDown` returns early; `data-mode="static"` on the viewport; `clearProps: 'transform'` on the track; `clearProps: 'transform'` on the panels too; every switch runs the scroll swap (spec 02 §3.3) first, then `goTo('tap')` → set progress + incoming-panel fade (R1); key/pop/initial → instant. Mode change handling per §12 (end a drag as ignored, kill tweens, realign `x` and re-apply neighbour `y` offsets before paint). ResizeObserver realign only in `swipe` mode |
 | 4 | `src/components/SheetShell.tsx` | change | `presentation` prop → `data-presentation` on the dialog; side layout classes (§8.2); axis `x` for side, `y` for bottom (§8.3); grabber and `::after` only for bottom; effect on `presentation` change per §12 (rest state, or finish if closing) |
 | 4 | `src/app/SheetHost.tsx` | change | `presentation` and `drag` from the tier (§8.5) |
 | 4 | `src/animations/useSheetDrag.ts` | change | When `enabled` turns false mid-drag, the cleanup also resets the internal `active` / touch state (it already kills tweens and removes listeners). No other change |
@@ -552,7 +560,8 @@ Implement in this order. Each step is one small commit and is testable on its ow
 
 **Notes:**
 - `hasUAVisualTransition` may be missing from the project's TS DOM lib. Use `'hasUAVisualTransition' in event` and a narrow local type, not `any`.
-- Do not use `display: none` to hide inactive panels in `static` mode. It drops their scroll position in some engines. Use `visibility: hidden` + `inert` (§5.4).
+- Do not use `display: none` to hide inactive panels in `static` mode. Their scroll positions now live in `scrollMemory`, but `display: none` would also unmount their layout (images re-decode, sticky elements and Flip measurements break). Use the zero-height rule + `visibility: hidden` + `inert` (§5.4).
+- No element may become a scroll container just to make a layout work (`overflow: auto/hidden` on a wrapper around a panel). It would bring back the inner-scroll problem: Safari's toolbar would stop shrinking. Use `overflow: clip` where clipping is needed.
 - No component may branch its **markup** on the tier. Only behaviour (pager mode, sheet presentation and drag, focus hand-over) reads `useLayoutTier()`. This keeps tier changes free of remounts (§12).
 - Comments: one line on each tier rule in `index.css` explaining *why* (e.g. "min-height: a landscape phone must stay compact").
 
@@ -575,16 +584,19 @@ No changes. No Supabase calls, no user data. Phase 3 (auth) will add the signed-
 **iPhone portrait (Safari, staging)**
 - [ ] Looks and behaves exactly like phase 2 (pager, bar, sheets, titles 64 px). No horizontal scrolling.
 - [ ] `document.documentElement.scrollWidth === window.innerWidth` (Web Inspector console) on Today, Crew and Me.
+- [ ] Document scroll (spec 02 amendment 2, full list in spec 02 §13): Safari's toolbar shrinks while scrolling; the fixed bar does not jump; each tab's scroll position survives switching; no jump at swipe release, bar tap or key switch; status-bar tap scrolls to the top; a sheet locks the page and the position is unchanged after closing.
 
 **iPhone landscape**
 - [ ] Still the bottom bar (48 px, icon beside label) and swipe paging, no rail.
 - [ ] Nothing under the notch or the home indicator; content is a centered column.
 - [ ] Rotate during a swipe and with a sheet open: no half-visible panel, the sheet stays open and usable.
+- [ ] Scrolling shrinks Safari's toolbar; the 48 px bar stays at the bottom without jumping; the last card scrolls fully above it.
 
 **iPad width (real iPad, or a desktop browser at 820 × 1180 and 1180 × 820)**
 - [ ] Rail on the left with MOVA, the items vertically centered; no bottom bar.
 - [ ] Touch swipe does **not** page; tapping rail items switches with a short fade.
-- [ ] Each area keeps its scroll position when you switch back and forth.
+- [ ] Each area keeps its scroll position when you switch back and forth; the fade shows the incoming area already at its own position (no jump after the fade).
+- [ ] The rail stays put while the page scrolls (sticky), and its right border runs the full page height.
 - [ ] Crew shows 2 columns of cards; Today shows ring + START WORKOUT on the left, recent cards on the right.
 - [ ] A sheet opens as a side panel from the right, full height, with no grabber; no drag; ✕/scrim close it.
 - [ ] Rotate the iPad with a sheet open: it stays open; the typed "Note" text stays.
@@ -594,7 +606,9 @@ No changes. No Supabase calls, no user data. Phase 3 (auth) will add the signed-
 - [ ] Hover on sidebar items and cards; pointer cursor on cards and links; focus ring visible on every item via Tab.
 - [ ] Tab order: sidebar → active panel; ← / → switch instantly; Cmd/Ctrl-click opens a new browser tab.
 - [ ] Today: the START WORKOUT button is no wider than the 320 px aside (no full-width chalk slab).
-- [ ] Wheel scrolling works anywhere over the main area, including the side margins; the scrollbar sits at the window edge.
+- [ ] Wheel scrolling works anywhere, including the side margins and over the sidebar; the scrollbar is the window's own; Space/PageDown scroll without clicking into the page first.
+- [ ] Scroll Today, switch to Crew and back: Today is where you left it. The sidebar and Today's left column (ring + START WORKOUT) stay sticky while the recent cards scroll.
+- [ ] Open a sheet: the page behind does not scroll with the wheel, and the layout does not shift when the scrollbar is locked (stable gutter).
 - [ ] Resize the window from 1400 down to 600 and back, including mid-sheet: the layout steps sidebar → rail → bar without a flash, a jump or losing focus; nothing animates during the resize.
 
 **Desktop 1920 × 1080**
@@ -610,6 +624,7 @@ No changes. No Supabase calls, no user data. Phase 3 (auth) will add the signed-
 - [ ] No hex/rgb, px breakpoints, ms or cubic-bezier literals outside `tokens.css`, `index.css` variants, `layout.ts` and `motion.ts`.
 - [ ] No markup branches on the tier (§15 note); `/dev/ui` shows matching CSS/TS tiers.
 - [ ] No `auto` grid columns in the shell; every main column is `minmax(0, 1fr)`.
+- [ ] No scroll containers around panels (`overflow: auto/hidden/scroll`); only `overflow: clip` (§15 note).
 
 ---
 

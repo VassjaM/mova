@@ -30,7 +30,7 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-16 – Branch flow: feature branch → `staging` (iPhone test, mova-vm-staging.vercel.app, Vercel-login protected) → `main` (production, mova-vm.vercel.app).
 - 2026-12-16 – Keep the native iOS overscroll bounce (no `overscroll-behavior-y: none`); --bg makes it seamless (user decision, review N10).
 - 2026-12-16 – Phase 1 (design system) tested on iPhone via staging and released to main (user OK).
-- 2026-12-16 – Navigation scroll model: each panel (Today/Crew/Me) scrolls on its own; the document never scrolls (user decision, spec 02 §15 Q1).
+- 2026-12-16 – Navigation scroll model: each panel (Today/Crew/Me) scrolls on its own; the document never scrolls (user decision, spec 02 §15 Q1). *Superseded below by document scrolling.*
 - 2026-12-16 – Bottom bar shows inline SVG icons + labels, no icon library (user decision, spec 02 §15 Q2).
 - 2026-12-16 – MOVA always opens on Today; direct links still open their tab (user decision, spec 02 §15 Q3).
 - 2026-12-16 – Navigation history: tabs replace history entries, sheets push, back closes a sheet (spec 02 §2.2).
@@ -42,3 +42,4 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-16 – Sheets on medium/expanded are a side sheet from the right (user decision, spec 03 Q2).
 - 2026-12-16 – Back/forward via a Safari edge swipe shows/hides a sheet without MOVA's own animation (`hasUAVisualTransition`); button navigation slides (user decision, spec 03 Q3).
 - 2026-12-16 – Display titles step 64 / 80 / 112 px by layout size (user decision, spec 03 Q4).
+- 2026-12-16 – **Supersedes "each panel scrolls on its own; the document never scrolls" (spec 02 §15 Q1).** The document scrolls, so Safari's toolbar shrinks like on any website (user requirement after the iPhone test). Only the active panel is in flow; inactive panels stay mounted at zero height and are shown at their saved offset during a swipe. Per-tab `scrollY` is saved and restored before paint; the bottom bar is `position: fixed`; sheets lock the document with root `overflow: hidden`; the side nav on wide tiers is sticky (spec 02 amendment 2 §3, §6.7; spec 03 §4–§5).
