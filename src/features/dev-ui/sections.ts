@@ -1,0 +1,15 @@
+/** Section ids and labels for the /dev/ui index. */
+export const SECTIONS = [
+  ['colors', 'Colors'],
+  ['type', 'Type'],
+  ['spacing', 'Spacing'],
+  ['motion', 'Motion'],
+  ['buttons', 'Buttons'],
+  ['cards', 'Cards'],
+  ['sheet', 'Sheet'],
+  ['stepper', 'Stepper'],
+  ['ring', 'Ring'],
+  ['avatars', 'Avatars'],
+  ['lockup', 'Lockup'],
+  ['hold', 'Hold'],
+] as const
