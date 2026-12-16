@@ -86,7 +86,7 @@ export function Button({
       aria-disabled={inactive || undefined}
       aria-busy={loading || undefined}
       className={[
-        'pressable type-button inline-flex select-none items-center justify-center gap-2',
+        'pressable type-button inline-flex select-none whitespace-nowrap items-center justify-center gap-2',
         variantClass[variant],
         sizeClass[size],
         disabled ? 'opacity-40' : '',
