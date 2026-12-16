@@ -7,6 +7,7 @@ import { MePanel } from '../features/me/MePanel'
 import { TodayPanel } from '../features/today/TodayPanel'
 import { BottomBar } from './BottomBar'
 import { Pager } from './Pager'
+import { markAppReady } from './splash'
 import { SideNav } from './SideNav'
 import { ShellContext, type CloseIntent, type NavSource, type ShellInternals } from './ShellContext'
 import { SheetHost } from './SheetHost'
@@ -43,6 +44,10 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
   const navigate = useNavigate()
   const location = useLocation()
   const index = tabIndex(tab)
+  // First committed view: the launch splash may leave (spec 04)
+  useEffect(() => {
+    markAppReady()
+  }, [])
   const [sheetOpen, setSheetOpen] = useState(false)
   const navSourceRef = useRef<NavSource>('initial')
   const [closeIntent, setCloseIntent] = useState<CloseIntent | null>(null)

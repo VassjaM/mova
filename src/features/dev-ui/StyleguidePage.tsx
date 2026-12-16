@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { markAppReady } from '../../app/splash'
 import { ColorsSection } from './ColorsSection'
 import {
   AvatarsSection,
@@ -20,6 +21,9 @@ import { TypographySection } from './TypographySection'
 export default function StyleguidePage() {
   // Bumped by the toolbar so token-reading sections refresh
   const [tokensVersion, setTokensVersion] = useState(0)
+  useEffect(() => {
+    markAppReady()
+  }, [])
 
   return (
     <div className="mx-auto min-h-dvh max-w-[var(--column-max)]">

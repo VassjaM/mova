@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { replaySplash } from '../../app/splash'
 import { Button } from '../../components/Button'
 import { duration } from '../../lib/motion'
 import { Caption, Note, Section } from './Section'
@@ -74,6 +75,13 @@ export function MotionSection() {
         {EASES.map((name) => (
           <Track key={name} label={name} ease={easeClass[name]} durationVar="--dur-emphasis" />
         ))}
+      </div>
+
+      <Caption>Launch splash (replays the exit; honors reduced motion)</Caption>
+      <div>
+        <Button size="s" variant="secondary" onClick={replaySplash}>
+          Replay splash
+        </Button>
       </div>
 
       <Caption>Durations (snappy ease)</Caption>

@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import { setArc } from '../animations/arc'
 import { useReducedMotion } from '../animations/useReducedMotion'
 import { gsap, useGSAP } from '../lib/gsap'
+import { whenSplashLeaving } from '../app/splash'
 import { duration, ease, sequence } from '../lib/motion'
 
 type RingSize = 's' | 'm' | 'l'
@@ -36,6 +37,8 @@ export function ProgressRing({
   const center = diameter / 2
   const arcRef = useRef<SVGCircleElement>(null)
   const shown = useRef<{ f: number } | null>(null)
+  // Newest run wins: a delayed mount draw must not overwrite a value that arrived later
+  const runId = useRef(0)
   const reduced = useReducedMotion()
   const target = Math.min(Math.max(value, 0), 1)
 
@@ -47,7 +50,10 @@ export function ProgressRing({
       const state = (shown.current ??= { f: 0 })
       const render = () => setArc(arc, state.f)
       // Cleanup on unmount (and StrictMode's dev remount): the next mount plays the mount draw again
+      const thisRun = ++runId.current
+      let cancelled = false
       const forget = () => {
+        cancelled = true
         shown.current = null
       }
 
@@ -59,13 +65,20 @@ export function ProgressRing({
         return forget
       }
       if (isMount) render()
-      gsap.to(state, {
-        f: target,
-        duration: isMount ? duration.emphasis : duration.slow,
-        delay: isMount ? sequence.ring.mountDelay : 0,
-        ease: ease.snappy,
-        onUpdate: render,
-      })
+      const draw = () => {
+        // An unmount before the splash leaves must not tween a dead node
+        if (cancelled || runId.current !== thisRun) return
+        gsap.to(state, {
+          f: target,
+          duration: isMount ? duration.emphasis : duration.slow,
+          delay: isMount ? sequence.ring.mountDelay : 0,
+          ease: ease.snappy,
+          onUpdate: render,
+        })
+      }
+      // The mount draw waits for the launch splash so it plays in view (spec 04 §7)
+      if (isMount) void whenSplashLeaving().then(draw)
+      else draw()
       return forget
     },
     { dependencies: [target, reduced], revertOnUpdate: false },
