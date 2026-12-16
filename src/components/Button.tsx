@@ -95,7 +95,7 @@ export function Button({
     >
       {/* Label stays in the layout while loading so the width is locked */}
       <span className={`inline-flex items-center gap-2 ${loading ? 'opacity-0' : ''}`}>
-        {icon ? <span className="size-5 shrink-0 [&>svg]:size-full">{icon}</span> : null}
+        {icon ? <span className={`${size === 'icon-l' ? 'size-6' : 'size-5'} shrink-0 [&>svg]:size-full`}>{icon}</span> : null}
         {children}
       </span>
       {loading ? <Spinner /> : null}
