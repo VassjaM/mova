@@ -3,6 +3,7 @@ import { useReducedMotion } from '../animations/useReducedMotion'
 import { useSheetDrag } from '../animations/useSheetDrag'
 import { gsap, useGSAP } from '../lib/gsap'
 import { duration, ease } from '../lib/motion'
+import { lockDocumentScroll } from '../lib/scrollLock'
 import { Button } from './Button'
 
 export type SheetVariant = 'slide' | 'fade' | 'instant'
@@ -55,6 +56,8 @@ export function SheetShell({
   const openRef = useRef(open)
   // True while a drag-dismiss tween runs: the close effect must continue it, not restart
   const dismissingRef = useRef(false)
+  // Document scroll lock while the dialog is present, exit animation included (spec 02 §6.7)
+  const unlockRef = useRef<(() => void) | null>(null)
   const titleId = useId()
   const reduced = useReducedMotion()
 
@@ -67,12 +70,22 @@ export function SheetShell({
     dismissingRef.current = false
     if (openRef.current) return
     dialogRef.current?.close()
+    unlockRef.current?.()
+    unlockRef.current = null
     onExited?.()
   }
   const finishRef = useRef(finish)
   useEffect(() => {
     finishRef.current = finish
   })
+  // Never leave the page locked if the sheet unmounts mid-exit
+  useEffect(
+    () => () => {
+      unlockRef.current?.()
+      unlockRef.current = null
+    },
+    [],
+  )
 
   useSheetDrag({
     panelRef,
@@ -107,6 +120,7 @@ export function SheetShell({
         dismissingRef.current = false
         const wasOpen = dialog.open
         if (!wasOpen) dialog.showModal()
+        unlockRef.current ??= lockDocumentScroll()
         panel.focus({ preventScroll: true })
         gsap.killTweensOf([panel, ...fades])
         const panelHeight = panel.offsetHeight
