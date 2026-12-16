@@ -4,8 +4,10 @@
  * re-press) continues from the current fill instead of restarting.
  */
 import { gsap } from '../lib/gsap'
-import { duration, ease } from '../lib/motion'
-import { setArc } from './arc'
+import { duration, ease, sequence } from '../lib/motion'
+import { clearArc, setArc } from './arc'
+
+const seq = sequence.holdToLog
 
 /** Ring starts at 12 o'clock and runs clockwise (viewBox 0 0 112 112). */
 export const RING_PATH = 'M56,4 A52,52 0 1,1 56,108 A52,52 0 1,1 56,4'
@@ -14,7 +16,6 @@ export const CHECK_PATH = 'M38,57 L51,70 L75,44'
 
 const SQUEEZE = { rest: 1, press: 0.96, hold: 0.92, pop: 1.06 }
 const RING_STROKE = { ring: 4, check: 7 }
-const RELEASE_DURATION = 0.2
 const TAP_NUDGE = 0.15
 
 export interface HoldParts {
@@ -31,9 +32,16 @@ export interface Progress {
   value: number
 }
 
-/** Reads a resolved color token so GSAP can tween it (GSAP cannot tween var()). */
+/**
+ * Reads a resolved color token so GSAP can tween it (GSAP cannot tween var()).
+ * Only tokens that resolve to a plain color work; GSAP cannot tween color-mix().
+ */
 function token(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  if (import.meta.env.DEV && value.startsWith('color-mix')) {
+    console.warn(`holdToLog: ${name} is a color-mix(), GSAP cannot tween it`)
+  }
+  return value
 }
 
 function renderRing(parts: HoldParts, progress: Progress): void {
@@ -56,7 +64,12 @@ export function buildPress(
     tl.to(parts.stage, { scale: SQUEEZE.press, duration: duration.press, ease: ease.snappy }, 0)
     tl.to(
       parts.stage,
-      { scale: SQUEEZE.hold, duration: duration.hold - duration.press, ease: ease.linear },
+      {
+        scale: SQUEEZE.hold,
+        // Ends together with the fill, also when re-pressing from partial progress
+        duration: Math.max((1 - progress.value) * duration.hold - duration.press, 0),
+        ease: ease.linear,
+      },
       duration.press,
     )
   }
@@ -111,11 +124,11 @@ export function buildRelease(
   if (tap) {
     // Small nudge: draw to 15%, then back. Not a shake, a tap is not an error
     tl.to(progress, { value: TAP_NUDGE, duration: duration.fast, ease: ease.snappy, onUpdate: () => renderRing(parts, progress) }, 0)
-    tl.to(progress, { value: 0, duration: RELEASE_DURATION, ease: ease.snappy, onUpdate: () => renderRing(parts, progress) })
+    tl.to(progress, { value: 0, duration: seq.release, ease: ease.snappy, onUpdate: () => renderRing(parts, progress) })
   } else {
-    tl.to(progress, { value: 0, duration: RELEASE_DURATION, ease: ease.snappy, onUpdate: () => renderRing(parts, progress) }, 0)
+    tl.to(progress, { value: 0, duration: seq.release, ease: ease.snappy, onUpdate: () => renderRing(parts, progress) }, 0)
   }
-  tl.to(parts.stage, { scale: SQUEEZE.rest, duration: RELEASE_DURATION, ease: ease.snappy }, 0)
+  tl.to(parts.stage, { scale: SQUEEZE.rest, duration: seq.release, ease: ease.snappy }, 0)
   tl.to(parts.disc, { fill: token('--surface-2'), duration: duration.fast, ease: ease.snappy }, 0)
   return tl
 }
@@ -148,10 +161,12 @@ export function buildComplete(parts: HoldParts, opts: { reduced: boolean }): gsa
     return tl
   }
 
-  // The ring is full: drop the dash so the morph is not clipped by a stale dasharray
-  gsap.set(parts.ring, { clearProps: 'strokeDasharray,strokeDashoffset' })
+  // Make sure the ring is visible and full (tap mode never drew it), then drop the dash
+  // so the morph is not clipped by a stale dasharray
+  setArc(parts.ring, 1)
+  clearArc(parts.ring)
 
-  tl.to(parts.label, { opacity: 0, filter: 'blur(2px)', scale: 0.9, duration: 0.12, ease: ease.snappy }, 0)
+  tl.to(parts.label, { opacity: 0, filter: 'blur(2px)', scale: 0.9, duration: seq.labelOut, ease: ease.snappy }, 0)
   tl.to(parts.disc, { fill: flood, duration: duration.fast, ease: ease.snappy }, 0)
   tl.to(
     parts.ring,
@@ -159,14 +174,14 @@ export function buildComplete(parts: HoldParts, opts: { reduced: boolean }): gsa
       morphSVG: { shape: CHECK_PATH },
       stroke: token('--primary-ink'),
       strokeWidth: RING_STROKE.check,
-      duration: 0.36,
+      duration: seq.morph,
       ease: ease.snappy,
     },
     0,
   )
   // Pop up, then settle with a little overshoot
-  tl.to(parts.stage, { scale: SQUEEZE.pop, duration: 0.18, ease: ease.snappy }, 0)
-  tl.to(parts.stage, { scale: SQUEEZE.rest, duration: 0.32, ease: ease.bouncy }, 0.18)
+  tl.to(parts.stage, { scale: SQUEEZE.pop, duration: seq.pop, ease: ease.snappy }, 0)
+  tl.to(parts.stage, { scale: SQUEEZE.rest, duration: seq.settle, ease: ease.bouncy }, seq.pop)
   return tl
 }
 
@@ -196,6 +211,6 @@ export function buildReset(
       : { fill: token('--surface-2'), duration: duration.base, ease: ease.soft },
     0,
   )
-  tl.to(parts.label, { opacity: 1, filter: 'blur(0px)', scale: 1, duration: duration.fast, ease: ease.snappy }, 0.08)
+  tl.to(parts.label, { opacity: 1, filter: 'blur(0px)', scale: 1, duration: duration.fast, ease: ease.snappy }, seq.labelInDelay)
   return tl
 }

@@ -24,17 +24,22 @@ import {
 import { useReducedMotion } from '../animations/useReducedMotion'
 import { haptics } from '../lib/haptics'
 import { useGSAP } from '../lib/gsap'
+import { sequence } from '../lib/motion'
 
 /** Finger movement beyond this means the user is scrolling or swiping: cancel (spec 01 §9.5). */
 const MOVE_CANCEL_PX = 10
 /** A release below this progress counts as a tap, not an attempt to hold. */
 const TAP_THRESHOLD = 0.25
-const HINT_MS = 1200
+const HINT_MS = sequence.holdToLog.tapHint * 1000
 
+/** `filling` is the fast ring fill for keyboard, assistive tech and tap mode (spec 01 §9.7). */
 export type HoldState = 'idle' | 'holding' | 'filling' | 'releasing' | 'completing' | 'done'
 
 export interface HoldToLogHandle {
-  /** Return to idle after `done` (e.g. when the next set becomes active). */
+  /**
+   * Return to idle after `done` (e.g. when the next set becomes active). Safe to call during
+   * `completing`: the completion jumps to its end first, so the button never stays `done`.
+   */
   reset: () => void
 }
 
@@ -77,6 +82,8 @@ export function HoldToLogButton({
   const activeAnimation = useRef<gsap.core.Animation | null>(null)
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null)
   const hintTimer = useRef<number>(0)
+  // True while Enter auto-repeats, so its synthetic clicks cannot log a second set
+  const enterRepeating = useRef(false)
 
   const [state, setStateValue] = useState<HoldState>('idle')
   const [hint, setHint] = useState(false)
@@ -113,10 +120,12 @@ export function HoldToLogButton({
   }
 
   // Completion: state first, data callback at t = 0, animation afterwards
+  // oxlint-disable-next-line react/refs -- contextSafe only wraps; the body runs in handlers and GSAP callbacks
   const complete = contextSafe(() => {
     const parts = getParts()
     if (!parts || (stateRef.current !== 'holding' && stateRef.current !== 'filling')) return
     setState('completing')
+    pointer.current = null
     progress.current.value = 1
     activeAnimation.current?.kill()
     setAnnounced(announcement)
@@ -128,6 +137,7 @@ export function HoldToLogButton({
     replaceAnimation(tl)
   })
 
+  // oxlint-disable-next-line react/refs -- contextSafe only wraps; the body runs in handlers and GSAP callbacks
   const startHold = contextSafe(() => {
     const parts = getParts()
     const current = stateRef.current
@@ -142,15 +152,19 @@ export function HoldToLogButton({
     )
   })
 
-  const cancel = contextSafe(() => {
+  // oxlint-disable-next-line react/refs -- contextSafe only wraps; the body runs in handlers and GSAP callbacks
+  const cancel = contextSafe((reason: 'release' | 'other' = 'other') => {
     const parts = getParts()
     if (!parts || stateRef.current !== 'holding') return
     const reached = progress.current.value
     const isTap = mode === 'hold' && reached < TAP_THRESHOLD
+    // Free the button even if the matching pointerup never arrives (blur, lost capture)
+    pointer.current = null
 
     setState('releasing')
     onCancel?.(Math.round(reached * 100))
-    if (isTap) {
+    // The hint explains a short release; after a scroll, blur or app switch it would be noise
+    if (isTap && reason === 'release') {
       onTapHint?.()
       setHint(true)
       window.clearTimeout(hintTimer.current)
@@ -161,7 +175,7 @@ export function HoldToLogButton({
     replaceAnimation(
       buildRelease(parts, progress.current, {
         reduced,
-        tap: isTap,
+        tap: isTap && reason === 'release',
         onComplete: () => {
           if (stateRef.current === 'releasing') setState('idle')
         },
@@ -169,18 +183,29 @@ export function HoldToLogButton({
     )
   })
 
-  const keyboardLog = contextSafe(() => {
+  // Keyboard, assistive tech and a tap-mode release: fill the ring fast, then complete.
+  // `holding` is only valid here for tap mode, where the press had no fill.
+  // oxlint-disable-next-line react/refs -- contextSafe only wraps; the body runs in handlers and GSAP callbacks
+  const fillThenComplete = contextSafe(() => {
     const parts = getParts()
     const current = stateRef.current
-    if (!parts || disabled || (current !== 'idle' && current !== 'releasing')) return
+    if (!parts || disabled || (current !== 'idle' && current !== 'releasing' && current !== 'holding')) return
     activeAnimation.current?.kill()
     setState('filling')
+    pointer.current = null
     replaceAnimation(buildKeyboardFill(parts, progress.current, complete))
   })
 
+  // oxlint-disable-next-line react/refs -- contextSafe only wraps; the body runs in handlers and GSAP callbacks
   const reset = contextSafe(() => {
     const parts = getParts()
-    if (!parts || stateRef.current !== 'done') return
+    if (!parts) return
+    if (stateRef.current === 'completing') {
+      // Jump the completion to its end so a quick reset is not dropped
+      activeAnimation.current?.progress(1)
+      setState('done')
+    }
+    if (stateRef.current !== 'done') return
     setAnnounced('')
     replaceAnimation(
       buildReset(parts, progress.current, { reduced, onComplete: () => setState('idle') }),
@@ -190,7 +215,7 @@ export function HoldToLogButton({
   useImperativeHandle(ref, () => ({ reset }))
 
   // Tab switches or window blur must never let a hold finish in the background
-  const cancelFromWindow = useEffectEvent(() => cancel())
+  const cancelFromWindow = useEffectEvent(() => cancel('other'))
   useEffect(() => {
     const onVisibility = () => {
       if (document.hidden) cancelFromWindow()
@@ -227,8 +252,7 @@ export function HoldToLogButton({
     const start = pointer.current
     if (!start || start.id !== event.pointerId) return
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > MOVE_CANCEL_PX) {
-      pointer.current = null
-      cancel()
+      cancel('other')
     }
   }
 
@@ -236,14 +260,14 @@ export function HoldToLogButton({
     if (pointer.current?.id !== event.pointerId) return
     pointer.current = null
     if (stateRef.current !== 'holding') return
-    if (mode === 'tap') complete()
-    else cancel()
+    if (mode === 'tap') fillThenComplete()
+    else cancel('release')
   }
 
   const onPointerCancel = (event: PointerEvent<HTMLButtonElement>) => {
     if (pointer.current?.id !== event.pointerId) return
     pointer.current = null
-    cancel()
+    cancel('other')
   }
 
   const helper = mode === 'tap' ? 'Tap to log' : 'Hold to log'
@@ -257,6 +281,7 @@ export function HoldToLogButton({
       <button
         type="button"
         data-state={state}
+        data-disabled={disabled || undefined}
         aria-label={label}
         aria-describedby={`${helperId} ${descriptionId}`}
         aria-disabled={disabled || undefined}
@@ -264,15 +289,22 @@ export function HoldToLogButton({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
+        onLostPointerCapture={onPointerCancel}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.repeat) enterRepeating.current = true
+        }}
+        onKeyUp={() => {
+          enterRepeating.current = false
+        }}
         onContextMenu={(event) => event.preventDefault()}
         // detail 0 = keyboard or assistive tech; pointer clicks are handled by the pointer events
         onClick={(event) => {
-          if (event.detail === 0) keyboardLog()
+          if (event.detail === 0 && !enterRepeating.current) fillThenComplete()
         }}
         // No selection, loupe, callout or scroll while holding (iOS long-press side effects)
         className="relative size-28 touch-none select-none rounded-full [-webkit-touch-callout:none]"
       >
-        <div ref={stageRef} className="absolute inset-0">
+        <span ref={stageRef} className="absolute inset-0 block">
           <svg viewBox="0 0 112 112" className="absolute inset-0 size-full overflow-visible" aria-hidden="true">
             <circle ref={discRef} cx="56" cy="56" r="44" className="fill-surface-2" />
             <circle cx="56" cy="56" r="52" fill="none" strokeWidth="4" className="stroke-surface-3" />
@@ -302,11 +334,11 @@ export function HoldToLogButton({
           >
             Log
           </span>
-        </div>
+        </span>
       </button>
       <p
         id={helperId}
-        className={`type-label transition-colors duration-[var(--dur-fast)] ${hint ? 'text-text-hi' : 'text-text-mid'}`}
+        className={`type-label transition-colors ${hint ? 'text-text-hi' : 'text-text-mid'}`}
       >
         {helper}
       </p>
