@@ -47,7 +47,8 @@ export function SheetHost({ tab, splat }: { tab: TabId; splat: string }) {
     // Give focus back to what opened the sheet, else to the active panel's heading
     const trigger = triggerRef.current
     triggerRef.current = null
-    const usable = trigger instanceof HTMLElement && trigger.isConnected && !trigger.closest('[inert]')
+    const usable =
+      trigger instanceof HTMLElement && trigger !== document.body && trigger.isConnected && !trigger.closest('[inert]')
     if (usable) trigger.focus({ preventScroll: true })
     else document.getElementById(`title-${tab}`)?.focus({ preventScroll: true })
   }

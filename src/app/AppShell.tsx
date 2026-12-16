@@ -43,6 +43,8 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
   const triggerRef = useRef<Element | null>(null)
   const pendingFocusRef = useRef<'link' | 'heading' | null>(null)
   const closingRef = useRef(false)
+  // Safari does not focus buttons on tap, so remember what was pressed last (focus restore)
+  const lastPressedRef = useRef<Element | null>(null)
 
   // Latest values for callbacks that outlive a render (keeps the context value stable)
   const latest = useRef({ tab, sheetOpen, splat, state: location.state as unknown })
@@ -65,13 +67,17 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
       if (!SHEETS.some((s) => s.id === id)) return
       const { tab: current, splat: currentSplat, state } = latest.current
       // Sheet paths start with their id (see SheetDef.path)
+      if (import.meta.env.DEV && matchSheet(`${id}${param ? `/${param}` : ''}`)?.def.id !== id) {
+        console.error(`openSheet: path of sheet "${id}" must start with its id`)
+      }
       const path = `/${current}/${id}${param ? `/${param}` : ''}`
       if (currentSplat !== '') {
         // One level only: replace the entry and keep whether it was opened in-app
         navigate(path, { replace: true, state: isInAppSheet(state) ? { sheet: true } : null })
         return
       }
-      triggerRef.current = document.activeElement
+      const active = document.activeElement
+      triggerRef.current = active && active !== document.body ? active : lastPressedRef.current
       closingRef.current = false
       navigate(path, { state: { sheet: true } })
     },
@@ -121,6 +127,19 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
     }),
     [tab, index, goToTab, openSheet, closeSheet, sheetOpen, scrollToTop, closeIntent, clearCloseIntent, setSheetPresent],
   )
+
+  useEffect(() => {
+    const record = (event: PointerEvent) => {
+      if (event.target instanceof Element) lastPressedRef.current = event.target.closest('a, button, [tabindex]')
+    }
+    document.addEventListener('pointerdown', record, true)
+    return () => document.removeEventListener('pointerdown', record, true)
+  }, [])
+
+  // A sheet that comes back during its exit (forward, edge swipe) must be closable again
+  useEffect(() => {
+    closingRef.current = false
+  }, [splat])
 
   // Document title: the tab, or the open sheet
   const sheet = matchSheet(splat)

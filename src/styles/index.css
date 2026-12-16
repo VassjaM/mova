@@ -221,17 +221,19 @@ summary,
   opacity: 0.7;
 }
 
+/* Pressing the active tab dims its pill a little (the base link is hidden under it) */
+.bar-items:has(.bar-link[aria-current]:active) .bar-active {
+  opacity: 0.85;
+}
+
 .bar-active {
   position: absolute;
   inset: 0;
   background-color: var(--surface-2);
   color: var(--text-hi);
   pointer-events: none;
+  /* Hidden until the first clip is written (BottomBar layout effect) */
+  clip-path: inset(0 100% 0 0);
 }
 
-/* The bar stays still under reduced motion; only the pager decides how it moves */
-@media (prefers-reduced-motion: reduce) {
-  .bar-link:active {
-    opacity: 0.7;
-  }
-}
+/* The opacity press on bar links is kept under reduced motion (opacity only, spec 02 §5.5) */

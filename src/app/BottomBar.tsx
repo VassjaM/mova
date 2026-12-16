@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { clamp } from '../animations/gesture'
 import { CrewIcon, MeIcon, TodayIcon } from '../components/icons/TabIcons'
 import { getProgress, subscribe } from './pagerProgress'
@@ -34,7 +34,8 @@ export function BottomBar() {
   const itemsRef = useRef<HTMLDivElement>(null)
   const activeRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  // Layout effect: the clip must exist before the first paint, or the whole bar flashes lit
+  useLayoutEffect(() => {
     const items = itemsRef.current
     const active = activeRef.current
     if (!items || !active) return

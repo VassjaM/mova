@@ -22,7 +22,7 @@ export function MePanel() {
       </header>
 
       {/* Nested horizontal scroller: opts out of the pager, so swiping it scrolls the chips */}
-      <div data-pager-ignore className="-mx-[var(--page-x)] flex touch-pan-x gap-2 overflow-x-auto px-[var(--page-x)] py-1">
+      <div data-pager-ignore className="-mx-[var(--page-x)] flex gap-2 overflow-x-auto px-[var(--page-x)] py-1">
         {MUSCLE_CHIPS.map((chip) => (
           <Button key={chip} variant="secondary" size="s">
             {chip}
