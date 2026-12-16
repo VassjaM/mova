@@ -1,6 +1,7 @@
 # Spec 02 – Navigation (Phase 2)
 
 > Status: **Approved by the user (2026-12-16).**
+> **Amended after review 02 (2026-12-16):** these changes adopt the reviewed implementation and do not change the agreed behaviour. Affected sections: §4.1 (raw pointer events, `touch-action` on the panels, `touchmove` guard), §4.2 (`startX` rebase, click suppression from release), §4.7, §6.5 + §12.3 (velocity window anchored to the release) and §7 / §7.3 (Filler, no `pan-x` on the chip row). See `docs/reviews/02-navigation-review.md`.
 > Author: advisor · Date: 2026-12-16 · Sources: PLAN.md §1, §6, §10, §12, §14 · spec 01 (design system, implemented) · `docs/decisions.md` · `.claude/skills/emil-design-eng`, `review-animations`
 > Resolves the `TODO(spec)` in PLAN §6.2: bottom bar design, swipe thresholds, transition animations.
 > Open questions for the user are in **§15** (3 questions, each with a recommendation).
@@ -128,7 +129,7 @@ SheetHost → <dialog> in the top layer (above everything except its own grain)
 - `.shell`: `height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: clip;`
 - `.pager-viewport`: `overflow: clip; touch-action: pan-y;` — `clip`, not `hidden`: `hidden` creates a scroll container that the browser may scroll sideways when something off-screen gets focus.
 - `.pager-track`: `display: flex; width: 300%; height: 100%; will-change: transform;` (permanent layer: no promotion hitch at drag start).
-- `.pager-panel`: `flex: 0 0 calc(100% / 3); height: 100%; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;` plus `padding-bottom: 32px` for the content end.
+- `.pager-panel`: `flex: 0 0 calc(100% / 3); height: 100%; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;` (the `touch-action` was added by amendment, §4.1), plus `padding-bottom: 32px` for the content end.
 - `[data-dragging]` on the viewport while a horizontal drag is active: `user-select: none; -webkit-user-select: none;` and `[data-dragging] .pressable:active { transform: none; }` (a button you started the swipe on must not stay pressed-in while the page moves).
 
 Tokens added to `tokens.css`: `--bar-h: 60px` (§5.2).
@@ -167,6 +168,11 @@ Observer.create({
 
 If Observer misbehaves with a second pointer on iOS (§4.7), the coder may implement the same behaviour with raw pointer events. **The behaviour in this section is the contract, not the library.**
 
+**Amendment (review 02): raw pointer events are the accepted implementation.** The pager uses `pointerdown/move/up/cancel` listeners on the viewport, not Observer. Consequences:
+- **`touch-action: pan-y` sits on each `.pager-panel` as well as on the viewport.** Each panel is its own scroll container, so it decides its own pans; the viewport rule alone would not govern them. The viewport keeps `pan-y` for touches that hit-test through an `inert` panel onto the track.
+- **Vertical lock during a horizontal drag:** a non-passive `touchmove` listener on the viewport calls `preventDefault()` while the state is `dragging-x`, and does nothing in `pending`. `touch-action` alone does not stop WebKit from starting a vertical pan in the middle of a swipe.
+- **No stuck states:** a `pointerdown` with `isPrimary === true` always starts a new gesture and resets any stale state. Only non-primary pointers take the multi-touch branch (§4.7).
+
 ### 4.2 Gesture state machine
 
 `idle → pending → dragging-x → settling → idle`, and `pending → ignored → idle`.
@@ -184,7 +190,7 @@ If Observer misbehaves with a second pointer on iOS (§4.7), the coder may imple
 
 **onDrag in `pending`** — the **axis decision**, made once per gesture:
 - Wait until the finger moved `AXIS_LOCK_PX = 10` px from the start (`hypot(dx, dy) ≥ 10`).
-- **Horizontal** if `|dy| ≤ |dx| × tan(30°)` (≈ `0.577 × |dx|`): the movement is within **30°** of horizontal. → state `dragging-x`, set `data-dragging` on the viewport, arm click suppression (§4.7).
+- **Horizontal** if `|dy| ≤ |dx| × tan(30°)` (≈ `0.577 × |dx|`): the movement is within **30°** of horizontal. → state `dragging-x`, set `data-dragging` on the viewport, and **rebase `startX` to the current `x`** (amendment). The track then starts moving exactly under the finger, with no 10 px jump at the lock, like UIScrollView. Click suppression is armed at release (§4.7).
 - Otherwise → `ignored`. The browser is scrolling vertically (or the user moved diagonally); the pager does nothing for the rest of this gesture.
 - Once decided, the axis never changes until release (no switching mid-gesture).
 
@@ -281,7 +287,7 @@ Why the tap is faster than a sheet (0.30 vs 0.40): the bar is used tens of times
 |---|---|
 | Second finger before the axis decision | Abort: gesture `ignored`, track untouched |
 | Second finger during `dragging-x` | Ignored. Only the first `pointerId` moves the track (no jump) |
-| The swipe started on a button, card or link | After the axis locks to `x`, the next `click` within 400 ms on the viewport is cancelled in the **capture** phase (one-shot listener, removed after firing or after 400 ms). The `[data-dragging]` CSS rule releases the press-in scale |
+| The swipe started on a button, card or link | At the **release** of a `dragging-x` gesture (amendment: the timer starts at release, not at the lock, so a drag longer than 400 ms cannot leak its click), the next `click` within 400 ms on the viewport is cancelled in the **capture** phase. The listener is one-shot: it is removed after firing or after 400 ms. The `[data-dragging]` CSS rule releases the press-in scale. Accepted cost: a real tap within 400 ms of a swipe release is swallowed while the content is still settling |
 | Swipe starts while a panel is momentum-scrolling vertically | The touch stops the momentum (native). The new gesture is judged normally |
 | `visibilitychange` → hidden during `dragging-x` | Settle to the start index `s` |
 | Viewport resize / rotation (ResizeObserver on the viewport) | Kill any tween, `gsap.set(x = −index × newWidth)`, no animation |
@@ -449,7 +455,7 @@ Implemented as `useSheetDrag` (`src/animations/useSheetDrag.ts`) with **raw touc
 | Otherwise `y ≥ 25 %` of the panel height | Dismiss |
 | Otherwise | Stay |
 
-Velocity comes from a small tracker (`createVelocityTracker()`, §12.3): the last samples within **100 ms**, `Δy / Δt` in px/s.
+Velocity comes from a small tracker (`createVelocityTracker()`, §12.3): the samples within **100 ms before the release**, `Δy / Δt` in px/s. **Amendment (review 02, B2):** the window is anchored to the release time, not to the last move sample. iOS sends no move events while the finger rests, so each release handler first adds the release position with `event.timeStamp`, then calls `velocity(event.timeStamp)`. Samples older than the window are dropped, and fewer than 2 samples left means 0. A drag, a pause and then a release therefore has velocity 0 and is judged by distance only. This applies to the pager (§4.3) as well. The first sample of a body drag uses the `touchstart` position **and** timestamp.
 
 **Release animations**
 
@@ -510,7 +516,7 @@ Planned behaviour, for the record:
 
 ## 7. Placeholder content (phase 2, static)
 
-All fake data lives in `src/features/placeholder/data.ts` (one module, deleted piece by piece as real features land). Every panel is **at least 2.5 screens tall** on a 390 × 844 iPhone, so vertical scrolling and per-panel scroll memory can be tested. Panels use `px-safe` and start with `pt-safe`.
+All fake data lives in `src/features/placeholder/data.ts` (one module, deleted piece by piece as real features land). Every panel is **at least 2.5 screens tall** on a 390 × 844 iPhone, so vertical scrolling and per-panel scroll memory can be tested. Panels use `px-safe` and start with `pt-safe`. **Amendment:** all three panels end with a `Filler` (`src/features/placeholder/Filler.tsx`, `body-s` text blocks from `data.ts`) to reach that height. It is deleted together with the placeholders.
 
 ### 7.1 Today (`src/features/today/TodayPanel.tsx`)
 1. `label` "WEEK 51" (`--text-mid`), then `<h1>` "TODAY" in `display-l`.
@@ -524,7 +530,7 @@ All fake data lives in `src/features/placeholder/data.ts` (one module, deleted p
 
 ### 7.3 Me (`src/features/me/MePanel.tsx`)
 1. `Avatar` size `xl` (**static** in phase 2), `<h1>` "YOU" in `display-l`, `label` "@you".
-2. **Nested horizontal scroller test:** a row of 10 chips ("CHEST", "BACK", "LEGS", …; `secondary` `s` buttons) in a horizontal `overflow-x: auto` container with `data-pager-ignore` and `touch-action: pan-x`. Swiping on it scrolls the chips, never the pager.
+2. **Nested horizontal scroller test:** a row of 10 chips ("CHEST", "BACK", "LEGS", …; `secondary` `s` buttons) in a horizontal `overflow-x: auto` container with `data-pager-ignore`. Swiping on it scrolls the chips, never the pager. **Amendment (review 02, S5): no `touch-action: pan-x`** (no `touch-pan-x`). The row is a scroll container, so `pan-x` would block a vertical scroll of the panel that starts on the chips. `data-pager-ignore` alone keeps the pager away.
 3. List rows (pressable Cards): Exercises, Goals, Settings, Admin → `openSheet('demo', 'exercises' | 'goals' | 'settings' | 'admin')`.
 4. `body-s` filler text blocks to reach 2.5 screens.
 
@@ -625,7 +631,7 @@ No changes. No Supabase calls. No user data. `/dev/ui` unchanged.
 | `src/app/tabs.ts` | new | `TABS` (id, path, label, document title), `TabId`, `tabIndex(tab)` |
 | `src/app/ShellContext.tsx` | new | Provider + `useShell()` (§12.2); holds the nav-source ref and `closeIntent` |
 | `src/app/AppShell.tsx` | new | Validates `:tab`, renders `.shell` grid: `Pager` + `BottomBar` + `SheetHost`; arrow-key handler; document title |
-| `src/app/Pager.tsx` | new | Viewport/track/panels, Observer gesture (§4), settle and tap tweens, `inert`, resize handling, click suppression |
+| `src/app/Pager.tsx` | new | Viewport/track/panels, pointer-event gesture (§4, amended), settle and tap tweens, `inert`, resize handling, click suppression |
 | `src/app/pagerProgress.ts` | new | External progress store (§4.8) |
 | `src/app/BottomBar.tsx` | new | Nav links, two layers, clip-path indicator (§5) |
 | `src/app/sheets.ts` | new | `SheetDef`, `SHEETS`, `matchSheet` (§6.1) |
@@ -707,7 +713,8 @@ export const DRAWER_INITIAL_SLOPE = 2.25 // = 0.72 / 0.32 from bezier.drawer; up
 export function clamp(v: number, min: number, max: number): number
 export function rubberBand(overshoot: number, dimension: number, c?: number): number
 export function settleDuration(remainingPx: number, velocityPxPerS: number, min: number, max: number): number
-export function createVelocityTracker(): { add(pos: number, timeMs: number): void; velocity(): number /* px/s */; reset(): void }
+// velocity(nowMs): px/s over the samples in [nowMs - VELOCITY_WINDOW_MS, nowMs]; 0 if fewer than 2 (amended, §6.5)
+export function createVelocityTracker(): { add(pos: number, timeMs: number): void; velocity(nowMs: number): number; reset(): void }
 ```
 
 ### 12.4 New motion values (`src/lib/motion.ts`)
