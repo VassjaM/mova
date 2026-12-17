@@ -58,3 +58,15 @@ begin; set local role authenticated;
 set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
 delete from public.invites where note = 'Admin-Bootstrap';
 rollback;
+
+-- M4 member: expect "permission denied for table profiles" (username is not updatable)
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+update public.profiles set username = 'x' where id = '<MEMBER_UUID>';
+rollback;
+
+-- D4 admin: expect "permission denied for table invites" or "UPDATE 0" (a revoked invite cannot be un-revoked)
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+update public.invites set revoked_at = null where revoked_at is not null;
+rollback;
