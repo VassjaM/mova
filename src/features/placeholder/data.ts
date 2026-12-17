@@ -67,8 +67,6 @@ export const CREW: FakeCrewMember[] = [
 export const ME_ROWS: { param: string; title: string }[] = [
   { param: 'exercises', title: 'Exercises' },
   { param: 'goals', title: 'Goals' },
-  { param: 'settings', title: 'Settings' },
-  { param: 'admin', title: 'Admin' },
 ]
 
 export const MUSCLE_CHIPS = ['CHEST', 'BACK', 'LEGS', 'SHOULDERS', 'BICEPS', 'TRICEPS', 'CORE', 'GLUTES', 'CALVES', 'FOREARMS']

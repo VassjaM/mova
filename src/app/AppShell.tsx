@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { useLayoutTier, type LayoutTier } from '../lib/layout'
 import { prefersReducedMotion } from '../lib/motion'
 import { CrewPanel } from '../features/crew/CrewPanel'
+import { useAuth } from '../features/auth/useAuth'
 import { MePanel } from '../features/me/MePanel'
 import { TodayPanel } from '../features/today/TodayPanel'
 import { BottomBar } from './BottomBar'
@@ -32,11 +33,16 @@ function isInAppSheet(state: unknown): boolean {
 
 /** Validates the URL: unknown tab -> /today, unknown sheet path -> /:tab (spec 02 §2.1). */
 export function AppShell() {
+  const { state } = useAuth()
+  const isAdmin = state.status === 'signedIn' && state.profile.role === 'admin'
   const params = useParams()
   const tab = params.tab
   const splat = params['*'] ?? ''
   if (!isTabId(tab)) return <Navigate to="/today" replace />
-  if (splat !== '' && !matchSheet(splat)) return <Navigate to={`/${tab}`} replace />
+  const sheet = matchSheet(splat)
+  if (splat !== '' && !sheet) return <Navigate to={`/${tab}`} replace />
+  // Admin-only sheets: members go back to the tab (the data is protected by RLS anyway)
+  if (sheet?.def.adminOnly && !isAdmin) return <Navigate to={`/${tab}`} replace />
   return <ShellInner tab={tab} splat={splat} />
 }
 
