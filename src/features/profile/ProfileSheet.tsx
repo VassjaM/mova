@@ -13,7 +13,7 @@ import { useAuth, useSignedIn } from '../auth/useAuth'
 
 function LogoutIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4" />
       <path d="M16 8l4 4-4 4M20 12H9" />
     </svg>
@@ -97,6 +97,8 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
       </form>
 
       <form method="post" action="#" noValidate onSubmit={(e) => void changePassword(e)} className="flex flex-col gap-3">
+        {/* Tells Safari which Keychain entry the new password belongs to */}
+        <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
         <TextField
           label="New password"
           name="new-password"
