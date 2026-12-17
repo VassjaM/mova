@@ -43,8 +43,53 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 Goal (PLAN §14): exercise catalog, log flow, workout list. Done when a workout is logged and saved. Usual flow: `advisor` writes `docs/specs/06-focus-flow.md` → you answer the open questions and approve → `coder` on `feature/focus-flow` → `advisor` review → fixes → `staging` (iPhone) → `main`. New tables come as migrations in `supabase/migrations/` and are run by hand in the SQL Editor.
 
+### Current position (2026-12-17): waiting for answers to spec 06 §0
+
+- [x] `advisor` wrote `docs/specs/06-focus-flow.md` (status "Draft – waiting for answers to §0"). No code, migration not run.
+- [ ] **You:** answer the 18 open questions below ("alles passt" or the numbers you want changed).
+- [ ] `advisor` updates the spec with the answers → you approve → `coder` starts on `feature/focus-flow`.
+
+**Note for Claude when resuming:** show the user the block below **exactly as written** (German, verbatim), then wait for their answers.
+
+---
+
+Die Spec für Phase 4 ist fertig: `docs/specs/06-focus-flow.md`, Status „Draft“. Bisher wurde nur diese Datei geschrieben, kein Code. Die Migration ist noch nicht in der Datenbank gelaufen.
+
+**Kurz zum Inhalt:**
+- **Training im Vollbild:** Das laufende Workout bekommt eigene Seiten unter `/workout`. Dazu kommen zwei Sheets: eins zum Starten (Übungen wählen) und eins zum Anschauen eines gespeicherten Workouts.
+- **Neue Tabellen:** Übungen, Workouts und Sätze, dazu 50 Standard-Übungen. Jeder sieht nur seine eigenen Workouts, Sätze und eigenen Übungen.
+- **Speichern:** Das Workout wird bei jeder Änderung lokal auf dem Handy gesichert. Beim Speichern geht es in eine Warteschlange und wird hochgeladen, sobald Netz da ist. So geht offline nichts verloren.
+- **Neue Rekorde (PRs)** kommen erst in Phase 5. Die Zusammenfassung zeigt vorerst „vs. letztes Mal“, ohne Gold.
+
+**Offene Fragen mit Vorschlag des advisors:**
+
+| # | Thema | Vorschlag |
+|---|---|---|
+| 1 | Pausen-Timer | 90 s, startet nach jedem Satz, mit Überspringen und ±15 s. Pro Übung auf dem Gerät gemerkt. Kein Ton, keine Benachrichtigung. |
+| 2 | Nach dem Speichern | Löschen geht schon in v1, Bearbeiten kommt später. Während des Trainings lässt sich jeder Satz ändern. |
+| 3 | Übungskatalog | 50 Standard-Übungen (Liste in §7.3), dazu eigene Übungen. |
+| 4 | Muskelgruppen | 11: Brust, Rücken, Schultern, Bizeps, Trizeps, Unterarme, Core, Beine, Gesäß, Waden, Ganzkörper |
+| 5 | Letztes Workout wiederholen | Ja, als Karte im Start-Sheet |
+| 6 | Logout mit offenem Workout | Beim manuellen Logout erst nachfragen, dann löschen. Läuft die Sitzung von selbst ab, bleibt das Workout erhalten. |
+| 7 | Anderes Gerät | Kein Sync, das angefangene Workout bleibt auf dem Gerät |
+| 8 | Workout abbrechen | „Verwerfen“ in der Übersicht. Ein vergessenes Workout erscheint auf Today mit „Fortsetzen“. Liegt der letzte Satz mehr als 2 h zurück, gilt er als Endzeit. |
+| 9 | Neue Rekorde | Erst Phase 5 |
+| 10 | Körpergewicht mit Zusatzgewicht | Körpergewicht zählt nur Wiederholungen. Eigene Übungen „Weighted Pull-up“ und „Weighted Dip“. |
+| 11 | Kurzhanteln | Gewicht pro Hantel |
+| 12 | Schrittweiten | Gewicht 2,5 kg (eintippen in 0,25-kg-Schritten), Wiederholungen 1, Zeit 5 s |
+| 13 | Übungen auf Zeit | Dauer per Stepper eingeben, keine Stoppuhr in v1 |
+| 14 | Workout-Titel | Automatisch aus den zwei Muskelgruppen mit den meisten Sätzen, z. B. „Chest & Triceps“ |
+| 15 | Fake-Zielring auf Today | Bis Phase 5 entfernen |
+| 16 | „Tippen statt Halten“ | Schalter im Profil, auf dem Gerät gespeichert |
+| 17 | Bildschirm bleibt an | Ja, wo möglich |
+| 18 | Startwerte | So viele Sätze wie letztes Mal, sonst 3. Beim ersten Mal 20 kg × 8, ohne Gewicht 10 Wiederholungen, auf Zeit 0:30. |
+
+Sag einfach „alles passt“, oder nenn die Nummern, die du anders willst. Danach lasse ich den advisor die Spec anpassen, du gibst sie frei, und der coder fängt auf `feature/focus-flow` an.
+
+---
+
 **Later phases:** 5 Progress & goals · 6 Crew dashboard · 7 Wrapped · 8 Polish/PWA (note from spec 04 §8: show the splash word immediately when launched from the home screen).
 
 ## How to resume with Claude
 
-Say e.g. "lies docs/NEXT.md, starte Phase 4".
+Say e.g. "lies docs/NEXT.md und mach weiter". Claude then shows the open questions block from "Current position" verbatim.
