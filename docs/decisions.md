@@ -57,7 +57,7 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-17 – Login: **email + password**, "Confirm email" off, no custom SMTP in v1 (spec 05 §2, F1/F2). Magic links rejected (iOS home-screen apps have separate storage from Safari; the default mailer only reaches team members). Email OTP rejected (needs custom SMTP). Password reset is done by the admin via SQL until a mail server exists.
 - 2026-12-17 – Invite gate = "Before User Created" Postgres hook (friendly errors) + `after insert` trigger on `auth.users` (atomic consumption in the same transaction, the real guarantee) (spec 05 §7).
 - 2026-12-17 – Invites: 8 characters from `A–Z` / `2–9` without `I` and `O`, single use, expire after 14 days (F3), revoke = `revoked_at` (no delete), "used" = `used_at`.
-- 2026-12-17 – `invites.created_by` is nullable (the bootstrap invite is created in the SQL Editor).
+- 2026-12-17 – `invites.created_by` is nullable (the bootstrap invite is created in the SQL Editor). Side effect: `on delete set null` keeps a deleted admin's open invites redeemable. Accepted with a single admin.
 - 2026-12-17 – Privileges: revoke all on the new tables from `anon` / `authenticated`, then column-level grants; `role`, `username` and `id` cannot be changed through the API (spec 05 §6).
 - 2026-12-17 – The crew sees username, display name and avatar of everyone, never the email (F5).
 - 2026-12-17 – Username is fixed after sign-up (the Blobatar seed stays stable); display name is editable (F4).
