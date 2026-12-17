@@ -27,6 +27,8 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string>()
   const [showHistory, setShowHistory] = useState(false)
+  const [revoking, setRevoking] = useState<string | null>(null)
+  const [revokeError, setRevokeError] = useState<{ code: string; text: string } | null>(null)
 
   const listRef = useRef<HTMLDivElement>(null)
   const flipState = useRef<Flip.FlipState | null>(null)
@@ -65,7 +67,7 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
       enteringCode.current = null
       const list = listRef.current
       if (!list) return
-      const fresh = entering ? list.querySelector<HTMLElement>(`[data-flip-id="${entering}"]`) : null
+      const fresh = entering ? list.querySelector<HTMLElement>(`[data-flip-id="open-${entering}"]`) : null
 
       if (reduced) {
         if (fresh) gsap.fromTo(fresh, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy })
@@ -117,8 +119,10 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
   }
 
   const revoke = (code: string) => {
-    if (!supabase) return
-    const card = listRef.current?.querySelector<HTMLElement>(`[data-flip-id="${code}"]`)
+    if (!supabase || revoking) return
+    const card = listRef.current?.querySelector<HTMLElement>(`[data-flip-id="open-${code}"]`)
+    setRevoking(code)
+    setRevokeError(null)
     void (async () => {
       const { data, error } = await supabase
         .from('invites')
@@ -128,14 +132,18 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
         .maybeSingle()
       if (error) {
         console.error(error)
+        setRevoking(null)
+        setRevokeError({ code, text: "Couldn't revoke. Try again." })
         return
       }
       if (!data) {
         // Used or revoked in the meantime: show the truth
+        setRevoking(null)
         void fetchInvites()
         return
       }
       const apply = () => {
+        setRevoking(null)
         captureFlip()
         setInvites((current) => current.map((invite) => (invite.code === code ? (data as unknown as InviteRow) : invite)))
       }
@@ -210,18 +218,28 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
         <div ref={listRef} className="flex flex-col gap-[var(--section-gap)]">
           {open.length > 0 ? (
             <section className="flex flex-col gap-[var(--stack-gap)]" aria-label="Open invites">
-              <h3 className="type-label text-text-mid">OPEN · {open.length}</h3>
+              <h3 data-flip-id="h-open" className="type-label text-text-mid">
+                OPEN · {open.length}
+              </h3>
               {open.map((invite) => (
-                <InviteCard key={invite.code} invite={invite} onRevoke={revoke} />
+                <InviteCard
+                  key={invite.code}
+                  invite={invite}
+                  onRevoke={revoke}
+                  revoking={revoking === invite.code}
+                  revokeError={revokeError?.code === invite.code ? revokeError.text : undefined}
+                />
               ))}
             </section>
           ) : null}
 
           {used.length > 0 ? (
             <section className="flex flex-col gap-[var(--stack-gap)]" aria-label="Used invites">
-              <h3 className="type-label text-text-mid">USED</h3>
+              <h3 data-flip-id="h-used" className="type-label text-text-mid">
+                USED
+              </h3>
               {used.map((invite) => (
-                <div key={invite.code} data-flip-id={invite.code} className="flex items-center gap-3">
+                <div key={invite.code} data-flip-id={`used-${invite.code}`} className="flex items-center gap-3">
                   {invite.used_by ? <Avatar username={invite.used_by.username} size="xs" /> : null}
                   <div className="min-w-0">
                     <p className="type-title-s truncate text-text-hi">
@@ -240,8 +258,10 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
 
           {history.length > 0 ? (
             <section className="flex flex-col gap-2" aria-label="Expired and revoked invites">
-              <h3 className="type-label text-text-mid">EXPIRED &amp; REVOKED</h3>
-              <div>
+              <h3 data-flip-id="h-history" className="type-label text-text-mid">
+                EXPIRED &amp; REVOKED
+              </h3>
+              <div data-flip-id="history-toggle">
                 <Button
                   variant="ghost"
                   size="s"
@@ -253,7 +273,7 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
               </div>
               {showHistory
                 ? history.map((invite) => (
-                    <p key={invite.code} data-flip-id={invite.code} className="type-body-s text-text-low">
+                    <p key={invite.code} data-flip-id={`history-${invite.code}`} className="type-body-s text-text-low">
                       {formatCode(invite.code)}
                       {invite.note ? ` · ${invite.note}` : ''} ·{' '}
                       {invite.revoked_at ? `Revoked ${shortDate(invite.revoked_at)}` : `Expired ${shortDate(invite.expires_at ?? invite.created_at)}`}
