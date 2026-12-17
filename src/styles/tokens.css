@@ -99,6 +99,9 @@
   --dur-stagger: 40ms;
   --dur-spinner: 700ms;
   --dur-spinner-pulse: 1200ms;
+
+  /* Label morph (spec 05 A8): blur while a button label swaps */
+  --blur-morph: 2px;
 }
 
 /* Breakpoints: keep in sync with src/lib/layout.ts and the custom variants in index.css */

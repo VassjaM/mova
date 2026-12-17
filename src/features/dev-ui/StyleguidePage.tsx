@@ -9,6 +9,7 @@ import {
   RingSection,
   SheetSection,
   StepperSection,
+  TextFieldSection,
 } from './ComponentSections'
 import { DevToolbar } from './DevToolbar'
 import { HoldSection } from './HoldSection'
@@ -38,6 +39,7 @@ export default function StyleguidePage() {
         <CardsSection />
         <SheetSection />
         <StepperSection />
+        <TextFieldSection />
         <RingSection />
         <AvatarsSection />
         <LockupSection />

@@ -6,6 +6,7 @@ import { ProgressRing } from '../../components/ProgressRing'
 import { SheetShell } from '../../components/SheetShell'
 import { StatLockup } from '../../components/StatLockup'
 import { Stepper } from '../../components/Stepper'
+import { TextField } from '../../components/TextField'
 import { Caption, Note, Section } from './Section'
 
 const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'danger']
@@ -185,6 +186,37 @@ export function LockupSection() {
   return (
     <Section id="lockup" title="Stat lockup">
       <StatLockup number="65" label="KG" value="Bench" />
+    </Section>
+  )
+}
+
+export function TextFieldSection() {
+  const [visible, setVisible] = useState(false)
+  return (
+    <Section id="fields" title="Text fields">
+      <Note>17px text keeps iOS from zooming. The focus ring always shows in text fields. Errors replace the hint.</Note>
+      <div className="flex flex-col gap-4">
+        <TextField label="Name" placeholder="Max" />
+        <TextField label="Name" hint="Shown to your crew." defaultValue="Max" />
+        <TextField label="Username" prefix="@" defaultValue="max" hint="You can't change it later." />
+        <TextField label="Username" prefix="@" defaultValue="max" error="That username is taken. Try another one." />
+        <TextField
+          label="Password"
+          type={visible ? 'text' : 'password'}
+          defaultValue="secret-secret"
+          trailing={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={visible ? 'Hide password' : 'Show password'}
+              aria-pressed={visible}
+              onClick={() => setVisible((v) => !v)}
+              icon={<span aria-hidden="true">{visible ? '–' : '•'}</span>}
+            />
+          }
+        />
+        <TextField label="Disabled" disabled defaultValue="Locked" />
+      </div>
     </Section>
   )
 }

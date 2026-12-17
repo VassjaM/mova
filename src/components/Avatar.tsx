@@ -1,4 +1,5 @@
 import { Blobatar } from '@blobatar/react'
+import 'blobatar/motion.css'
 
 type AvatarSize = 'xs' | 's' | 'm' | 'l' | 'xl'
 
@@ -12,12 +13,15 @@ export interface AvatarProps {
   ring?: boolean
   /** Decorative when the name is shown next to it; otherwise the display name is the alt text. */
   alt?: string
+  /** Living blob (xl only, one per screen: profile header, sign-up). Static under reduced motion (blobatar's own CSS). */
+  animated?: boolean
 }
 
 /** Blobatar on our own surface: natural per-name hues, no background of its own (spec 01 §8.6). */
-export function Avatar({ username, size = 'm', ring = false, alt = '' }: AvatarProps) {
+export function Avatar({ username, size = 'm', ring = false, alt = '', animated = false }: AvatarProps) {
   const px = pixels[size]
   const name = username?.trim()
+  const live = animated && size === 'xl'
 
   return (
     <span
@@ -29,8 +33,12 @@ export function Avatar({ username, size = 'm', ring = false, alt = '' }: AvatarP
       style={{ width: px, height: px }}
     >
       {name ? (
-        // Static <img> mode; animation only at xl on a single profile header (later phase)
-        <Blobatar name={name} size={px} background={false} alt={alt} />
+        live ? (
+          <Blobatar name={name} size={px} background={false} title={alt || undefined} animate="always" />
+        ) : (
+          // Static <img> mode; animation only at xl on a single profile header (spec 05 §9.8)
+          <Blobatar name={name} size={px} background={false} alt={alt} />
+        )
       ) : null}
     </span>
   )

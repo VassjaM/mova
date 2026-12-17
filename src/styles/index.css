@@ -54,6 +54,11 @@ summary,
   outline-offset: 3px;
 }
 
+/* TextField draws its ring on the wrapper (focus-within), so the input itself shows none */
+.text-input:focus-visible {
+  outline: none;
+}
+
 /* Last input was a tap/click: hide rings from code-moved focus (main.tsx). Text fields keep theirs. */
 html[data-input='pointer'] :focus-visible:not(input, textarea, select, [contenteditable]) {
   outline: none;
@@ -140,6 +145,27 @@ html[data-input='pointer'] :focus-visible:not(input, textarea, select, [contente
 
   .card {
     border-color: CanvasText;
+  }
+}
+
+/* Label morph (spec 05 A8): the hidden label is transparent and blurred; both stay in the layout */
+.morph-label > * {
+  opacity: 0;
+  filter: blur(var(--blur-morph));
+  transition:
+    opacity var(--dur-fast) ease,
+    filter var(--dur-fast) ease;
+}
+
+.morph-label > [data-on] {
+  opacity: 1;
+  filter: none;
+}
+
+/* Reduced motion: opacity only, no blur */
+@media (prefers-reduced-motion: reduce) {
+  .morph-label > * {
+    filter: none;
   }
 }
 

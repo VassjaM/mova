@@ -304,6 +304,8 @@ function, never other people's raw workouts.
 
 ## 9. Data model (Supabase / Postgres) – draft
 
+> The final schema for `profiles` and `invites` is in [spec 05](docs/specs/05-auth-invites.md) §5: `invites.created_by` is nullable, new `revoked_at`, "used" is decided by `used_at`. The draft below is kept for the later tables.
+
 ```sql
 -- Public profile per user (created via trigger on sign-up)
 profiles (
@@ -372,7 +374,7 @@ weekly_goals (
 
 ### 9.2 Invite-only sign-up
 1. I (admin) create an invite in the admin area → code/link like
-   `https://mova.vercel.app/signup?invite=AB12CD34`.
+   `https://mova-vm.vercel.app/signup?invite=AB12CD34`.
 2. The friend opens the link, the code is pre-filled; they enter email + password.
 3. The code is sent along as user metadata during `signUp`.
 4. A **Supabase "Before User Created" auth hook (Postgres function, not HTTP)**
@@ -382,7 +384,7 @@ weekly_goals (
 
 > Fallback if the hook causes problems: turn off public sign-ups in Supabase and
 > send invites via an Edge Function with `auth.admin.inviteUserByEmail()`.
-> `TODO(spec)`: advisor verifies the hook payload (metadata field) in the docs before implementation.
+> Hook payload (metadata field) verified in the docs: see spec 05 §7. Final flow: spec 05.
 
 ---
 
@@ -570,7 +572,7 @@ git push -u origin main
 ```
 
 ### 15.3 Set up Supabase
-1. Create a new project at supabase.com (name: `mova`, region: Frankfurt).
+1. Create a new project at supabase.com (name: `mova`, region: eu-west-1 Ireland).
 2. **Project Settings → API Keys**: copy the Project URL + **Publishable key**.
 3. Create `.env.local` (is in `.gitignore`, never commit it!):
    ```text
@@ -578,7 +580,7 @@ git push -u origin main
    VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
 4. Add `.env.example` with the same keys **without values** (this one gets committed).
-5. Run the SQL from `supabase/migrations/` in the **SQL Editor** (in order).
+5. Run the SQL from `supabase/migrations/` in the **SQL Editor** (in order). Steps 5-7: see spec 05 §16 for the click-by-click guide.
 6. **Authentication → Hooks:** enable "Before User Created" and select the
    Postgres function from the migration (phase 3).
 7. **Authentication → URL Configuration:** Site URL = Vercel URL,
