@@ -46,6 +46,8 @@ export function useAuthEntrance(scope: RefObject<HTMLElement | null>, dependenci
  */
 export function useFieldErrorFeedback(group: RefObject<HTMLElement | null>, tick: number): void {
   const reduced = useReducedMotion()
+  // A tick that already existed at mount (step 1 remounting after BACK) is old news: no shake
+  const mountTick = useRef(tick)
   useGSAP(
     () => {
       const element = group.current
@@ -58,7 +60,7 @@ export function useFieldErrorFeedback(group: RefObject<HTMLElement | null>, tick
           { opacity: 1, y: 0, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity,transform' },
         )
       }
-      if (reduced) return
+      if (reduced || tick === mountTick.current) return
       const segment = auth.shake / auth.shakeX.length
       const timeline = gsap.timeline({ defaults: { duration: segment, ease: ease.soft } })
       for (const x of auth.shakeX) timeline.to(element, { x })
@@ -114,7 +116,7 @@ export function useStepTransition(
       gsap.fromTo(
         element,
         { opacity: 0, x: reduced ? 0 : (forward ? 1 : -1) * auth.stepShift },
-        { opacity: 1, x: 0, duration: duration.base, ease: ease.snappy, clearProps: 'opacity,transform' },
+        { opacity: 1, x: 0, duration: reduced ? duration.fast : duration.base, ease: ease.snappy, clearProps: 'opacity,transform' },
       )
     },
     { dependencies: [shown], scope: target, revertOnUpdate: true },

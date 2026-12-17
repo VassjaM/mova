@@ -65,9 +65,20 @@ export default function SignupPage() {
   const passwordRef = useRef<HTMLInputElement>(null)
   const startedRef = useRef(false)
   const firstViewRef = useRef(true)
+  // Set when a failure sends the user back to a field: focus it instead of the headline
+  const pendingFocusRef = useRef<'username' | null>(null)
+  const resetDoneRef = useRef(false)
 
   const wantsStep2 = (location.state as { signupStep?: number } | null)?.signupStep === 2
   const desiredStep = unlocked && wantsStep2 ? 2 : 1
+
+  // A reload on step 2 restores history.state but not our fields: drop the stale entry state once,
+  // so NEXT does not stack a second step-2 entry on top of it and BACK works
+  useEffect(() => {
+    if (resetDoneRef.current || !wantsStep2 || unlocked) return
+    resetDoneRef.current = true
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })
+  }, [wantsStep2, unlocked, navigate, location.pathname, location.search])
   const { shown } = useStepTransition(stepRef, desiredStep)
 
   useAuthEntrance(mainRef, [phase])
@@ -76,6 +87,11 @@ export default function SignupPage() {
   useEffect(() => {
     if (firstViewRef.current) {
       firstViewRef.current = false
+      return
+    }
+    if (pendingFocusRef.current === 'username' && shown === 1 && usernameRef.current) {
+      pendingFocusRef.current = null
+      usernameRef.current.focus({ preventScroll: true })
       return
     }
     mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
@@ -203,6 +219,9 @@ export default function SignupPage() {
 
     setAccountErrors({})
     setBusy(true)
+    // auth-js emits SIGNED_IN inside signUp(), before it resolves: raise the flag first so the
+    // "already signed in" view never flashes
+    setJustSignedUp(true)
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -211,11 +230,13 @@ export default function SignupPage() {
     setBusy(false)
 
     if (error) {
+      setJustSignedUp(false)
       const message = authMessage(error)
       if (message.field === 'username') {
         // Taken in the meantime: back to step 1, keeping email and password
+        // No shake here (the user is on another step): the error text and a focused field are enough
         setIdentityErrors({ username: message.text })
-        setIdentityTick((t) => t + 1)
+        pendingFocusRef.current = 'username'
         goBack()
         return
       }
@@ -228,10 +249,10 @@ export default function SignupPage() {
       return accountFail({ global: message.text })
     }
     if (!data.session) {
+      setJustSignedUp(false)
       console.error('signUp returned no session: email confirmation is switched on in Supabase')
       return accountFail({ global: NO_SESSION_TEXT })
     }
-    setJustSignedUp(true)
     setPhase('welcome')
   }
 
