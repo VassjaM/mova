@@ -33,13 +33,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   })
   // The user pressed Log out: the following SIGNED_OUT is not a "session ended" surprise
   const manualRef = useRef(false)
-  const inflightRef = useRef<string | null>(null)
+  // One fetch per user at a time; the token makes the reset in `finally` belong to its own call
+  const inflightRef = useRef<{ userId: string; token: symbol } | null>(null)
   const emailRef = useRef(readStoredUser()?.email ?? '')
 
   /** Fetch the profile and revalidate the cache. Network errors keep a cached profile silently. */
   const loadProfile = useCallback(async (userId: string) => {
-    if (!supabase || inflightRef.current === userId) return
-    inflightRef.current = userId
+    if (!supabase || inflightRef.current?.userId === userId) return
+    const token = Symbol()
+    inflightRef.current = { userId, token }
+    // A response only counts while the app still waits for this very user (a logout or account
+    // switch during the request must not be undone by a late answer)
+    const isCurrent = () => {
+      const s = stateRef.current
+      return (s.status === 'loadingProfile' || s.status === 'profileError' || s.status === 'signedIn') && s.userId === userId
+    }
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -55,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
         return
       }
+      if (!isCurrent()) return
       if (!data) {
         // The user was deleted or has no profile: end the session on this device
         clearCachedProfile()
@@ -65,12 +74,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const profile: Profile = { ...data, role: data.role === 'admin' ? 'admin' : 'member' }
       writeCachedProfile(profile)
       setState((s) =>
-        s.status === 'unconfigured'
-          ? s
-          : { status: 'signedIn', userId, email: emailRef.current, profile },
+        (s.status === 'loadingProfile' || s.status === 'profileError' || s.status === 'signedIn') && s.userId === userId
+          ? { status: 'signedIn', userId, email: emailRef.current, profile }
+          : s,
       )
     } finally {
-      inflightRef.current = null
+      if (inflightRef.current?.token === token) inflightRef.current = null
     }
   }, [])
 
@@ -78,15 +87,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) return
     // One subscription. The callback never awaits Supabase calls itself (deadlock risk), it defers them.
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // INITIAL_SESSION with null is NOT proof of a logout: when the stored token is expired and the
+      // refresh fails for network reasons, auth-js keeps the session in storage and reports null.
+      // A really ended session (revoked token, deleted user) emits SIGNED_OUT and empties storage.
+      const stored = event === 'INITIAL_SESSION' && !session ? readStoredUser() : null
+      if (stored) {
+        setState((s) => (s.status === 'loadingProfile' ? { status: 'profileError', userId: stored.id } : s))
+        return
+      }
       if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) {
         clearCachedProfile()
+        if (stateRef.current.status !== 'unconfigured') stateRef.current = { status: 'signedOut' }
         setState((s) => {
           if (s.status === 'signedOut' || s.status === 'unconfigured') return s
           return manualRef.current ? { status: 'signedOut', manual: true } : { status: 'signedOut', notice: 'sessionEnded' }
         })
         return
       }
-      if (!session || (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN')) return // token refresh etc.: no UI change
+      if (!session) return
+      if (event === 'TOKEN_REFRESHED') {
+        // The network is back after an offline start: recover without a reload
+        const waiting = stateRef.current
+        if (waiting.status === 'profileError' || waiting.status === 'loadingProfile') {
+          setTimeout(() => void loadProfile(session.user.id), 0)
+        }
+        return
+      }
+      if (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN') return // USER_UPDATED etc.: no UI change
 
       emailRef.current = session.user.email ?? emailRef.current
       const userId = session.user.id
@@ -94,7 +121,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Tab refocus can re-emit SIGNED_IN for the same user: nothing to do
       if (event === 'SIGNED_IN' && current.status === 'signedIn' && current.userId === userId) return
       manualRef.current = false
-      if (current.status === 'signedOut') setState({ status: 'loadingProfile', userId })
+      if (current.status === 'signedOut') {
+        // The ref is set at once: the profile response is checked against it before the next render
+        stateRef.current = { status: 'loadingProfile', userId }
+        setState(stateRef.current)
+      }
       setTimeout(() => void loadProfile(userId), 0)
     })
     return () => data.subscription.unsubscribe()
@@ -108,14 +139,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const retryProfile = useCallback(() => {
     const current = stateRef.current
     if (current.status !== 'profileError') return
-    setState({ status: 'loadingProfile', userId: current.userId })
+    stateRef.current = { status: 'loadingProfile', userId: current.userId }
+    setState(stateRef.current)
     void loadProfile(current.userId)
   }, [loadProfile])
 
   const logout = useCallback(async () => {
     manualRef.current = true
     clearCachedProfile()
-    setState({ status: 'signedOut', manual: true })
+    stateRef.current = { status: 'signedOut', manual: true }
+    setState(stateRef.current)
     try {
       await supabase?.auth.signOut({ scope: 'local' })
     } catch (error) {
