@@ -1,6 +1,7 @@
 # Spec 05 – Auth & invites (Phase 3)
 
 > Status: **Approved (2026-12-17).** All open questions in §19 (F1–F9) answered with the recommended option.
+> **Amended 2026-12-17 (review 05, M1): `INITIAL_SESSION` with `null` is not proof of a logout.** When the stored token is expired and the refresh fails for network reasons (offline start at the gym), auth-js keeps the session in storage and still reports `null`. §4.3 therefore reads: `INITIAL_SESSION` with `null` while `localStorage['mova.auth']` still holds a session → keep the cache and the state; a `loadingProfile` state becomes `profileError` (Retry + Log out). Only `SIGNED_OUT`, or `INITIAL_SESSION` with `null` **and** empty storage, ends the session. `TOKEN_REFRESHED` while the state is `profileError` / `loadingProfile` reloads the profile, so the app recovers once the network is back. Profile responses are applied only while the state still waits for the same user id (a late answer must not undo a logout or switch accounts).
 > Note: `.env.example` already exists in the repo; update it instead of creating it (§15).
 > Author: advisor · Date: 2026-12-17 · Branch: `feature/auth` (from `staging`)
 > Sources: PLAN.md §2, §3, §6, §9, §9.1, §9.2, §12, §13, §14 (row 3), §15.3, §16 · `docs/decisions.md` · `docs/NEXT.md` · specs 01–04 · `src/lib/supabase.ts`, `src/App.tsx`, `src/app/AppShell.tsx`, `src/app/sheets.ts`, `src/components/Avatar.tsx`, `src/components/Button.tsx`, `src/features/me/MePanel.tsx`, `src/lib/motion.ts`, `src/styles/tokens.css`
@@ -124,7 +125,7 @@ type AuthState =
 
 **Then, asynchronously:**
 - Subscribe to `supabase.auth.onAuthStateChange` (one subscription; StrictMode-safe cleanup).
-  - `SIGNED_OUT`, or `INITIAL_SESSION` with `null` while the state is signed in → clear `mova.profile`, state `signedOut` with `notice: 'sessionEnded'` (unless the user pressed Log out), navigate to `/login` (replace). A refresh token that was revoked or deleted ends here.
+  - `SIGNED_OUT`, or `INITIAL_SESSION` with `null` **and no session left in storage** (see the amendment at the top) → clear `mova.profile`, state `signedOut` with `notice: 'sessionEnded'` (unless the user pressed Log out), navigate to `/login` (replace). A refresh token that was revoked or deleted ends here.
   - `SIGNED_IN` (after login or sign-up) → fetch the profile → `signedIn`.
   - `TOKEN_REFRESHED`, `USER_UPDATED` → no UI change.
 - **Revalidate the profile** once per boot and after `SIGNED_IN`: `from('profiles').select('id, username, display_name, role, show_on_dashboard').eq('id', userId).single()`. Store it in state and in `mova.profile`. A role change via SQL therefore takes effect on the next app start.
