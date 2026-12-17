@@ -35,6 +35,23 @@ export const sequence = {
   ring: {
     mountDelay: 0.1, // §8.5: ProgressRing draw on mount
   },
+  auth: {
+    shake: 0.32, // spec 05 A4: error shake, whole sequence
+    copiedHold: 1.6, // spec 05 A8: how long "COPIED" / "SAVED" stays (a timer, tuned together with A8)
+    blobDebounce: 0.2, // spec 05 A3: Blobatar waits this long after the last keystroke (seconds)
+    revokeArm: 3, // spec 05 §9.9: "TAP AGAIN TO REVOKE" stays armed this long
+    enterY: 12, // A1: group entrance travel in px
+    enterDelays: [0, 0.05, 0.09, 0.12], // A1: non-uniform delays of the four groups
+    stepShift: 24, // A2: sign-up step slide in px
+    shakeX: [-6, 6, -4, 4, 0], // A4: keyframe offsets in px after the start at 0
+    errorY: 4, // A5: error message travel in px
+    blobScale: 0.92, // A3: incoming Blobatar start scale
+    welcomeAvatarScale: 0.9, // A6: avatar start scale
+    welcomeHeadlineDelay: 0.12, // A6: headline starts this long after the avatar
+    welcomeRestDelay: 0.2, // A6: body and button start this long after the headline
+    welcomeRestY: 8, // A6: body and button travel in px
+    cardY: 8, // A7: new invite card travel in px
+  },
   pager: {
     tapOneStep: 0.3, // spec 02 §4.6: bar tap, one panel
     tapTwoSteps: 0.36, // spec 02 §4.6: bar tap, Today <-> Me

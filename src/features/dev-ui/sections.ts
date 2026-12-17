@@ -8,6 +8,7 @@ export const SECTIONS = [
   ['cards', 'Cards'],
   ['sheet', 'Sheet'],
   ['stepper', 'Stepper'],
+  ['fields', 'Fields'],
   ['ring', 'Ring'],
   ['avatars', 'Avatars'],
   ['lockup', 'Lockup'],
