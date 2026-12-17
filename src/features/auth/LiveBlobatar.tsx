@@ -42,16 +42,18 @@ export function LiveBlobatar({ username }: { username: string }) {
       const box = boxRef.current
       if (!box || layers.length < 2) return
       const [oldLayer, newLayer] = Array.from(box.children) as HTMLElement[]
+      // Killed tweens never fire onComplete, so a stale fade cannot drop the newest layer
+      gsap.killTweensOf(box.children)
       gsap.to(oldLayer, { opacity: 0, duration: duration.fast, ease: ease.snappy, overwrite: 'auto' })
       gsap.fromTo(
         newLayer,
-        { opacity: 0, scale: reduced ? 1 : sequence.auth.blobScale },
+        reduced ? { opacity: 0 } : { opacity: 0, scale: sequence.auth.blobScale },
         {
           opacity: 1,
-          scale: 1,
+          ...(reduced ? {} : { scale: 1 }),
           duration: reduced ? duration.fast : duration.base,
           ease: ease.snappy,
-          onComplete: contextSafe!(() => setLayers((current) => current.filter((layer) => layer.id === newestId))),
+          onComplete: contextSafe!(() => setLayers((current) => (current[current.length - 1].id === newestId ? current.slice(-1) : current))),
         },
       )
     },
