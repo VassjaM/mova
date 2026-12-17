@@ -111,6 +111,8 @@ New module **`src/app/splash.ts`** with:
 
 **Callers:** a mount `useEffect` in `ShellInner` (`AppShell.tsx`) and one in `StyleguidePage`. Nothing else.
 
+> **Amended 2026-12-17 (spec 05 §4.3):** the callers of `markAppReady` now also include `LoginPage`, `SignupPage` (both via `AuthPage`) and the gate screens (`GateScreens.tsx`). On a normal start the splash still waits for no network; the only network wait is a session without a cached profile (`loadingProfile`), covered by the 10 s watchdog.
+
 **What the splash never waits for:** Supabase, auth, data fetches, lazy panels, images, `/dev/ui` sections. "Ready" means the first committed view, nothing more.
 
 ---
