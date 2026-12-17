@@ -4,7 +4,6 @@ import { Avatar } from '../../components/Avatar'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 
-const DEBOUNCE_MS = 200 // spec 05 §11 A3
 const MIN_SEED = 3 // shorter usernames show the plain circle (spec 05 §9.3.1)
 
 interface Layer {
@@ -32,7 +31,7 @@ export function LiveBlobatar({ username }: { username: string }) {
         // A change during a fade jumps the running fade to its end first (drops the old layer)
         return [last, { id: nextId.current++, seed }]
       })
-    }, DEBOUNCE_MS)
+    }, sequence.auth.blobDebounce * 1000)
     return () => clearTimeout(timer)
   }, [seed])
 

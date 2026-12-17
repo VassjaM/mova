@@ -38,6 +38,7 @@ export const sequence = {
   auth: {
     shake: 0.32, // spec 05 A4: error shake, whole sequence
     copiedHold: 1.6, // spec 05 A8: how long "COPIED" / "SAVED" stays (a timer, tuned together with A8)
+    blobDebounce: 0.2, // spec 05 A3: Blobatar waits this long after the last keystroke (seconds)
     revokeArm: 3, // spec 05 §9.9: "TAP AGAIN TO REVOKE" stays armed this long
     enterY: 12, // A1: group entrance travel in px
     enterDelays: [0, 0.05, 0.09, 0.12], // A1: non-uniform delays of the four groups

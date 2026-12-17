@@ -6,6 +6,7 @@ import { useAuth } from './useAuth'
 function GateLayout({ children }: { children: ReactNode }) {
   // The splash must leave on these screens too (spec 05 §4.3)
   useEffect(() => {
+    document.title = 'MOVA'
     markAppReady()
   }, [])
   return (

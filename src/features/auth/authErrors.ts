@@ -50,6 +50,9 @@ export function authMessage(error: unknown): AuthMessage {
   if (code === 'user_already_exists' || /already registered/i.test(message)) {
     return { text: 'This email already has an account.', field: 'email', loginLink: true }
   }
+  if (code === 'email_address_invalid' || code === 'validation_failed') {
+    return { text: 'Enter a valid email address.', field: 'email' }
+  }
   if (code === 'weak_password') return { text: 'Use at least 8 characters.', field: 'password' }
   if (code === 'invalid_credentials') return { text: 'Email or password is wrong.', field: 'password' }
   if (code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit' || e.status === 429) {
