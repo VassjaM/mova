@@ -27,7 +27,7 @@ import {
 } from './summary'
 import { draftTitle } from './title'
 import { useWeekLock } from './useWeekLock'
-import { shortDate, weekLabel } from './week'
+import { shortDate, weekLabel, weekStartOf } from './week'
 
 const rejectionOf = (id: string): string => readOutbox().find((i) => i.payload.id === id)?.error ?? 'rejected'
 
@@ -167,7 +167,7 @@ export default function SummaryPage() {
   const settle = (result: SendResult, id: string, error?: string) => {
     if (result === 'saved') {
       setOutcome({ kind: 'saved' })
-      window.setTimeout(() => navigate('/today', { replace: true, state: { savedId: id } }), sequence.focus.savedHold * 1000)
+      window.setTimeout(() => navigate('/today', { replace: true, state: { savedId: id, savedWeek: draft.workoutDate ? weekStartOf(draft.workoutDate) : undefined } }), sequence.focus.savedHold * 1000)
     } else if (result === 'pending') setOutcome({ kind: 'pending' })
     else setOutcome({ kind: 'rejected', error: error ?? 'rejected', id })
   }

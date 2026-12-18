@@ -74,6 +74,25 @@ export const sequence = {
     rowY: 8, // F16: added overview row travel in px
     statY: 8, // F18: summary stat tile travel in px
   },
+  progress: {
+    ringPulse: 1.04, // G3: goal ring scale at the celebration peak
+    prScale: 0.9, // R1, R2: gold chip / NEW PR badge start scale
+    recordY: 8, // R2: NEW RECORDS row travel in px
+    recordDelays: [0, 0.06, 0.1, 0.13, 0.15], // R2: non-uniform; more rows reuse the last value
+    recordsAfter: 0.1, // R2: NEW RECORDS starts this long after the last stat tile starts
+    pointFadeAt: 0.7, // C1: points fade in when the line draw is this far (0..1)
+    discScale: 0.9, // K1: trained-day disc start scale
+    calendarRowDelays: [0, 0.04, 0.07, 0.09, 0.11, 0.12], // K1: per week row, non-uniform
+    bandAfter: 0.06, // K1: a row's goal band starts this long after its discs
+    calendarShift: 16, // K2: month switch travel in px
+    swipeDamping: 0.3, // K3: drag factor towards a month that does not exist
+    blockY: 8, // D1: dashboard block travel in px
+    blockDelays: [0, 0.05, 0.09, 0.12, 0.14], // D1: blocks A-E, non-uniform
+    barStagger: 0.025, // D1: consistency bars, left to right
+    rowStagger: 0.03, // D1: muscle group bars, top to bottom
+    barsAfter: 0.08, // D1: bars start this long after their block starts
+    rowY: 8, // S4, B3: new list row travel in px
+  },
   sheet: {
     dismissMin: 0.16, // spec 02 §6.5: fastest drag-dismiss (= duration.fast, own name for the role)
     // dismiss max = duration.exit; snap back = duration.base .. duration.slow
