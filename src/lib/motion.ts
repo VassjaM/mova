@@ -81,9 +81,9 @@ export const sequence = {
     recordDelays: [0, 0.06, 0.1, 0.13, 0.15], // R2: non-uniform; more rows reuse the last value
     recordsAfter: 0.1, // R2: NEW RECORDS starts this long after the last stat tile starts
     pointFadeAt: 0.7, // C1: points fade in when the line draw is this far (0..1)
-    discScale: 0.9, // K1: trained-day disc start scale
+    dotScale: 0.9, // K1: trained-day dot start scale
     calendarRowDelays: [0, 0.04, 0.07, 0.09, 0.11, 0.12], // K1: per week row, non-uniform
-    bandAfter: 0.06, // K1: a row's goal band starts this long after its discs
+    bandAfter: 0.06, // K1: a row's goal band starts this long after its dots
     calendarShift: 16, // K2: month switch travel in px
     swipeExit: 0.4, // K3: a committed swipe carries the outgoing grid on to this share of its width
     swipeDamping: 0.3, // K3: drag factor towards a month that does not exist
