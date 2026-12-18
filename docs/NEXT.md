@@ -43,37 +43,13 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 Goal (PLAN §14): exercise catalog, log flow, workout list. Done when a workout is logged and saved. Usual flow: `advisor` writes `docs/specs/06-focus-flow.md` → you answer the open questions and approve → `coder` on `feature/focus-flow` → `advisor` review → fixes → `staging` (iPhone) → `main`. New tables come as migrations in `supabase/migrations/` and are run by hand in the SQL Editor.
 
-### Current position (2026-12-18): spec 06 v2 waiting for approval
+### Current position (2026-12-18): spec 06 v3 waiting for final approval
 
-- [x] `advisor` wrote spec 06 v1; user answered the 18 questions (2026-12-18).
-- [x] `advisor` revised it to **Draft v2** (answers in §0, research notes in §19, decisions logged, PLAN §16 updated). No code, migration not run.
-- [ ] **You:** answer the 4 new open points P1–P4 (spec §0.1) and approve the spec.
-- [ ] Main session applies the PLAN edits listed in spec §15, then `coder` starts on `feature/focus-flow`.
+- [x] Spec 06 v1 → v2 (18 answers, research §19) → v3 (P1, P3, P4 as recommended; P2: optional owner-only body weight in Me → Profile, snapshot per workout, bodyweight volume = (body weight + added kg) × reps). No code, migration not run.
+- [ ] **You:** final "go" for spec 06 v3.
+- [ ] Main session: set spec status to Approved, apply the PLAN.md / decisions.md edits listed in spec §15, then `coder` starts on `feature/focus-flow`.
 
-**Note for Claude when resuming:** show the user the block below in German, then wait for their answers.
-
----
-
-Spec 06 ist überarbeitet (Draft v2), es gibt noch keinen Code. Die wichtigsten Änderungen:
-- **Zeiten sind standardmäßig aus.** Es gibt keinen Pausen-Timer, keine Uhr und keine Dauer. Ein Schalter „Zeiten und Pausen-Timer“ im Profil schaltet sie ein.
-- **Wochenmodell Mo–So.** Ein offenes Workout lässt sich in derselben Woche fortsetzen. Ab Sonntag 23:59 ist die Woche gesperrt, Löschen geht aber immer. Die Datenbank prüft das auch.
-- **Ein Workout hat ein Datum** und einen Titel, der automatisch entsteht und sich ändern lässt.
-- **„+ kg“** gibt es bei Klimmzug, Chin-up, Dip und Liegestütz.
-- **Muskelgruppen und Übungen** lassen sich leicht erweitern.
-- **„Letztes wiederholen“** ist jetzt ein kleiner Chip, dort docken später auch Splits an (Phase 5).
-- Cardio ist für später notiert.
-
-**Neue offene Punkte (Vorschlag des advisors):**
-| # | Thema | Vorschlag |
-|---|---|---|
-| P1 | Offenes Workout aus einer abgelaufenen Woche | Bis Ende der Folgewoche „so speichern“ oder „verwerfen“, danach nur noch verwerfen. Fortsetzen geht nicht mehr. |
-| P2 | Volumen mit „+ kg“ | Zusatzgewicht × Wiederholungen. Reines Körpergewicht zählt 0. |
-| P3 | Versteckter Zeitstempel pro Satz | Wird immer gespeichert, aber nie angezeigt. Die Wochensperre und „letztes Mal“ brauchen ihn. |
-| P4 | Today: Workouts nach Woche gruppiert | Ja, mit Anzahl („THIS WEEK · 2 WORKOUTS“) |
-
-Sag „passt“ oder nenn die Punkte, die du anders willst. Danach ist die Spec freigegeben und der coder startet.
-
----
+**Note for Claude when resuming:** ask the user (German) for the final go on spec 06 v3; all open points are decided.
 
 **Later phases:** 5 Progress & goals · 6 Crew dashboard · 7 Wrapped · 8 Polish/PWA (note from spec 04 §8: show the splash word immediately when launched from the home screen).
 

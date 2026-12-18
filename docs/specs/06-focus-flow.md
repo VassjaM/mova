@@ -1,7 +1,7 @@
 # Spec 06 – Focus Flow (Phase 4)
 
-> Status: **Draft v2 – waiting for approval.** v2 applies the user's answers to the 18 questions of v1 (now §0 "Answers") plus web research (§19). The new open points in §0.1 have recommended defaults that the spec already uses.
-> Author: advisor · Date: 2026-12-17, v2 2026-12-18 · Branch: `feature/focus-flow` (from `staging`)
+> Status: **Draft v3 – P1–P4 decided, waiting for final approval.** v2 applied the user's answers to the 18 questions of v1 (now §0 "Answers") plus web research (§19). v3 applies the answers to §0.1: P1, P3, P4 as recommended; **P2 changed**: an optional, owner-only **body weight** in the Profile sheet makes bodyweight sets count toward volume (§0.1, §4.9, §7, §9.4).
+> Author: advisor · Date: 2026-12-17, v2 2026-12-18, v3 2026-12-18 · Branch: `feature/focus-flow` (from `staging`)
 > Sources: PLAN.md §2, §6, §7, §9, §9.1, §10, §13, §14 (rows 4–5), §16 · `docs/NEXT.md` · `docs/decisions.md` · specs 01–05 · `src/styles/tokens.css`, `src/lib/motion.ts`, `src/animations/gesture.ts`, `src/components/HoldToLogButton.tsx`, `Stepper.tsx`, `RollingNumber.tsx`, `Button.tsx`, `src/app/sheets.ts`, `SheetHost.tsx`, `AppShell.tsx`, `src/features/today/TodayPanel.tsx`, `src/features/me/MePanel.tsx`, `src/features/placeholder/*`, `src/features/auth/AuthProvider.tsx`, `src/lib/database.types.ts`, `supabase/migrations/20261217000100–000300`, `supabase/snippets/rls_smoke_test.sql`
 > Resolves the `TODO(spec)` in PLAN §7.2 (exact animations, rest-timer defaults, edit/delete after saving) and the open item "Rest-timer defaults and editing workouts afterwards" in PLAN §16.
 
@@ -18,9 +18,9 @@
 | Q5 | Repeat last workout | **Yes, but subtle:** one small chip in a "START FROM" row of the start sheet that fills the selection with the last workout. Phase 5 puts routines and splits into the same row (§4.3.1, research §19.1) | §4.3 |
 | Q6 | Draft on logout | As proposed: manual logout with local workout data asks first, then deletes it; an involuntary session end keeps it for the same account | §4.8, §10.4 |
 | Q7 | Other device | As proposed: drafts are device-local, no sync | §10.4, §13 |
-| Q8 | Abandoning, week model | **No time limits. Week model, Monday–Sunday, the user's local time.** An unfinished workout can be resumed on any day of the **same week**. After **Sunday 23:59** that week is **locked**: no adding, editing or resuming workouts in it. **Deleting is always allowed.** The 2-hour end-time rule is gone. The lock is enforced in the client **and** in the database (`save_workout`, §7.4). A workout's week is the week of its first logged set. A draft whose week ended can only be saved as it is or discarded (§10.6, open point P1). Weekly frequency (x workouts per week) and optional splits are **phase 5**; phase 4 keeps schema and UI open for them | §2.6, §4.1, §4.6, §7, §10.6 |
+| Q8 | Abandoning, week model | **No time limits. Week model, Monday–Sunday, the user's local time.** An unfinished workout can be resumed on any day of the **same week**. After **Sunday 23:59** that week is **locked**: no adding, editing or resuming workouts in it. **Deleting is always allowed.** The 2-hour end-time rule is gone. The lock is enforced in the client **and** in the database (`save_workout`, §7.4). A workout's week is the week of its first logged set. A draft whose week ended can only be saved as it is or discarded (§10.6, §0.1 P1). Weekly frequency (x workouts per week) and optional splits are **phase 5**; phase 4 keeps schema and UI open for them | §2.6, §4.1, §4.6, §7, §10.6 |
 | Q9 | New PRs | As proposed: phase 5. Phase 4 shows "vs last time" in chalk, never gold | §4.6 |
-| Q10 | Extra weight on bodyweight exercises | **Optional "+ KG" field** (default 0) only for bodyweight exercises where it makes sense, controlled by the per-exercise flag `allows_added_weight` (pull-up, chin-up, dip, push-up: yes; plank, crunch and others: no). Stored in `added_weight_kg`. **Volume counts added weight × reps** (open point P2). The separate "weighted" variants are gone from the catalog | §4.4, §7.2, §7.3, §9.4 |
+| Q10 | Extra weight on bodyweight exercises | **Optional "+ KG" field** (default 0) only for bodyweight exercises where it makes sense, controlled by the per-exercise flag `allows_added_weight` (pull-up, chin-up, dip, push-up: yes; plank, crunch and others: no). Stored in `added_weight_kg`. **Volume counts (body weight + added weight) × reps** (§0.1 P2, decided). The separate "weighted" variants are gone from the catalog | §4.4, §7.2, §7.3, §9.4 |
 | Q11 | Dumbbells | As proposed: per dumbbell, hint "per dumbbell" | §4.4, §9.4 |
 | Q12 | Weight steps | As proposed: ± and drag 2.5 kg, typed values on a 0.25 kg grid; reps 1; time 5 s | §4.4.3 |
 | Q13 | Timed sets, cardio | Timed holds (plank) stay: duration with the stepper. **Cardio (running, stair stepper, cycling) is out of v1** and needs its own planning later (distance, pace, machines, how to operate it sensibly) | §1, §4.4.2 |
@@ -30,14 +30,16 @@
 | Q17 | Keep the screen awake | **Dropped.** MOVA is a website; no keep-awake API is used | – |
 | Q18 | Start values, times | Start values as proposed (planned sets = last time's count, else 3; first time 20 kg × 8, 10 reps, 0:30). **No times by default:** a workout has a **date, no duration**. The summary shows sets, volume and exercises. The workout screen has no clock. With "Times and rest timer" on: rest timer, a clock in the top bar, and a DURATION tile (only when the workout started and finished on the same day). `started_at` / `finished_at` are nullable; the 24-hour check is gone | §4.4, §4.6, §7.2, §9.3, §10.6 |
 
-### 0.1 Open points for the user (new, each with the default this spec uses)
+### 0.1 Follow-up points (decided by the user, 2026-12-18)
 
-| # | Question | Recommended default |
-|---|---|---|
-| P1 | **A draft from a week that has ended.** Save it or only discard it? | **Save as it is or discard**, until the end of the *following* Sunday; after that only discard. Reason: every set in it was logged inside its week, only the FINISH tap was missing (same situation as an offline upload). It cannot be resumed or changed (title and note are read-only). A draft without sets has no week and never closes |
-| P2 | **Volume of bodyweight sets with "+ kg".** | **Added weight × reps** (a pull-up with +10 kg × 8 adds 80 kg). Plain bodyweight sets add 0, because MOVA does not know your body weight |
-| P3 | **A hidden timestamp per set**, also when times are off. | **Yes.** Every set keeps the moment it was logged (`logged_at`). It is never shown while times are off. The database needs it to check that every set belongs to the workout's week (the lock); it also orders "last time" |
-| P4 | **RECENT on Today grouped by week**, with a count per week ("THIS WEEK · 2 WORKOUTS"). | **Yes.** It makes the week model visible and is the place where phase 5 puts the weekly goal. It is a plain count, not a goal |
+| # | Question | Decision | Sections |
+|---|---|---|---|
+| P1 | **A draft from a week that has ended.** Save it or only discard it? | **Decided as recommended: save as it is or discard**, until the end of the *following* Sunday; after that only discard. Reason: every set in it was logged inside its week, only the FINISH tap was missing (same situation as an offline upload). It cannot be resumed or changed (title and note are read-only). A draft without sets has no week and never closes | §2.6, §10.6 |
+| P2 | **Volume of bodyweight sets.** | **Decided, changed from the recommendation:** the user can enter an **optional body weight (kg) in the Profile sheet** (Me → Profile). A bodyweight set counts **(body weight + added weight) × reps**. Without a body weight it behaves as before: only added weight × reps. The value is **visible only to its owner** (own table `profiles_private`, not the crew-readable `profiles`). Each saved workout keeps a **snapshot** (`workouts.body_weight_kg`), so changing the body weight later never changes old volumes. **Factor 1.0 for every bodyweight exercise in v1** (no per-exercise factor; possible later, §9.4). Timed sets stay 0 | §4.2, §4.6, §4.9, §7, §8, §9.4, §10 |
+| P3 | **A hidden timestamp per set**, also when times are off. | **Decided as recommended: yes.** Every set keeps the moment it was logged (`logged_at`). It is never shown while times are off. The database needs it to check that every set belongs to the workout's week (the lock); it also orders "last time" | §7.2, §7.4 |
+| P4 | **RECENT on Today grouped by week**, with a count per week ("THIS WEEK · 2 WORKOUTS"). | **Decided as recommended: yes.** It makes the week model visible and is the place where phase 5 puts the weekly goal. It is a plain count, not a goal | §4.1 |
+
+No open points remain.
 
 ---
 
@@ -59,8 +61,9 @@
 | Today: resume card, closed-week card, upload queue card, RECENT grouped by week, workout detail sheet with delete | Crew stats (phase 6), Wrapped (phase 7), push notifications, sounds, keeping the screen awake |
 | Local draft + upload queue (outbox), idempotent `save_workout` RPC | Server-side drafts, multi-device sync |
 | "Tap to log" and "Times and rest timer" toggles in the Profile sheet | A full settings screen |
+| Optional body weight (kg) in the Profile sheet, owner-only, snapshotted per workout for volume (§4.9) | Body weight history, chart or trend; per-exercise body weight factors (phase 5 at the earliest) |
 
-**Data model changes:** new tables `muscle_groups`, `exercises`, `workouts`, `workout_sets`; seed data; three RPCs; one trigger (§7). **RLS impact:** own rows only for workouts and sets, and the only way to write them is `save_workout` (which enforces the week lock); global exercises and muscle groups readable by every logged-in member and writable by nobody through the API; custom exercises private to their owner; delete of own workouts always allowed (§8).
+**Data model changes:** new tables `muscle_groups`, `exercises`, `workouts`, `workout_sets`, `profiles_private` (body weight); seed data; three RPCs; one trigger (§7). **RLS impact:** own rows only for workouts and sets, and the only way to write them is `save_workout` (which enforces the week lock); global exercises and muscle groups readable by every logged-in member and writable by nobody through the API; custom exercises private to their owner; delete of own workouts always allowed; `profiles_private` readable and writable only by its owner, never by the crew or the admin (§8).
 
 ---
 
@@ -172,7 +175,7 @@ Registered as `{ id: 'workout', path: 'workout/:id', title: (p) => <own or auto 
 | Block | Content |
 |---|---|
 | When | `body-m` `--text-mid` "Tue 15 Dec · Week 51". Times on and the workout has times: " · 18:04 – 18:56" appended |
-| Stats | Tiles in a row: SETS "18", VOLUME "4250 KG", EXERCISES "5" (`display-xs` value, `label` caption). VOLUME hidden when 0. Times on and the workout has a duration: a DURATION "52 MIN" tile first |
+| Stats | Tiles in a row: SETS "18", VOLUME "4250 KG", EXERCISES "5" (`display-xs` value, `label` caption). VOLUME hidden when 0. Times on and the workout has a duration: a DURATION "52 MIN" tile first. If the workout has bodyweight sets and a body weight snapshot: `body-s` `--text-low` line below the tiles "Volume includes your body weight of 78.5 kg." (the snapshot, §9.4) |
 | Exercises | Per exercise: name (`title-s`), then one `body-m` line per set, tabular: "1   80 × 8", "2   82.5 × 8" / "1   12 reps" / "1   +10 kg × 8" / "1   0:45" |
 | Note | If present: `label` "NOTE" + `body-m` |
 | Delete | At the end: **DELETE WORKOUT** (`danger s`, trash icon). First tap → label morph **TAP AGAIN TO DELETE** (spec 05 A8, armed `sequence.auth.revokeArm` = 3 s, `aria-live`). Second tap → delete → `closeSheet()` → the card leaves the list (F21). Available for every workout, also in closed weeks (§0 Q2) |
@@ -297,7 +300,7 @@ Everything in this section exists only while `prefs.showTimes` is on. Turning th
 
 | Block | Content |
 |---|---|
-| Header line | `body-m` `--text-mid`: "9 sets · 2450 kg" (volume only when > 0); times on and the clock is visible: "24:13 · " in front |
+| Header line | `body-m` `--text-mid`: "9 sets · 2450 kg" (volume only when > 0, computed with the **current** body weight setting, §9.4); times on and the clock is visible: "24:13 · " in front |
 | List | One row per exercise (64 px min): status icon (check when done, chalk outline circle when current, empty circle otherwise), name `title-s`, meta `body-s` `--text-low` "2 of 3 sets · 80 × 8" / "Not started". Tap → close the sheet and jump to that exercise (instant jump behind the closing sheet) |
 | EDIT / DONE | `ghost s` toggle in the list header (`aria-pressed`). **Edit mode** per row: drag handle (grip icon, 48 px, `aria-hidden`; §5.4), **↑** / **↓** icon buttons (48, `aria-label="Move Bench press up"`), planned sets stepper (`−` 3 `+`, small: `secondary s` icon buttons, `label` value; min = logged sets, max 20), **remove** ✕ (`ghost`, `aria-label="Remove Bench press"`). Remove with logged sets is two-tap ("TAP AGAIN · 3 SETS ARE DELETED"); without sets it is one tap |
 | Add | **+ ADD EXERCISE** (`secondary m`) → `/workout/add` (sheet swap, spec 02 §6.1 crossfade) |
@@ -313,7 +316,7 @@ Reordering keeps the **current exercise** the same exercise (its index follows i
 | Top | ← **KEEP GOING** (`ghost s`, back to `/workout`). Hidden in closed mode |
 | Headline | "WORKOUT DONE." (`type-display-title`, SplitText words, F18). Closed mode: "WEEK CLOSED." without the reward animation (F18 reduced variant) |
 | Date | `body-m` `--text-mid` "Tue 15 Dec · Week 51" (the workout's date, §10.6) |
-| Stats | **Times off:** VOLUME on the first row across both columns ("4250" + `label` "KG"), then SETS "18" and EXERCISES "5" side by side. **Times on with a duration:** 2 × 2 grid VOLUME, DURATION ("52" + "MIN"; ≥ 60 min: "1:04" + "H"), SETS, EXERCISES. Numbers `display-l` tabular, count up (F18). VOLUME shows "–" when 0 (only plain bodyweight/time). Times on without a duration (workout spread over several days): no DURATION tile, `body-s` `--text-low` "Spread over several days: no duration." under the stats |
+| Stats | **Times off:** VOLUME on the first row across both columns ("4250" + `label` "KG"), then SETS "18" and EXERCISES "5" side by side. **Times on with a duration:** 2 × 2 grid VOLUME, DURATION ("52" + "MIN"; ≥ 60 min: "1:04" + "H"), SETS, EXERCISES. Numbers `display-l` tabular, count up (F18). VOLUME shows "–" when 0 (only timed sets, or plain bodyweight sets without a body weight). Times on without a duration (workout spread over several days): no DURATION tile, `body-s` `--text-low` "Spread over several days: no duration." under the stats. **Body weight hint:** if the workout has bodyweight sets and no body weight is set, `body-s` `--text-low` under the stats: "Bodyweight sets count only extra weight. Add your body weight in Me → Profile to count it." (plain text, no link: leaving the summary would interrupt the save). With a body weight: no hint (the detail sheet explains it later, §4.2) |
 | Per exercise | Name `title-s` + sets compact `body-s` ("80 × 8, 82.5 × 8, 82.5 × 6" / "+10 kg × 8, 12") + right-aligned delta `label` vs last time (§9.4): "+2.5 KG", "+2 REPS", "+0:15", "SAME", or "FIRST TIME". Chalk (`--text-hi` for gains, `--text-mid` otherwise), **never gold** |
 | Closed-mode notice | `body-m` `--text-mid`: "Week 51 is closed. You can save what you logged or discard it." After the upload window (§10.6): "Too late to save: week 51 closed more than a week ago." |
 | Title | `TextField` "Title (optional)", **placeholder = the auto title** (§9.1), `maxLength={40}`, `enterKeyHint="done"`. Empty = auto title. Stored in the draft on every change. Read-only (shown as text) in closed mode |
@@ -339,6 +342,26 @@ Between "Password" and "Log out", two switch rows (`Switch`: `<button role="swit
 Both stored in `localStorage['mova.prefs']` as `{ tapToLog: boolean, showTimes: boolean }` (device settings, not synced, not per user). Missing keys = off.
 
 **Logout confirmation (§0 Q6):** if a draft or outbox items exist for this user, **LOG OUT** first morphs (A8) to **TAP AGAIN: DELETES YOUR WORKOUT** with a `body-s` line above it: "You have a workout in progress on this phone. Logging out deletes it." Second tap within 3 s → clear the draft, outbox and caches (§10.4) → logout.
+
+### 4.9 Body weight in the Profile sheet (§0.1 P2)
+**Goal:** bodyweight exercises count toward volume with the user's real body weight, without exposing that number to anyone else.
+
+**Where:** Me → **Profile** card → Profile sheet, its own small form **directly below the Name form, above Password** (it is personal data like the name; the two device toggles of §4.8 stay further down). No new route, no new sheet.
+
+| Part | Spec |
+|---|---|
+| Field | `TextField` label **"Body weight · kg"**, `name="body-weight"`, `inputMode="decimal"`, `enterKeyHint="done"`, `autoComplete="off"`, placeholder "Not set". Value shown with one decimal ("78.5"); an empty field = not set |
+| Hint | `body-s` `--text-low` (`TextField` `hint`): "Optional. Counts toward volume on bodyweight exercises. Only you can see it." |
+| Input rules | Accepts "," and "." (German keyboard). Rounded to **0.1 kg**. Range **30–300 kg**. Outside the range or not a number → field error "Enter a weight between 30 and 300 kg." (nothing is saved). Empty + SAVE → clears it (stored as null) |
+| Save | **SAVE** (`secondary m`, the same pattern as the Name form): disabled until the value differs from the stored one; `loading` while saving; then `MorphLabel` SAVE → **SAVED** (spec 05 A8) and a polite live region "Body weight saved" / "Body weight removed". Enter in the field submits |
+| Loading | The field shows the cached value at once (`mova.bodyWeight`, §10.5) and is refreshed from the server when the sheet opens. Before the first answer without a cache: the field is `disabled` with placeholder "Loading…" (no layout shift) |
+| Offline / error | Save fails → field error "Couldn't save. Check your connection." The typed value stays in the field. No offline queue (it is a rarely changed setting) |
+
+**Why a typed field, not a stepper:** the value is entered rarely and spans a large range (30–300 kg at 0.1 kg); a stepper would need dozens of taps, and the Profile sheet's other fields are typed too. There is no gesture here, so no button alternative is needed beyond the SAVE button and the keyboard's Enter.
+
+**Animation:** only the existing SAVE → SAVED label morph (A8: opacity + `blur(--blur-morph)`, `fast`, `ease`; reduced motion: opacity only, no blur) and the existing `pressable` scale on the button. No new motion values.
+
+**What it changes:** the current value is used live for the volume on the focus screen's overview header (§4.5) and the summary (§4.6). At SAVE the summary's value is stored with the workout (`workouts.body_weight_kg`, §7.2), so a later change never touches saved workouts (§9.4).
 
 ---
 
@@ -436,6 +459,7 @@ Gesture constants (`NUMBER_DRAG_STEP_PX = 12`, `STRIP_COMMIT_PX = 48`, `AUTO_REP
 | F21 | Card leaves (delete / upload done swap) | Delete succeeds, or a "NOT UPLOADED" card becomes a saved card | leaving card opacity → 0, then Flip for the rest; a swapped card crossfades its tag (opacity); a section that becomes empty fades out with its last card | `fast` + Flip `base` | `snappy` | opacity only, no Flip |
 | F22 | Week count | A save or delete changes a section's count | the number in "THIS WEEK · 3 WORKOUTS" rolls (`RollingNumber`); "WORKOUT"/"WORKOUTS" swaps without animation | `fast` | `snappy` | instant |
 | – | Sheets (start, detail, overview, add) | open / close / drag / swap | existing (spec 02 §6.4, spec 03 §8.4) | – | – | existing |
+| – | Body weight SAVE → SAVED (§4.9) | Save succeeds | existing label morph (spec 05 A8: opacity + `blur(--blur-morph)`) | `fast` | `ease` | opacity only, no blur |
 | – | Buttons, cards, chips, switches | `:active` / toggle | existing `pressable` (spec 01 §8.1–8.2); `Switch` thumb `x` `fast` `snappy` | – | – | thumb jumps |
 
 **Not animated, on purpose:** the workout clock (times on) and the rest digits (they tick every second for an hour; a roll each second would be noise, Emil's frequency rule), the chips row auto-scroll (instant), keyboard-initiated exercise switches (F5), the muscle filter (instant list change), search typing, tap-to-type swap, the empty states, the closed-week switch (§4.4.6: an instant route replace plus an announcement; an animation would dress up a lock as a reward), showing or hiding time elements when the setting changes. The "workout card flies into the week overview" idea from PLAN §10.2 is reduced to F20, because a Flip across two routes (summary → Today mounting the shell) would measure a not-yet-laid-out list under the splash rules; it can be revisited in phase 8 polish.
@@ -455,12 +479,14 @@ One file in `supabase/migrations/`, run after 0100–0300 (§16). Every statemen
 - `workout_sets` gets `user_id` (with a composite FK to the workout, so it always matches the owner), which gives phase 5 a direct index (user, exercise). Also `added_weight_kg` and a required technical `logged_at` (§0.1 P3).
 - **The only write path for workouts and sets is `save_workout`** (`security definer`, §7.4), because it is the one place that can check the week lock for a whole workout. Direct inserts are not granted.
 - `weight_kg numeric(6,2)` on a 0.25 kg grid; `position`/`set_number` are `smallint` with ranges; uniqueness rules that make an exercise appear at most once per workout.
+- **Body weight (§0.1 P2):** new 1:1 table **`profiles_private`** (`user_id` PK → `profiles`, `body_weight_kg numeric(4,1)` 30–300, nullable), own row only. **Not a column on `profiles`:** `profiles` is readable by every member with a table-wide `select` grant (spec 05 §6, the crew sees names and avatars); hiding one column there would need column-level select grants that break `select('*')` and silently re-open with any later `grant select on profiles`. A separate table is deny-by-default and makes "private" obvious in its name. **No history table:** v1 needs only the current value; the history that matters (which weight a workout used) lives in the snapshot below. Phase 5 can add a body weight log if a chart is wanted.
+- **Snapshot per workout, not per set:** `workouts.body_weight_kg numeric(4,1)` (nullable), written by `save_workout` from the payload. Body weight does not change inside one workout, so a per-set column would repeat the same value up to 300 times and make the volume formula ambiguous. The client takes the value shown on the summary (§10.6), so offline uploads days later still carry the weight of the workout, not of the upload day.
 - `weekly_goals` stays in the draft for phase 5; it will count workouts per `week_start` (the index below already serves that). Routines/splits (phase 5) add their own tables and a nullable `workouts.routine_id` later.
 
 ### 7.2 Tables, constraints, indexes, trigger
 
 ```sql
--- Phase 4: muscle groups, exercises, workouts, workout_sets, RPCs, RLS, seed (spec 06 §7, §8). Run after 0300.
+-- Phase 4: muscle groups, exercises, workouts, workout_sets, profiles_private, RPCs, RLS, seed (spec 06 §7, §8). Run after 0300.
 
 -- ---------- muscle_groups (lookup, extend by inserting rows) ----------
 create table if not exists public.muscle_groups (
@@ -513,6 +539,10 @@ create table if not exists public.workouts (
   note text check (note is null or char_length(note) <= 500),
   started_at timestamptz,                         -- only with the "Times" setting; no maximum duration
   finished_at timestamptz,
+  -- Snapshot of the owner's body weight at FINISH; bodyweight sets count (this + added) × reps.
+  -- Null = no body weight set: bodyweight sets count only added weight.
+  body_weight_kg numeric(4,1)
+    check (body_weight_kg is null or body_weight_kg between 30 and 300),
   created_at timestamptz not null default now(),
   check ((started_at is null) = (finished_at is null)),
   check (finished_at >= started_at),
@@ -550,10 +580,19 @@ create table if not exists public.workout_sets (
 create index if not exists workout_sets_user_exercise
   on public.workout_sets (user_id, exercise_id);
 
+-- ---------- profiles_private (owner-only personal data; never readable by the crew) ----------
+create table if not exists public.profiles_private (
+  user_id uuid primary key default auth.uid()
+    references public.profiles (id) on delete cascade,
+  body_weight_kg numeric(4,1)                     -- kg, 0.1 grid; null = not set
+    check (body_weight_kg is null or body_weight_kg between 30 and 300)
+);
+
 alter table public.muscle_groups enable row level security;
 alter table public.exercises enable row level security;
 alter table public.workouts enable row level security;
 alter table public.workout_sets enable row level security;
+alter table public.profiles_private enable row level security;
 
 -- Columns must match the exercise kind, and the exercise must be global or the set owner's own.
 -- The check is explicit (not via RLS) because sets are written by the security definer save_workout.
@@ -706,6 +745,8 @@ declare
   v_tz text := p_workout ->> 'time_zone';
   v_started timestamptz := (p_workout ->> 'started_at')::timestamptz;
   v_finished timestamptz := (p_workout ->> 'finished_at')::timestamptz;
+  -- Body weight snapshot from the summary (null = not set); range checked by the column
+  v_body_weight numeric := (p_workout ->> 'body_weight_kg')::numeric;
   v_week_start date;
   v_local_now timestamp;
   v_first timestamptz;
@@ -755,12 +796,13 @@ begin
   end if;
 
   insert into public.workouts
-    (id, user_id, workout_date, time_zone, title, note, started_at, finished_at)
+    (id, user_id, workout_date, time_zone, title, note, started_at, finished_at, body_weight_kg)
   values (
     v_id, v_uid, v_date, v_tz,
     nullif(btrim(p_workout ->> 'title'), ''),
     nullif(btrim(p_workout ->> 'note'), ''),
-    v_started, v_finished
+    v_started, v_finished,
+    v_body_weight
   )
   on conflict (id) do nothing;
 
@@ -880,8 +922,15 @@ as $$
     w.id, w.workout_date, w.week_start, w.title, w.started_at, w.finished_at,
     count(distinct s.exercise_id)::int,
     count(s.id)::int,
-    -- weighted: weight × reps; bodyweight: added weight × reps (§0.1 P2); timed: 0
-    coalesce(sum(coalesce(s.weight_kg, s.added_weight_kg, 0) * coalesce(s.reps, 0)), 0),
+    -- weighted: weight × reps; bodyweight: (body weight snapshot + added weight) × reps,
+    -- a missing snapshot counts 0 (§0.1 P2); timed: 0 (reps is null)
+    coalesce(sum(
+      case
+        when s.weight_kg is not null then s.weight_kg * s.reps
+        when s.reps is not null
+          then (coalesce(w.body_weight_kg, 0) + coalesce(s.added_weight_kg, 0)) * s.reps
+        else 0
+      end), 0),
     -- muscle group keys by number of sets, most first (ties: catalog order)
     (select array_agg(g.muscle_group order by g.n desc, g.sort_order)
        from (select e.muscle_group, mg.sort_order, count(*) as n
@@ -906,7 +955,7 @@ as $$
 $$;
 ```
 
-`volume_kg`: weighted sets count `weight_kg × reps`, bodyweight sets count `added_weight_kg × reps` (0 without added weight), timed sets 0. The two weight columns are never both set (trigger), so `coalesce` picks the right one.
+`volume_kg`: weighted sets count `weight_kg × reps`, bodyweight sets count `(workouts.body_weight_kg + added_weight_kg) × reps` with null treated as 0, timed sets 0. The trigger guarantees that a set with `weight_kg` is weighted and a set with `reps` but no `weight_kg` is bodyweight, so the `case` needs no join to `exercises`. `w.body_weight_kg` may appear inside the aggregate because the query groups by `w.id` (primary key). Volume is computed at read time from the stored snapshot, never stored; that keeps old workouts stable when the profile value changes and would let a later per-exercise factor (§9.4) apply consistently.
 
 ---
 
@@ -919,6 +968,7 @@ revoke all on public.muscle_groups from anon, authenticated;
 revoke all on public.exercises     from anon, authenticated;
 revoke all on public.workouts      from anon, authenticated;
 revoke all on public.workout_sets  from anon, authenticated;
+revoke all on public.profiles_private from anon, authenticated;
 
 -- muscle_groups: everyone logged in reads; nobody writes through the API (migrations only)
 grant select on public.muscle_groups to authenticated;
@@ -969,6 +1019,28 @@ drop policy if exists "own sets readable" on public.workout_sets;
 create policy "own sets readable" on public.workout_sets
   for select to authenticated using (user_id = (select auth.uid()));
 
+-- profiles_private: the owner only (read, create, change). Clearing = setting null, so no delete.
+-- user_id is not insertable or updatable: the default auth.uid() always fills it.
+-- No admin exception: the admin cannot read anyone's body weight. Phase 6 crew functions must
+-- never select from this table or expose workouts.body_weight_kg.
+grant select on public.profiles_private to authenticated;
+grant insert (body_weight_kg) on public.profiles_private to authenticated;
+grant update (body_weight_kg) on public.profiles_private to authenticated;
+
+drop policy if exists "own private profile readable" on public.profiles_private;
+create policy "own private profile readable" on public.profiles_private
+  for select to authenticated using (user_id = (select auth.uid()));
+
+drop policy if exists "own private profile insertable" on public.profiles_private;
+create policy "own private profile insertable" on public.profiles_private
+  for insert to authenticated with check (user_id = (select auth.uid()));
+
+drop policy if exists "own private profile updatable" on public.profiles_private;
+create policy "own private profile updatable" on public.profiles_private
+  for update to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
 -- Functions. Supabase grants EXECUTE on new public functions to anon by default: close them.
 revoke all on function public.save_workout(jsonb) from public, anon;
 grant execute on function public.save_workout(jsonb) to authenticated;
@@ -981,13 +1053,15 @@ revoke all on function public.workout_set_matches_kind() from public, anon, auth
 
 ### 8.1 Matrix
 
-| Who → what | `muscle_groups` | `exercises` | `workouts` | `workout_sets` | RPCs |
-|---|---|---|---|---|---|
-| `anon` | nothing | nothing | nothing | nothing | none |
-| `authenticated` (any member, incl. admin) | read all | read global + own; insert own (`name`, `kind`, `muscle_group`, `allows_added_weight`); update own `name`, `muscle_group`, `archived_at` | read / delete **own**; create **only via `save_workout`** | read **own** | `save_workout` (own rows, week lock), `last_sets`, `workout_summaries` (own rows only) |
-| Anyone via API | **cannot** write | **cannot** create a global exercise, change any global exercise, change `kind`, `allows_added_weight`, `user_id` or `slug`, delete exercises, or see someone else's custom exercises | **cannot** insert or update directly, read or delete others' workouts, set `user_id`, or save into a closed week (beyond the upload window) | **cannot** insert, update or delete directly, read others' sets, use someone else's custom exercise | – |
-| Admin | **no** extra rights here: the admin's workouts are as private as everyone's | | | | |
-| SQL Editor (`postgres`) | everything (seed, future catalog changes) | everything | everything | everything | – |
+| Who → what | `muscle_groups` | `exercises` | `workouts` | `workout_sets` | `profiles_private` | RPCs |
+|---|---|---|---|---|---|---|
+| `anon` | nothing | nothing | nothing | nothing | nothing | none |
+| `authenticated` (any member, incl. admin) | read all | read global + own; insert own (`name`, `kind`, `muscle_group`, `allows_added_weight`); update own `name`, `muscle_group`, `archived_at` | read / delete **own** (incl. its `body_weight_kg` snapshot); create **only via `save_workout`** | read **own** | read / insert / update **own** row (`body_weight_kg` only) | `save_workout` (own rows, week lock), `last_sets`, `workout_summaries` (own rows only) |
+| Anyone via API | **cannot** write | **cannot** create a global exercise, change any global exercise, change `kind`, `allows_added_weight`, `user_id` or `slug`, delete exercises, or see someone else's custom exercises | **cannot** insert or update directly, read or delete others' workouts, set `user_id`, or save into a closed week (beyond the upload window) | **cannot** insert, update or delete directly, read others' sets, use someone else's custom exercise | **cannot** read or change someone else's body weight, set `user_id`, or delete rows | – |
+| Admin | **no** extra rights here: the admin's workouts and body weight are as private as everyone's | | | | | |
+| SQL Editor (`postgres`) | everything (seed, future catalog changes) | everything | everything | everything | everything | – |
+
+**Body weight privacy (§0.1 P2):** the body weight exists in two places, both owner-only: `profiles_private.body_weight_kg` (current value) and `workouts.body_weight_kg` (snapshot). `profiles` stays unchanged, so nothing new becomes crew-readable. **Phase 6 note:** a crew volume number that includes body weight lets others estimate it (a workout of only push-ups: volume ÷ reps ≈ body weight). Phase 6 must decide; the simplest safe option is that crew aggregates count only lifted weight (`weight_kg` and `added_weight_kg`), never the snapshot.
 
 **Why `security definer` for `save_workout`:** with an invoker function, the table insert grants it needs would also allow direct REST inserts that skip the week check (for example adding sets to an old workout). With no insert grants at all, the RPC is the single gate. The price is that RLS no longer filters inside it, so the function sets `user_id` from `auth.uid()` itself, and the trigger checks that the exercise is global or the caller's own (a guessed UUID of another member's custom exercise raises `exercise_not_found`). The composite FK on `workout_sets` stays as a second layer.
 
@@ -1010,12 +1084,14 @@ revoke all on function public.workout_set_matches_kind() from public, anon, auth
 | Create custom exercise | `from('exercises').insert({ name, kind, muscle_group, allows_added_weight }).select('id, user_id, name, kind, muscle_group, allows_added_weight').single()`. `23505` → duplicate name message |
 | Save | `rpc('save_workout', { p_workout })` → uuid (§10.3) |
 | Today list | `rpc('workout_summaries', { p_before_week, p_weeks: 4 })` |
-| Workout detail | `from('workouts').select('id, workout_date, week_start, title, started_at, finished_at, note, workout_sets(position, set_number, reps, weight_kg, added_weight_kg, duration_sec, exercise:exercises(id, name, kind, muscle_group))').eq('id', id).maybeSingle()`, sets sorted by position, set_number on the client |
+| Body weight (read) | `from('profiles_private').select('body_weight_kg').maybeSingle()` → null row = not set → cache `mova.bodyWeight`. When: Profile sheet opens, Start sheet opens (with the catalog refresh, §9.2) |
+| Body weight (save) | `from('profiles_private').upsert({ body_weight_kg }, { onConflict: 'user_id' }).select('body_weight_kg').single()` (`user_id` comes from the column default `auth.uid()`; `null` clears). Success → update `mova.bodyWeight` |
+| Workout detail | `from('workouts').select('id, workout_date, week_start, title, started_at, finished_at, note, body_weight_kg, workout_sets(position, set_number, reps, weight_kg, added_weight_kg, duration_sec, exercise:exercises(id, name, kind, muscle_group))').eq('id', id).maybeSingle()`, sets sorted by position, set_number on the client |
 | Delete workout | `from('workouts').delete().eq('id', id).select('id')`. 0 rows → already gone → treat as success |
 
 **Auto title (§0 Q14):** used when `title` is null. `muscle_groups[0..1]` mapped to their labels (from the cached lookup) and joined with " & " ("Chest & triceps", one group → "Legs", "Full body"); the second label is lower-cased after the first. No groups (only "Other" exercises) → first two `exercise_names` joined with ", ", plus " +N" when more. An unknown key (a group added after the cache was written) falls back to the key with "_" → " ".
 
-**Types:** extend the hand-written `src/lib/database.types.ts` in the `supabase gen types` format for the four tables and three RPCs (decision 2026-12-17). `week_start` is a generated column (not insertable).
+**Types:** extend the hand-written `src/lib/database.types.ts` in the `supabase gen types` format for the five tables and three RPCs (decision 2026-12-17). `week_start` is a generated column (not insertable).
 
 ### 9.2 Starting a workout
 1. On START, build the draft (§10.1) from the selected exercises in order. For each: name, kind, muscle group and `allowsAddedWeight` snapshot from the catalog; `last` = its cached last sets (may be empty); `targetSets` per §9.3 (if the selection came from REPEAT LAST: the last workout's set count per exercise); `restSec` from `mova.restSec` or 90 (only used with times on). `source` = `{ kind: 'repeat', workoutId }` when REPEAT LAST filled the selection and it was not changed, else `{ kind: 'new' }`.
@@ -1038,9 +1114,13 @@ For exercise E with logged sets `S` (this workout), last time's sets `L` (ordere
 
 ### 9.4 Summary numbers
 - **Duration (times on only):** `finished_at − started_at` when both exist (§10.6), shown in whole minutes (≥ 60: h:mm).
-- **Volume:** Σ `weight_kg × reps` over weighted sets + Σ `added_weight_kg × reps` over bodyweight sets (§0.1 P2), rounded to whole kg for display. Thousands get a thin space (U+2009) from 10 000 ("12 450"); below that no separator ("4250"). Decimal separator "." (decision 2026-12-16).
+- **Volume:** Σ `weight_kg × reps` over weighted sets + Σ `(bodyWeight + addedWeightKg) × reps` over bodyweight sets (§0.1 P2), null counted as 0, timed sets 0; rounded to whole kg for display. Example: body weight 80, pull-ups +10 kg × 8 and push-ups 20 reps → 90 × 8 + 80 × 20 = 2320 kg. Which `bodyWeight`:
+  - **during the workout** (overview header) and **on the summary:** the current setting (`mova.bodyWeight`, §10.5);
+  - **saved workouts** (Today cards, detail sheet, outbox card meta): the workout's snapshot `body_weight_kg` (server: `workout_summaries`; client: the payload). A later change in the Profile never changes them.
+  - **One formula in one place:** `summary.ts` exports `setVolume(set, bodyWeightKg)` used by overview, summary, outbox meta and detail sheet; it must match the SQL `case` in `workout_summaries` (§7.4).
+- **Body weight factor (decided for v1: none).** Every bodyweight exercise counts the full body weight (factor 1.0). Real loads differ (a push-up moves roughly two thirds of body weight, a crunch much less), so crunches, burpees and similar inflate volume. Accepted for v1 because it is simple, predictable and consistent from week to week, which is what a personal volume number needs. **Later option** (phase 5 or later, not now): a nullable `exercises.body_weight_factor numeric(3,2)` (default 1.0) with a non-breaking migration and a factor in `setVolume` / the SQL `case`; because volume is computed at read time, old workouts would follow the new factors consistently. Thousands get a thin space (U+2009) from 10 000 ("12 450"); below that no separator ("4250"). Decimal separator "." (decision 2026-12-16).
 - **Sets / exercises:** counts of logged sets / exercises with ≥ 1 set.
-- **vs last time** (per exercise, compared with `L`): the **top set** this time vs last time. Weighted: heavier weight wins, ties by reps → "+2.5 KG" or "+2 REPS" or "SAME" or a decrease shown neutrally ("−2.5 KG", `--text-mid`). Bodyweight: higher added weight wins, ties by reps (without added weight: max reps). Timed: max duration. No `L` → "FIRST TIME". This is a comparison, not a PR (§4.6.1).
+- **vs last time** (per exercise, compared with `L`): the **top set** this time vs last time. Weighted: heavier weight wins, ties by reps → "+2.5 KG" or "+2 REPS" or "SAME" or a decrease shown neutrally ("−2.5 KG", `--text-mid`). Bodyweight: higher added weight wins, ties by reps (without added weight: max reps). **Body weight is deliberately not part of this comparison:** gaining 2 kg of body weight must not show as "+2 KG" on pull-ups; "vs last time" compares what you did (added weight, reps), volume reflects what you moved. Timed: max duration. No `L` → "FIRST TIME". This is a comparison, not a PR (§4.6.1).
 
 ---
 
@@ -1062,6 +1142,7 @@ interface WorkoutDraft {
   rest: { endsAt: string; totalSec: number } | null  // always null with times off
   title: string              // '' = auto title
   note: string
+  bodyWeightKg: number | null // snapshot written when the summary mounts (§10.6); null while logging and when not set
   exercises: DraftExercise[]
 }
 
@@ -1118,6 +1199,7 @@ Payload for `save_workout`:
   "note": "Felt strong",
   "started_at": null,
   "finished_at": null,
+  "body_weight_kg": 78.5,
   "exercises": [
     { "exercise_id": "<uuid>", "sets": [
       { "reps": 8, "weight_kg": 80, "added_weight_kg": null, "duration_sec": null, "logged_at": "2026-12-17T17:10:12.000Z" }
@@ -1125,7 +1207,7 @@ Payload for `save_workout`:
   ]
 }
 ```
-Exercises without sets are dropped on the client (the RPC also skips them). Weights are sent rounded to 0.25. `title` is the trimmed draft title or `null`. `started_at` / `finished_at` follow §10.6.
+Exercises without sets are dropped on the client (the RPC also skips them). Weights are sent rounded to 0.25. `title` is the trimmed draft title or `null`. `started_at` / `finished_at` and `body_weight_kg` follow §10.6 (`body_weight_kg` is `null` when no body weight is set). The outbox `meta` volume is computed with this snapshot.
 
 ### 10.3 SAVE (atomic, idempotent)
 1. **SAVE WORKOUT** (button `loading`, disabled against double taps): build the payload from the draft (§10.6, title and note trimmed), **append it to the outbox, then delete the draft** (in this order: a crash in between leaves both, and the duplicate is harmless because the id is the same).
@@ -1144,7 +1226,7 @@ Exercises without sets are dropped on the client (the RPC also skips them). Weig
 **Why the outbox and not "retry on the summary":** at the gym the network drops exactly at the end; the user must be able to leave, start the next workout tomorrow, and still get both uploaded. The client-side id makes every retry safe. The upload window (until the end of the following Sunday, §10.6) covers normal offline phases.
 
 ### 10.4 Logout, session end, other devices (§0 Q6, Q7)
-- **Manual logout** with a draft or outbox items of this user → confirmation in the Profile sheet (§4.8) → then delete the draft, this user's outbox items and the caches `mova.exercises`, `mova.lastSets`, `mova.lastWorkout`, `mova.recentWorkouts`, `mova.restSec` → normal logout (spec 05 §3.3).
+- **Manual logout** with a draft or outbox items of this user → confirmation in the Profile sheet (§4.8) → then delete the draft, this user's outbox items and the caches `mova.exercises`, `mova.lastSets`, `mova.lastWorkout`, `mova.recentWorkouts`, `mova.restSec`, `mova.bodyWeight` → normal logout (spec 05 §3.3).
 - **Manual logout without local workout data:** delete the caches, no confirmation.
 - **Involuntary session end** (`SIGNED_OUT` from a revoked token, deleted user): keep draft and outbox (keyed by `userId`); the same user gets them back after logging in. Caches are cleared. Another user on this device never sees them (§10.1).
 - **Other device:** drafts are not synced; each device has its own draft and outbox. Two workouts at the same time on two devices are saved as two workouts.
@@ -1159,6 +1241,7 @@ Exercises without sets are dropped on the client (the RPC also skips them). Weig
 | `mova.lastWorkout` | `{ userId, workoutId, title, workoutDate, exercises: [{ exerciseId, sets }] }` for REPEAT LAST | last-workout load, successful save | logout |
 | `mova.recentWorkouts` | `{ userId, rows }` first page of `workout_summaries` | list load, successful save (insert into its week), delete | logout |
 | `mova.restSec` | `{ userId, byExercise }` | ±15 s during rest (times on) | logout |
+| `mova.bodyWeight` | `{ userId, at, kg: number \| null }` (§4.9) | body weight load, body weight save | logout (also involuntary: private data) |
 | `mova.prefs` | `{ tapToLog, showTimes }` | Profile toggles | never (device setting) |
 | `mova.workoutDraft`, `mova.workoutOutbox` | §10.1, §10.2 | – | §10.3, §10.4 |
 
@@ -1188,6 +1271,11 @@ All week logic lives in one pure module `src/features/workouts/week.ts` (unit-te
 - On at FINISH: `started_at` = `draft.startedAt`, `finished_at` = the moment the summary opened (FINISH). Both are sent **only if both fall on `workoutDate` in `timeZone`**; otherwise both are `null` and the summary says "Spread over several days: no duration." (a resumed workout). No other limits: a long session is a long session.
 - The summary computes these when it mounts and shows the resulting numbers, so what you see is what is saved.
 
+**Body weight snapshot (§0.1 P2)**
+- When the summary mounts (normal and closed mode), it reads the current `mova.bodyWeight` and writes it to `draft.bodyWeightKg` (null when not set). The summary's volume uses that value, and the payload sends it as `body_weight_kg`. KEEP GOING and FINISH again take the then-current value; a reload on the summary re-reads it. What you see is what is saved.
+- The snapshot is sent for every workout, also without bodyweight sets (harmless, owner-only, and gives a later body weight chart real data points).
+- If the cache is older than this app session and the device is online, the summary refreshes it in the background once; a changed value updates the snapshot and the VOLUME tile before SAVE (no animation beyond the normal value swap).
+
 ---
 
 ## 11. Placeholders removed
@@ -1213,6 +1301,7 @@ All week logic lives in one pure module `src/features/workouts/week.ts` (unit-te
 - **Chips:** `aria-label="Set 1, 80 kilograms, 8 reps. Edit."` / "Set 1, 8 reps, plus 10 kilograms. Edit."
 - **Picker:** rows are toggle buttons (`aria-pressed`) with the order in the name ("Bench press, selected, 1st"); the filter chips use `aria-pressed`; the result count is announced politely after typing ("12 exercises"); REPEAT LAST is a plain button with the name "Repeat last workout: Chest and triceps, Tuesday".
 - **Switches:** `role="switch"`, `aria-checked`, the visible label is the accessible name, the hint is `aria-describedby`.
+- **Body weight field (§4.9):** a real `<label>` ("Body weight · kg"; the visible label stays the accessible name, no overriding `aria-label`), the hint and the privacy note via `aria-describedby`, errors via the existing `TextField` error wiring (`aria-invalid`, `aria-describedby`); the save result is announced in a polite live region.
 - **Overview:** in edit mode each row's ↑ / ↓ / remove buttons have explicit labels; after a move, focus stays on the moved row's button and a live region says "Bench press moved to position 2".
 - **Summary:** the headline is the `<h1>`; count-up numbers have their final value as accessible text from the start (`aria-label`), so VoiceOver never reads intermediate values. The title field's label is "Title (optional)", its placeholder is not the only hint (the auto title is also in `aria-describedby`: "Leave empty to use Chest & triceps").
 - **Today:** week section headers are `<h2>` (`label` style), so VoiceOver's heading rotor jumps by week.
@@ -1236,7 +1325,19 @@ All week logic lives in one pure module `src/features/workouts/week.ts` (unit-te
 | Swipe that starts on − / + | Axis lock decides; a committed swipe swallows the click (§5.2) |
 | Number drag past min / max | Value stops at the bound |
 | Typed "82,5" (German keyboard) / "82.3" / "abc" | 82.5 / rounded to 82.25 / old value kept |
-| Added weight 0 | Stored as null; chip shows "12 reps"; volume 0 for that set |
+| Added weight 0 | Stored as null; chip shows "12 reps"; volume = body weight × reps (0 without a body weight) |
+| No body weight set | Exactly the old behaviour: bodyweight sets count only added weight; the summary shows the hint (§4.6); `body_weight_kg` is saved as null |
+| Body weight changed during a workout | The overview header and the summary use the new value; the workout saves the value shown on the summary |
+| Body weight changed after saving | Saved workouts keep their snapshot; Today cards and the detail sheet do not change |
+| Body weight changed while a workout waits in the outbox | The payload already carries the summary's snapshot; the upload does not re-read the setting |
+| Closed draft reviewed days later (§2.6) | The summary takes the body weight current at review time (the only value known); accepted, the difference is tiny |
+| Body weight changed on another device | This device uses its cache until the next refresh (Profile sheet, Start sheet, summary when online, §10.6) |
+| Body weight typed "78,5" / "78.46" / "25" / "abc" / empty | 78.5 / 78.5 / error "between 30 and 300 kg" / same error / clears the value |
+| Saving body weight offline | Error "Couldn't save. Check your connection."; the typed value stays; the old value stays in use |
+| Tampered payload with `body_weight_kg` 500 | Column check fails (`23514`) → the save rolls back and the outbox item is `rejected` (only possible with a modified client) |
+| Workout with only weighted / timed sets | The snapshot is saved but has no effect on volume |
+| Another member or the admin tries to read a body weight | 0 rows (`profiles_private` RLS) / no column (`profiles` unchanged); workouts of others are invisible anyway |
+| Crunches / burpees with a body weight | Count full body weight (factor 1.0, §9.4); accepted for v1 |
 | Added weight on an exercise without `allows_added_weight` (tampered client) | Trigger raises `set_does_not_match_kind`; the whole save rolls back |
 | Edit mode open and the user taps ⌄ | Edit mode is cancelled (nothing saved), then leave |
 | Remove the current exercise | Show the next one (or the previous if it was last); removing the last remaining exercise shows the empty state |
@@ -1282,7 +1383,7 @@ All week logic lives in one pure module `src/features/workouts/week.ts` (unit-te
 |---|---|
 | `supabase/migrations/20261217000400_focus_flow.sql` | New: §7.2 + §7.4 + §8 block + §7.3 seed (in this order; the seed is last so a seed typo does not block the schema) |
 | `supabase/snippets/rls_smoke_test.sql` | Append Appendix A |
-| `src/lib/database.types.ts` | Four tables + three RPCs (§9.1) |
+| `src/lib/database.types.ts` | Five tables (incl. `profiles_private` and `workouts.body_weight_kg`) + three RPCs (§9.1) |
 | `src/lib/motion.ts` | `sequence.focus` (§6) |
 | `src/animations/gesture.ts` | `NUMBER_DRAG_STEP_PX`, `STRIP_COMMIT_PX`, `AUTO_REPEAT_DELAY_MS`, `AUTO_REPEAT_INTERVAL_MS`, `TAP_MAX_MS` |
 | `src/animations/useHorizontalSwipe.ts` | New: the axis-lock / commit / settle logic shared by `Pager.tsx` and the exercise track (refactor, no behaviour change for the pager) |
@@ -1294,17 +1395,18 @@ All week logic lives in one pure module `src/features/workouts/week.ts` (unit-te
 | `src/app/useRouteSheets.ts` (+ `SheetHost.tsx`, `AppShell.tsx`) | Extracted sheet history logic, reused by the workout route (§3.2) |
 | `src/App.tsx` | Routes `/workout/*` and `/workout/summary` inside `RequireAuth`, outside the shell |
 | `src/features/exercises/` | `useCatalog.ts` (exercises + muscle groups, cache §10.5), `ExercisePicker.tsx`, `StartFrom.tsx` (the START FROM row, phase 5 slot), `CreateExerciseForm.tsx` |
-| `src/features/workouts/` | `draft.ts` (§10.1, pure functions + storage), `week.ts` (§10.6, pure), `outbox.ts` (§10.2–10.3), `suggest.ts` (§9.3, unit-testable), `summary.ts` (§9.4, §10.6), `title.ts` (§9.1), `useRecentWorkouts.ts`, `StartSheet.tsx`, `WorkoutPage.tsx`, `FocusScreen.tsx`, `ExerciseTrack.tsx`, `OverviewSheet.tsx`, `SummaryPage.tsx`, `WorkoutDetailSheet.tsx`, `useWeekLock.ts` (§4.4.6) |
+| `src/features/workouts/` | `draft.ts` (§10.1, pure functions + storage), `week.ts` (§10.6, pure), `outbox.ts` (§10.2–10.3), `suggest.ts` (§9.3, unit-testable), `summary.ts` (§9.4, §10.6, incl. `setVolume(set, bodyWeightKg)`), `title.ts` (§9.1), `useRecentWorkouts.ts`, `StartSheet.tsx`, `WorkoutPage.tsx`, `FocusScreen.tsx`, `ExerciseTrack.tsx`, `OverviewSheet.tsx`, `SummaryPage.tsx`, `WorkoutDetailSheet.tsx`, `useWeekLock.ts` (§4.4.6) |
 | `src/features/today/TodayPanel.tsx` | §4.1 (CTA states, week sections) |
 | `src/features/me/MePanel.tsx`, `src/features/placeholder/data.ts` | §11 |
-| `src/features/profile/ProfileSheet.tsx`, `src/features/auth/AuthProvider.tsx` | Two toggles, logout confirmation and local cleanup (§4.8, §10.4) |
+| `src/features/profile/ProfileSheet.tsx`, `src/features/auth/AuthProvider.tsx` | Body weight form (§4.9), two toggles, logout confirmation and local cleanup incl. `mova.bodyWeight` (§4.8, §10.4) |
+| `src/features/profile/bodyWeight.ts` | New: `mova.bodyWeight` cache, load / save calls (§9.1), parsing ("," / ".", 0.1 rounding, 30–300), a small `useBodyWeight()` hook with subscribe so the overview and summary read it live |
 | `src/lib/prefs.ts` | `mova.prefs` read/write (`tapToLog`, `showTimes`), with a small subscribe so screens react live |
 | `src/features/dev-ui/*` | New sections (§11) |
 | `LINKS.md`, `docs/decisions.md` | §15 |
 
-Commits (Conventional), for example: `feat(db): muscle groups, exercises, workouts, sets with RLS and seed`, `refactor(gesture): share horizontal swipe between pager and focus flow`, `feat(stepper): drag, tap-to-type, auto-repeat, compact layout`, `feat(workouts): start sheet and exercise picker`, `feat(workouts): focus screen, overview, optional rest timer`, `feat(workouts): week lock, summary, outbox and save`, `feat(today): recent workouts by week and detail sheet`, `docs: …`.
+Commits (Conventional), for example: `feat(db): muscle groups, exercises, workouts, sets with RLS and seed`, `refactor(gesture): share horizontal swipe between pager and focus flow`, `feat(stepper): drag, tap-to-type, auto-repeat, compact layout`, `feat(workouts): start sheet and exercise picker`, `feat(workouts): focus screen, overview, optional rest timer`, `feat(workouts): week lock, summary, outbox and save`, `feat(profile): optional private body weight`, `feat(today): recent workouts by week and detail sheet`, `docs: …`.
 
-**Suggested build order** (each step testable on staging): migration + types → draft/week/suggest/summary pure modules → Stepper upgrades in `/dev/ui` → Start sheet → focus screen without swipe → swipe → overview → summary + outbox → week lock → Today list + detail → profile toggles + logout cleanup → rest timer and clock behind the toggle.
+**Suggested build order** (each step testable on staging): migration + types → draft/week/suggest/summary pure modules → Stepper upgrades in `/dev/ui` → Start sheet → focus screen without swipe → swipe → overview → summary + outbox → week lock → Today list + detail → profile toggles, body weight + logout cleanup → rest timer and clock behind the toggle.
 
 ---
 
@@ -1318,7 +1420,7 @@ Commits (Conventional), for example: `feat(db): muscle groups, exercises, workou
 - `save_workout` is `security definer` and the only write path for workouts and sets (no insert grants), so the week lock cannot be bypassed through REST.
 - PR detection and the gold PR moment are phase 5; the phase 4 summary shows "vs last time" in chalk (§4.6.1).
 - Weight: steppers 2.5 kg, typed values on a 0.25 kg grid; dumbbells per dumbbell (§0 Q11, Q12).
-- The answers to §0.1 P1–P4.
+- (The answers to §0.1 P1–P4 were logged on 2026-12-18 with v3.)
 
 **`PLAN.md`** (by the main session after approval): §7.1 "timer runs" / "Rest timer starts automatically" → "optional, see spec 06 §4.4.5"; §7.1 step 5 "duration" → "volume, sets (duration only with the times setting)"; §7.2 `TODO(spec)` → "see spec 06"; §9 draft note → "final schema for muscle_groups/exercises/workouts/workout_sets: spec 06 §7". (The §16 open items and the phase 5 row were updated on 2026-12-18 with the §0 answers.)
 
@@ -1343,7 +1445,7 @@ Commits (Conventional), for example: `feat(db): muscle groups, exercises, workou
 
 ### 16.2 Check the tables
 1. Left sidebar → **Table Editor**.
-2. There are now **muscle_groups**, **exercises**, **workouts** and **workout_sets**, each marked **RLS enabled** (no red "RLS disabled").
+2. There are now **muscle_groups**, **exercises**, **workouts**, **workout_sets** and **profiles_private**, each marked **RLS enabled** (no red "RLS disabled").
 3. Click **muscle_groups**: 11 rows. Click **exercises**: 50 rows, all with an empty **user_id** and a filled **slug**.
 
 ### 16.3 Check the seed
@@ -1384,9 +1486,10 @@ New or renamed global exercises and new muscle groups come as a **new** migratio
 3. [ ] `save_workout` is atomic: a payload with one invalid set (e.g. a bench press set without weight, or added weight on a crunch) saves **nothing** and returns `set_does_not_match_kind`.
 4. [ ] `save_workout` is idempotent: calling it twice with the same id returns the same id and does not duplicate sets.
 5. [ ] Week lock in the DB: a payload whose week ended more than a week ago returns `week_locked`; a set logged outside the workout's week returns `set_outside_week`; a future date returns `date_in_future`.
-6. [ ] Appendix A passes: anon has no access; members see global + own exercises only, cannot change or delete global exercises or muscle groups, cannot create global exercises, cannot insert into `workouts` or `workout_sets` directly, cannot read or delete others' workouts or sets, cannot use others' custom exercises; the admin sees no other member's workouts; members can delete their own workouts in any week.
+6. [ ] Appendix A passes: anon has no access; members see global + own exercises only, cannot change or delete global exercises or muscle groups, cannot create global exercises, cannot insert into `workouts` or `workout_sets` directly, cannot read or delete others' workouts or sets, cannot use others' custom exercises; the admin sees no other member's workouts; members can delete their own workouts in any week; `profiles_private` is readable and writable only by its owner (not by other members, not by the admin), and `profiles` has no body weight column.
 7. [ ] Weights are stored in kg only, on the 0.25 grid; no other unit appears anywhere in the UI.
 8. [ ] No `service_role` / secret key in the repo or bundle (search the build for `service_role` and `sb_secret_`).
+8a. [ ] Body weight volume: with body weight 80 kg, a workout with pull-ups +10 kg × 8 and push-ups 20 reps shows and stores volume 2320 kg (summary, Today card, detail sheet, `workout_summaries`); `workouts.body_weight_kg` = 80. After changing the body weight to 90 kg, that workout still shows 2320 kg. Without a body weight the same workout shows 80 kg and the summary shows the hint.
 
 **Flow:**
 9. [ ] Start sheet: search (accent-insensitive), muscle filter from the `muscle_groups` table, RECENT, ALL grouped, numbered multi-select in tap order, the REPEAT LAST chip fills the selection (and hides), create custom exercise (with the "+ kg" switch for bodyweight, and the duplicate-name error).
@@ -1405,7 +1508,7 @@ New or renamed global exercises and new muscle groups come as a **new** migratio
 22. [ ] Week lock in the client (tested with the `/dev/ui` simulator and a real Sunday → Monday): a draft with sets from a past week cannot be resumed or changed; Today shows the closed-week card; the closed summary saves or discards; after the following Sunday only DISCARD; the week ending while the focus screen is open switches to the closed summary and never logs a set after the boundary.
 23. [ ] Today: RECENT grouped by week with correct counts ("THIS WEEK · 2 WORKOUTS"), auto or own titles, 4 weeks per page + SHOW MORE, cached first page on start, empty / loading / error states; the fake ring, `WORKOUTS` and Today's `Filler` are gone.
 24. [ ] Workout detail sheet shows all sets read-only (incl. "+10 kg × 8"); DELETE WORKOUT needs two taps and removes the card (F21), also for a workout of a closed week.
-25. [ ] Profile: both toggles work live on the focus screen and survive a reload; manual logout with a draft or outbox asks first and then clears local workout data; involuntary sign-out keeps it for the same account.
+25. [ ] Profile: the body weight field accepts "78,5" and "78.5", rounds to 0.1, rejects values outside 30–300 kg, clears when emptied, shows SAVE → SAVED, survives a reload and a re-login on another device (server value), and is cleared from localStorage on logout; both toggles work live on the focus screen and survive a reload; manual logout with a draft or outbox asks first and then clears local workout data; involuntary sign-out keeps it for the same account.
 
 **Quality:**
 26. [ ] All animations follow §6 including the reduced-motion column; nothing animates under the splash; timers do not roll; the closed-week switch is not animated.
@@ -1438,7 +1541,8 @@ New or renamed global exercises and new muscle groups come as a **new** migratio
 - [ ] Number drag feels predictable (no page scroll, no Safari toolbar movement); the chips row scrolls horizontally without switching exercises.
 - [ ] Swipe from the left edge on the focus screen = Safari back (leaves the workout; RESUME works), never an exercise switch.
 - [ ] Swipe up on the strip opens the overview; reorder by drag inside the sheet does not close the sheet.
-- [ ] German keyboard: typing "82,5" works (also in "+ KG").
+- [ ] German keyboard: typing "82,5" works (also in "+ KG" and in the body weight field).
+- [ ] Set a body weight in Me → Profile, do a few push-ups, check the summary volume; change the body weight, check that the saved workout's volume on Today did not change.
 - [ ] VoiceOver: log one set and switch exercises using only the buttons.
 - [ ] Delete the test workouts afterwards (§16.5).
 
@@ -1664,7 +1768,7 @@ select public.save_workout(jsonb_build_object(
 rollback;
 
 -- W11 member: expect rows only for the member's own sets (here: the pull-up set with +10 kg),
--- then one summary row with volume_kg = 80
+-- then one summary row with volume_kg = 80 (no body weight in the payload: only added weight counts)
 begin; set local role authenticated;
 set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
 select public.save_workout(jsonb_build_object(
@@ -1687,6 +1791,97 @@ select public.save_workout(jsonb_build_object(
     'exercise_id', (select id from public.exercises where slug = 'crunch'),
     'sets', jsonb_build_array(jsonb_build_object('reps', 20, 'added_weight_kg', 5, 'logged_at', now()))))));
 rollback;
+
+-- W13 member, body weight snapshot: expect a uuid, then body_weight_kg = 80.0 and volume_kg = 2320
+-- ((80 + 10) × 8 + 80 × 20), then after changing the profile body weight to 90: still 80.0 and 2320
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_workout(jsonb_build_object(
+  'id', '11111111-1111-4111-8111-111111111111',
+  'workout_date', (now() at time zone 'UTC')::date, 'time_zone', 'UTC',
+  'body_weight_kg', 80,
+  'exercises', jsonb_build_array(
+    jsonb_build_object(
+      'exercise_id', (select id from public.exercises where slug = 'pull-up'),
+      'sets', jsonb_build_array(jsonb_build_object('reps', 8, 'added_weight_kg', 10, 'logged_at', now()))),
+    jsonb_build_object(
+      'exercise_id', (select id from public.exercises where slug = 'push-up'),
+      'sets', jsonb_build_array(jsonb_build_object('reps', 20, 'logged_at', now()))))));
+select w.body_weight_kg, s.volume_kg
+from public.workouts w join public.workout_summaries() s on s.id = w.id
+where w.id = '11111111-1111-4111-8111-111111111111';
+insert into public.profiles_private (body_weight_kg) values (90)
+on conflict (user_id) do update set body_weight_kg = excluded.body_weight_kg;
+select w.body_weight_kg, s.volume_kg
+from public.workouts w join public.workout_summaries() s on s.id = w.id
+where w.id = '11111111-1111-4111-8111-111111111111';
+rollback;
+
+-- W14 member: expect "new row for relation "workouts" violates check constraint" (body weight 500); nothing is saved
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_workout(jsonb_build_object(
+  'id', '11111111-1111-4111-8111-111111111111',
+  'workout_date', (now() at time zone 'UTC')::date, 'time_zone', 'UTC',
+  'body_weight_kg', 500,
+  'exercises', jsonb_build_array(jsonb_build_object(
+    'exercise_id', (select id from public.exercises where slug = 'push-up'),
+    'sets', jsonb_build_array(jsonb_build_object('reps', 20, 'logged_at', now()))))));
+rollback;
+
+-- B1 anon: expect "permission denied for table profiles_private"
+begin; set local role anon;
+select count(*) from public.profiles_private;
+rollback;
+
+-- B2 member saves own body weight: expect the member's id and 78.5 (rounded to 0.1)
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+insert into public.profiles_private (body_weight_kg) values (78.46)
+on conflict (user_id) do update set body_weight_kg = excluded.body_weight_kg
+returning user_id, body_weight_kg;
+rollback;
+
+-- B3 member cannot see or change the admin's body weight: expect 0, then "UPDATE 0"
+begin;
+insert into public.profiles_private (user_id, body_weight_kg) values ('<ADMIN_UUID>', 90)
+on conflict (user_id) do update set body_weight_kg = excluded.body_weight_kg;
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select count(*) from public.profiles_private where user_id = '<ADMIN_UUID>';
+update public.profiles_private set body_weight_kg = 50 where user_id = '<ADMIN_UUID>';
+rollback;
+
+-- B4 admin cannot see the member's body weight: expect 0 (no admin exception)
+begin;
+insert into public.profiles_private (user_id, body_weight_kg) values ('<MEMBER_UUID>', 80)
+on conflict (user_id) do update set body_weight_kg = excluded.body_weight_kg;
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+select count(*) from public.profiles_private where user_id = '<MEMBER_UUID>';
+rollback;
+
+-- B5 member: expect "permission denied for table profiles_private" (user_id is not insertable)
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+insert into public.profiles_private (user_id, body_weight_kg) values ('<ADMIN_UUID>', 80);
+rollback;
+
+-- B6 member: expect "new row for relation "profiles_private" violates check constraint" (25 kg is below 30)
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+insert into public.profiles_private (body_weight_kg) values (25);
+rollback;
+
+-- B7 member: expect "permission denied for table profiles_private" (no delete; clearing = null)
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+delete from public.profiles_private;
+rollback;
+
+-- B8 the crew-readable profiles table has no body weight: expect 0
+select count(*) from information_schema.columns
+where table_schema = 'public' and table_name = 'profiles' and column_name like '%weight%';
 
 -- L1 member: expect "week_locked" (a workout three weeks ago; its upload window is over)
 begin; set local role authenticated;
