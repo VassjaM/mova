@@ -97,7 +97,7 @@ Acceptance criterion 23 checks this.
 4. Next Monday the ring shows 0 / 3 without any action: the goal carried over. The note is gone (nothing changed that week).
 
 ### 2.2 Reach the goal
-1. Save the third workout of the week → Today: the new card slides into THIS WEEK (spec 06 F20), the ring fills to 3/3, turns **gold**, pulses once, the line reads "Goal reached." (G3). The week header gets "GOAL MET".
+1. Save the third workout of the week → Today: the new card slides into THIS WEEK (spec 06 F20), the ring fills to 3/3, turns **gold**, pulses strongly, a gold light ring and sparks radiate out, "GOAL REACHED" builds letter by letter and the line reads "Goal reached." (G3). The week header gets "GOAL MET".
 2. A fourth workout: ring stays full and gold, "Goal reached · 1 extra." No second celebration.
 3. Next Monday: a new week, ring back to 0 / 3 in chalk; last week's header shows "LAST WEEK · 4 WORKOUTS · GOAL MET".
 
@@ -456,7 +456,11 @@ New one-off values in `sequence.progress` (`motion.ts`):
 
 ```ts
 progress: {
-  ringPulse: 1.04,          // G3: goal ring scale at the celebration peak
+  ringPulse: 1.12,          // G3: goal ring scale at the celebration peak
+  goalNumberPop: 1.18, goalNumberDelay: 0.06,   // G3: number pop
+  goalBurstScale: 1.6, goalBurstOpacity: 0.6, goalBurstDuration: 0.9, // G3: gold light ring
+  goalSparkCount: 7, goalSparkOffset: 20, goalSparkFrom: 48, goalSparkTo: 80, goalSparkEndScale: 0.5, goalSparkDuration: 0.7, // G3: sparks
+  goalLettersDelay: 0.2, goalLetterStagger: 0.045, goalLetterScale: 0.9, // G3: GOAL REACHED letters
   prScale: 0.9,             // R1, R2: gold chip / NEW PR badge start scale
   recordY: 8,               // R2: NEW RECORDS row travel in px
   recordDelays: [0, 0.06, 0.1, 0.13, 0.15], // R2: non-uniform; more rows reuse the last value
@@ -481,7 +485,7 @@ progress: {
 |---|---|---|---|---|---|---|
 | G1 | Goal ring mount | Today mount (after `whenSplashLeaving()`) | existing `ProgressRing` mount draw 0 → value | `emphasis`, delay `ring.mountDelay` | `snappy` | instant draw (existing) |
 | G2 | Ring value change | Count or goal changes (save, delete, upload, goal saved) | existing arc tween; center "2/3" numerator and denominator are `RollingNumber`s | arc `slow`; digits `fast` | `snappy` | instant arc; digits swap |
-| G3 | **Goal reached** (exact rule §9.6, Q2) | Today renders right after a workout SAVE (spec 06 F20; the one-shot save event of §9.6) and the rule of §9.6 says "celebrate". Never on a goal edit, mount, reload, upload, delete or another device's workout | after G2 ends: arc stroke chalk → gold (CSS transition on `stroke`; already gold after a lowered goal → stays), ring `scale` 1 → `ringPulse` → 1, caption `MorphLabel` → "Goal reached." / "Goal reached · 1 extra.", `haptics.success()`, polite live region "Weekly goal reached" | stroke `fast`; pulse `base` total (up `fast`, back rest); morph `fast` | stroke `ease`; pulse up `snappy`, back `bouncy` (rare moment, allowed by spec 01 §7) | gold immediately, no pulse, caption opacity only; the live region still announces |
+| G3 | **Goal reached** (exact rule §9.6, Q2) | Today renders right after a workout SAVE or DONE (spec 06 F20; the one-shot save event of §9.6) and the rule of §9.6 says "celebrate". Never on a goal edit, mount, reload, upload, delete or another device's workout | after G2 ends (ring chalk until then, decided at the first render): arc stroke chalk → gold (CSS transition on `stroke`); ring `scale` 1 → `ringPulse` (1.12) → 1 with a bouncy settle; the number in the ring pops (`goalNumberPop`) and back; a gold `--accent` light ring behind the ring grows 1 → `goalBurstScale` while `goalBurstOpacity` → 0; `goalSparkCount` gold dots fly out radially and fade; "GOAL REACHED" (Bebas `type-display-s`, `--accent`) builds letter by letter (SplitText chars, `goalLetterStagger`) in the label row, replacing "THIS WEEK" for this visit; caption `MorphLabel` → "Goal reached." / "Goal reached · 1 extra."; `haptics.success()`; polite live region "Weekly goal reached". About 1.5 s in total, then everything rests (no loop). Burst elements are `pointer-events-none`, `aria-hidden` and clipped by the card (`overflow-hidden`), so there is no horizontal scroll at 375 px | stroke `fast`; pulse up `fast`, settle `slow`; halo `goalBurstDuration`; sparks `goalSparkDuration`; letters `base` each | stroke `ease`; pulse up `snappy`, settle `bouncy`; halo and sparks `snappy` (rare moment, allowed by spec 01 §7) | gold immediately; "GOAL REACHED" fades in with opacity only (`fast`); no scale, light ring or sparks; the live region still announces |
 | G4 | Ring gold without celebration | A goal edit makes count ≥ goal, or the week was already celebrated at this goal or higher, or the count reaches the goal without a save event (upload, other device) | stroke chalk → gold | `fast` | `ease` | same |
 | G5 | Goal card ⇄ ring | Goal set the first time / removed | block content crossfade (opacity) inside the same card; the ring then plays G1 | `base` | `snappy` | opacity `fast` |
 | G6 | GOAL MET in a week header | A save / upload / delete changes it | text + icon opacity 0 ↔ 1 | `fast` | `snappy` | same |
