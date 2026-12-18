@@ -43,13 +43,16 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 Goal (PLAN §14): exercise catalog, log flow, workout list. Done when a workout is logged and saved. Usual flow: `advisor` writes `docs/specs/06-focus-flow.md` → you answer the open questions and approve → `coder` on `feature/focus-flow` → `advisor` review → fixes → `staging` (iPhone) → `main`. New tables come as migrations in `supabase/migrations/` and are run by hand in the SQL Editor.
 
-### Current position (2026-12-18): spec 06 approved, coder implementing
+### Current position (2026-12-18): phase 4 built and reviewed, waiting for the migration
 
-- [x] Spec 06 approved (v3: answers §0, research §19, body weight P2). PLAN.md / decisions.md updated per spec §15.
-- [ ] `coder` implements on `feature/focus-flow` (incl. migration file; **you** run it by hand in the Supabase SQL Editor).
-- [ ] `advisor` review → fixes → `staging` (iPhone) → `main`.
+- [x] Spec 06 approved; `coder` built it on `feature/focus-flow` (pushed); review `docs/reviews/06-focus-flow-review.md`; all findings fixed (M1, S1–S6, N1–N13).
+- [ ] **You:** Supabase SQL Editor → `select version();` (must be PostgreSQL ≥ 15) → run `supabase/migrations/20261217000400_focus_flow.sql`. Optionally run the new blocks in `supabase/snippets/rls_smoke_test.sql`.
+- [ ] Claude merges `feature/focus-flow` → `staging`; you test on the iPhone (screen fit 375/390 px, hold/swipe/drag feel, week lock, offline save).
+- [ ] → `main`.
 
-**Note for Claude when resuming:** check `git log feature/focus-flow` and continue with the next unchecked step.
+Deferred from review 06 (accepted): F20/F21 Flip on Today, Pager onto `useHorizontalSwipe` (N1), other small animation simplifications. Main chunk > 500 kB (code-splitting in phase 8).
+
+**Note for Claude when resuming:** ask whether the migration ran without errors, then continue with the next unchecked step.
 
 **Later phases:** 5 Progress & goals · 6 Crew dashboard · 7 Wrapped · 8 Polish/PWA (note from spec 04 §8: show the splash word immediately when launched from the home screen).
 
