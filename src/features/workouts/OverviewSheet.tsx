@@ -90,13 +90,17 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
             gsap.set(row, { zIndex: 1 })
           },
           onDrag() {
-            const center = slots[from].top + this.y + slots[from].height / 2
+            // Compare the dragged row's leading edge (not its center) with each neighbour's middle:
+            // the center can never pass the last row's middle inside the list bounds, so the
+            // last slot was unreachable (e.g. two exercises could not swap).
+            const top = slots[from].top + this.y
+            const bottom = top + slots[from].height
             let next = from
             slots.forEach((slot, i) => {
               if (i === from) return
               const mid = slot.top + slot.height / 2
-              if (i < from && center < mid) next = Math.min(next, i)
-              if (i > from && center > mid) next = Math.max(next, i)
+              if (i < from && top < mid) next = Math.min(next, i)
+              if (i > from && bottom > mid) next = Math.max(next, i)
             })
             if (next === target) return
             target = next
