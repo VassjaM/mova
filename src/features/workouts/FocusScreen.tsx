@@ -409,7 +409,6 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
                 grid={WEIGHT_GRID}
                 min={0}
                 max={WEIGHT_MAX}
-                draggable
                 editable
                 autoRepeat
                 disabled={!isCurrent}
@@ -426,7 +425,6 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
                 step={1}
                 min={1}
                 max={REPS_MAX}
-                draggable
                 editable
                 autoRepeat
                 disabled={!isCurrent}
@@ -446,7 +444,6 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
                 step={1}
                 min={1}
                 max={REPS_MAX}
-                draggable
                 editable
                 autoRepeat
                 disabled={!isCurrent}
@@ -488,7 +485,6 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
               max={SECONDS_MAX}
               format={formatClock}
               valueText={(v) => `${v} seconds`}
-              draggable
               editable
               autoRepeat
               disabled={!isCurrent}
@@ -562,14 +558,17 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
         ) : null}
         {!emptyWorkout ? (
           editing !== null ? (
-            <div className="flex w-full items-center justify-between gap-2 py-4">
-              <ArmedButton label="DELETE" armedLabel="TAP AGAIN TO DELETE" onConfirm={removeSet} />
-              <Button variant="ghost" size="m" onClick={cancelEdit}>
-                CANCEL
-              </Button>
-              <Button variant="secondary" size="m" onClick={saveEdit}>
+            // Two rows so the buttons fit narrow screens: save on top, cancel + delete below
+            <div className="flex w-full min-w-0 flex-col gap-2 py-2">
+              <Button variant="secondary" size="m" className="w-full" onClick={saveEdit}>
                 SAVE CHANGES
               </Button>
+              <div className="grid w-full grid-cols-2 gap-2">
+                <Button variant="ghost" size="m" className="w-full" onClick={cancelEdit}>
+                  CANCEL
+                </Button>
+                <ArmedButton label="DELETE" armedLabel="TAP AGAIN" size="m" className="w-full" onConfirm={removeSet} />
+              </div>
             </div>
           ) : (
             <HoldToLogButton

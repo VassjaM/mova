@@ -54,7 +54,7 @@ No open points remain.
 | Tables `muscle_groups`, `exercises`, `workouts`, `workout_sets`; seed of 11 groups and 50 global exercises; RLS | `weekly_goals`, the goal ring, the weekly frequency goal (phase 5) |
 | Week model Mon–Sun with the week lock (client + `save_workout`) | Routines/templates and splits (PPL, upper/lower, full body): phase 5, plugs into the start sheet's "START FROM" row (§4.3.1) |
 | Start sheet: search, muscle filter, recently used, repeat last (chip), create custom exercise | Exercise detail, progress chart, PR history (phase 5) |
-| Focus screen: steppers, vertical drag and tap-to-type on numbers, "+ kg" for suitable bodyweight exercises, hold-to-log, logged-set editing, swipe/buttons between exercises | "New PR" detection and the gold PR moment (phase 5, §4.6.1) |
+| Focus screen: steppers (± with auto-repeat) and tap-to-type on numbers, "+ kg" for suitable bodyweight exercises, hold-to-log, logged-set editing, swipe/buttons between exercises | "New PR" detection and the gold PR moment (phase 5, §4.6.1) |
 | Optional rest timer and duration behind the "Times and rest timer" setting | Editing a saved workout (later, §0 Q2) |
 | Overview sheet: jump, reorder, add, remove, planned sets, finish, discard | Renaming or archiving custom exercises in the UI (phase 5, column exists now) |
 | Summary with volume / sets / exercises (+ duration with times on), "vs last time", editable title, note, save | **Cardio** (running, stair stepper, cycling): later, needs its own planning (distance, pace, machines, operation). Not even as a `kind` in v1 |
@@ -394,7 +394,8 @@ The REPEAT LAST chip, the switches and all closed-mode actions are plain buttons
 - The hold button is disabled while a swipe is in progress (`dragging-x` or `settling`) and becomes active again at the settle's end.
 - A tap within 400 ms after a swipe release is swallowed (spec 02 §4.7), so a swipe that starts on − / + never changes a value.
 
-### 5.3 Number drag
+### 5.3 Number drag – removed (2026-12-18)
+> **Not used in the app (user decision after the iPhone test):** dragging a number fought with page scrolling. Focus Flow steppers are not `draggable`; numbers change only with − / + (auto-repeat) and tap-to-type. The `draggable` prop stays in `Stepper` for possible later use; the text below is kept for reference.
 - **Zone:** the value element of a stepper with `draggable`, padded to at least 88 px tall and the full column width. Small chevrons (12 px, `--text-low`) above and below the number show that it can be dragged; they turn `--text-hi` while dragging.
 - **Axis:** in the shared recognizer, a gesture that starts on a number zone and locks **vertical** (outside 30° of horizontal) becomes a number drag; a **horizontal** lock becomes the exercise swipe. Before the lock nothing changes.
 - **Mapping:** `value = clamp(startValue + round(−dy / NUMBER_DRAG_STEP_PX) × step, min, max)`, `NUMBER_DRAG_STEP_PX = 12` (new constant in `gesture.ts`). Up = more. No acceleration (predictable: 40 kg = 192 px). At min/max the value just stops.
