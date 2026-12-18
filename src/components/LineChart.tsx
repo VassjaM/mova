@@ -21,6 +21,7 @@ const GEOMETRY = {
   heightCompact: 200,
   heightMedium: 240,
   line: 2,
+  stepBase: 1, // step chart: the thin base that carries the risers
   dashedLine: 1.5,
   dash: '4 4',
   guide: 1,
@@ -121,6 +122,12 @@ export function LineChart({
       path = points.map((_, i) => `${i === 0 ? 'M' : 'L'} ${px[i]} ${py[i]}`).join(' ')
     }
   }
+  // Step only: one strong hold per value in effect (carry-in, then each entry up to the next one); the base keeps the risers
+  const holds: string[] = []
+  if (curve === 'step' && !single) {
+    if (carryIn !== null && points.length > 0) holds.push(`M ${plotLeft} ${yOf(carryIn)} H ${px[0]}`)
+    for (let i = 0; i < points.length - 1; i++) holds.push(`M ${px[i]} ${py[i]} H ${px[i + 1]}`)
+  }
   const last = points.length - 1
   const dashed = curve === 'step' && extendToToday && last >= 0 ? `M ${px[last]} ${py[last]} H ${plotRight}` : ''
   // A step chart with no point but a carried-in value is just the dashed line
@@ -142,7 +149,8 @@ export function LineChart({
       const marks = root.querySelector('[data-marks]')
       if (!marks) return
       const line = root.querySelector<SVGPathElement>('[data-line]')
-      const dots = root.querySelectorAll('[data-dot]')
+      // B2: holds fade in together with the points
+      const dots = root.querySelectorAll('[data-dot], [data-hold]')
       const record = root.querySelector('[data-record]')
       const dashedParts = root.querySelectorAll('[data-dashed]')
       const firstDraw = drawn.current !== drawKey
@@ -293,7 +301,19 @@ export function LineChart({
 
           <g data-marks>
             {carryOnly ? <path data-dashed d={carryOnly} fill="none" className="stroke-primary-40" strokeWidth={GEOMETRY.dashedLine} strokeDasharray={GEOMETRY.dash} /> : null}
-            {path ? <path data-line d={path} fill="none" className="stroke-primary-60" strokeWidth={GEOMETRY.line} strokeLinejoin="round" /> : null}
+            {path ? (
+              <path
+                data-line
+                d={path}
+                fill="none"
+                className={curve === 'step' ? 'stroke-primary-30' : 'stroke-primary-60'}
+                strokeWidth={curve === 'step' ? GEOMETRY.stepBase : GEOMETRY.line}
+                strokeLinejoin="round"
+              />
+            ) : null}
+            {holds.map((d, i) => (
+              <path key={i} data-hold d={d} fill="none" className="stroke-primary-60" strokeWidth={GEOMETRY.line} strokeLinecap="round" />
+            ))}
             {dashed ? <path data-dashed d={dashed} fill="none" className="stroke-primary-40" strokeWidth={GEOMETRY.dashedLine} strokeDasharray={GEOMETRY.dash} /> : null}
             {points.map((p, i) =>
               p.id === recordId ? null : (

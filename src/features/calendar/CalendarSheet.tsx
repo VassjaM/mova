@@ -94,11 +94,11 @@ export function CalendarSheet(_props: { tab: TabId; params: Record<string, strin
           Goal met
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 rounded-full bg-primary" />
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
           Trained
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 rounded-full bg-accent" />
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
           2+ workouts
         </li>
       </ul>

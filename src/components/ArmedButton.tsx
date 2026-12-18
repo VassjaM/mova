@@ -16,10 +16,12 @@ export interface ArmedButtonProps {
   className?: string
   loading?: boolean
   disabled?: boolean
+  /** Accessible name when the visible label alone is ambiguous (several rows). */
+  ariaLabel?: string
 }
 
 /** Two-tap destructive action (spec 05 A8): the label morphs and stays armed for `revokeArm` seconds. */
-export function ArmedButton({ label, armedLabel, onConfirm, variant = 'danger', size = 's', icon, className, loading, disabled }: ArmedButtonProps) {
+export function ArmedButton({ label, armedLabel, onConfirm, variant = 'danger', size = 's', icon, className, loading, disabled, ariaLabel }: ArmedButtonProps) {
   const [armed, arm, disarm] = useFlash(sequence.auth.revokeArm)
   return (
     <>
@@ -30,6 +32,7 @@ export function ArmedButton({ label, armedLabel, onConfirm, variant = 'danger', 
         className={className}
         loading={loading}
         disabled={disabled}
+        aria-label={ariaLabel}
         onClick={() => {
           if (armed) {
             // Disarm at once: a third tap must not fire twice

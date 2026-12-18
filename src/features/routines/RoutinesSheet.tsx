@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
+import { useReducedMotion } from '../../animations/useReducedMotion'
+import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
-import { sequence } from '../../lib/motion'
+import { Flip, gsap, useGSAP } from '../../lib/gsap'
+import { duration, ease, sequence } from '../../lib/motion'
 import { useSignedIn } from '../auth/useAuth'
 import { useCatalog } from '../exercises/useCatalog'
 import { moveItem, MAX_ROUTINES, splitOf, topGroups, type Routine } from './next'
+import { clearUnsavedEdit } from './RoutineEditorSheet'
 import { createFromTemplate, TEMPLATES, type TemplateId } from './templates'
-import { saveRoutines, setSplitOrder, useRoutines, type RoutineResult } from './useRoutines'
+import { deleteRoutine, deleteRoutines, saveRoutines, setSplitOrder, useRoutines, type RoutineResult } from './useRoutines'
 
 const ERRORS: Record<Exclude<RoutineResult, 'ok'>, string> = {
   offline: "Can't change routines offline.",
@@ -22,21 +26,28 @@ const Icon = ({ path }: { path: string }) => (
     <path d={path} />
   </svg>
 )
-const ICON = { up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', close: 'M6 6l12 12M18 6L6 18' }
+const ICON = { up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6' }
 
 /** Routines and split (spec 07 §4.7). Optional: nothing elsewhere pushes the user here. */
 export function RoutinesSheet(_props: { tab: TabId; params: Record<string, string | undefined> }) {
+  const reduced = useReducedMotion()
   const { userId } = useSignedIn()
   const { openSheet } = useShell()
   const { routines, next } = useRoutines(userId)
   // Reads the cache at once and refreshes it: an old cache has no template slugs, a missing one has no rows
   const catalog = useCatalog(userId)
   const templatesReady = catalog.rows.some((e) => e.userId === null && e.slug !== null)
-  const [editOrder, setEditOrder] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [armed, setArmed] = useState<TemplateId | null>(null)
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
-  const [moved, setMoved] = useState('')
+  const [announce, setAnnounce] = useState('')
+  const rootRef = useRef<HTMLDivElement>(null)
+  // Set just before a delete: the rows' positions for the S3 Flip, and where focus goes afterwards (null = EDIT)
+  const pending = useRef<{ flip: Flip.FlipState | null; focusId: string | null } | null>(null)
+  // True while a template is being created: rows that appear then get the S4 entrance
+  const enterNew = useRef(false)
+  const knownIds = useRef<Set<string> | null>(null)
   const timer = useRef<number>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
@@ -60,29 +71,94 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
 
   const move = (from: number, to: number) => {
     const ids = moveItem(split, from, to).map((r) => r.id)
-    setMoved(`${split[from].name} moved to position ${to + 1}`)
+    setAnnounce(`${split[from].name} moved to position ${to + 1}`)
     void run(() => setSplitOrder(userId, ids))
   }
 
-  const template = (id: TemplateId) => {
+  // S3 / S4 after the data changed: rows below glide up, new rows come in one after another, then focus
+  useGSAP(
+    () => {
+      const root = rootRef.current
+      if (!root) return
+      const previous = knownIds.current
+      knownIds.current = new Set(routines.map((r) => r.id))
+      const fresh = previous && enterNew.current ? routines.filter((r) => !previous.has(r.id)) : []
+      const change = pending.current
+      pending.current = null
+      if (change?.flip && !reduced) Flip.from(change.flip, { targets: root.querySelectorAll('[data-flip-id]'), duration: duration.base, ease: ease.soft })
+      if (fresh.length > 0) {
+        enterNew.current = false
+        const rows = fresh.map((r) => root.querySelector(`[data-flip-id="${r.id}"]`)).filter((el): el is Element => el !== null)
+        const from = reduced ? { opacity: 0 } : { opacity: 0, y: sequence.progress.rowY }
+        gsap.fromTo(rows, from, { opacity: 1, y: 0, duration: reduced ? duration.fast : duration.base, ease: ease.snappy, stagger: reduced ? 0 : duration.stagger, clearProps: 'transform,opacity' })
+      }
+      if (change) {
+        const target = change.focusId ? `[data-routine-name="${change.focusId}"]` : '[data-edit-toggle]'
+        root.querySelector<HTMLElement>(target)?.focus({ preventScroll: true })
+      }
+    },
+    { dependencies: [routines, reduced], scope: rootRef, revertOnUpdate: false },
+  )
+
+  const fadeOut = (targets: Element[]) => gsap.to(targets, { opacity: 0, duration: duration.fast, ease: ease.snappy }).then()
+  const fadeBack = (targets: Element[]) => gsap.set(targets, { clearProps: 'opacity' })
+
+  // S3: the row fades, the rows below glide up
+  const deleteRow = async (r: Routine) => {
+    const order = [...split, ...others]
+    const at = order.findIndex((x) => x.id === r.id)
+    const row = rootRef.current?.querySelector(`[data-flip-id="${r.id}"]`)
+    if (row) await fadeOut([row])
+    const rows = rootRef.current?.querySelectorAll('[data-flip-id]')
+    pending.current = { flip: rows && rows.length > 1 ? Flip.getState(rows) : null, focusId: (order[at + 1] ?? order[at - 1])?.id ?? null }
+    const result = await run(() => deleteRoutine(userId, r.id))
+    if (result !== 'ok') {
+      pending.current = null
+      if (row) fadeBack([row])
+      return
+    }
+    clearUnsavedEdit(r.id)
+    setAnnounce(`${r.name} deleted.`)
+    if (order.length === 1) setEditing(false)
+  }
+
+  // S4: a template replaces the split. Delete the old routines, then create the new ones.
+  const template = async (id: TemplateId) => {
     if (split.length > 0 && armed !== id) {
-      // First tap arms: a new split moves the old routines to OTHER ROUTINES
+      // First tap arms: the old split's routines get deleted
       setArmed(id)
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(() => setArmed(null), sequence.auth.revokeArm * 1000)
       return
     }
     setArmed(null)
-    const payload = createFromTemplate(id, catalog.rows, routines.map((r) => r.name))
+    const splitIds = new Set(split.map((r) => r.id))
+    const remainingNames = routines.filter((r) => !splitIds.has(r.id)).map((r) => r.name)
+    const payload = createFromTemplate(id, catalog.rows, remainingNames)
     if (payload.length === 0) return setError("Couldn't find the exercises for this template.")
-    void run(async () => (await saveRoutines(userId, payload, true)).result)
+    enterNew.current = true
+    await run(async () => {
+      if (split.length > 0) {
+        const oldRows = [...(rootRef.current?.querySelectorAll('[data-split-row]') ?? [])]
+        await fadeOut(oldRows)
+        const deleted = await deleteRoutines(userId, [...splitIds])
+        if (deleted !== 'ok') {
+          fadeBack(oldRows)
+          return deleted
+        }
+        split.forEach((r) => clearUnsavedEdit(r.id))
+      }
+      return (await saveRoutines(userId, payload, true)).result
+    })
+    enterNew.current = false
   }
 
   const row = (r: Routine, index: number, inSplit: boolean) => (
-    <li key={r.id} className="flex flex-col border-b border-line">
+    <li key={r.id} data-flip-id={r.id} data-split-row={inSplit || undefined} className="flex flex-col border-b border-line">
       <div className="flex items-center gap-1">
         <button
           type="button"
+          data-routine-name={r.id}
           onClick={() => openSheet('routine', r.id)}
           className="pressable flex min-h-14 min-w-0 flex-1 flex-col justify-center rounded-m px-1 text-left"
         >
@@ -92,31 +168,30 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
           </span>
           <span className="type-body-s truncate text-text-low">{meta(r)}</span>
         </button>
-        {inSplit && editOrder ? (
+        {editing ? (
           <>
-            <Button variant="ghost" size="icon" aria-label={`Move ${r.name} up`} icon={<Icon path={ICON.up} />} disabled={busy || index === 0} onClick={() => move(index, index - 1)} />
-            <Button variant="ghost" size="icon" aria-label={`Move ${r.name} down`} icon={<Icon path={ICON.down} />} disabled={busy || index === split.length - 1} onClick={() => move(index, index + 1)} />
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Remove ${r.name} from the split`}
-              icon={<Icon path={ICON.close} />}
-              disabled={busy}
-              onClick={() => void run(() => setSplitOrder(userId, split.filter((s) => s.id !== r.id).map((s) => s.id)))}
-            />
+            {inSplit ? (
+              <>
+                <Button variant="ghost" size="icon" aria-label={`Move ${r.name} up`} icon={<Icon path={ICON.up} />} disabled={busy || index === 0} onClick={() => move(index, index - 1)} />
+                <Button variant="ghost" size="icon" aria-label={`Move ${r.name} down`} icon={<Icon path={ICON.down} />} disabled={busy || index === split.length - 1} onClick={() => move(index, index + 1)} />
+              </>
+            ) : null}
+            <ArmedButton label="DELETE" armedLabel="TAP AGAIN" ariaLabel={`Delete ${r.name}`} variant="danger" size="s" disabled={busy} onConfirm={() => void deleteRow(r)} />
           </>
-        ) : null}
-        {!inSplit ? (
-          <Button variant="ghost" size="s" disabled={busy} onClick={() => void run(() => setSplitOrder(userId, [...split.map((s) => s.id), r.id]))}>
-            ADD TO SPLIT
-          </Button>
         ) : null}
       </div>
     </li>
   )
 
+  // EDIT sits in the heading row of the first section shown
+  const editToggle = (
+    <Button variant="ghost" size="s" data-edit-toggle aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
+      {editing ? 'DONE' : 'EDIT'}
+    </Button>
+  )
+
   return (
-    <div className="flex flex-col gap-5 pb-2">
+    <div ref={rootRef} className="flex flex-col gap-5 pb-2">
       {routines.length === 0 ? (
         <p className="type-body-m text-text-mid">
           Optional. Routines are saved exercise lists you can start with one tap. Put them in a split and MOVA suggests the next one. You can always start a workout without one.
@@ -127,9 +202,7 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
         <section className="flex flex-col gap-1" aria-label="Your split">
           <div className="flex items-center justify-between gap-3">
             <h2 className="type-label text-text-mid">YOUR SPLIT</h2>
-            <Button variant="ghost" size="s" aria-pressed={editOrder} onClick={() => setEditOrder((v) => !v)}>
-              {editOrder ? 'DONE' : 'EDIT ORDER'}
-            </Button>
+            {editToggle}
           </div>
           <ul>{split.map((r, i) => row(r, i, true))}</ul>
         </section>
@@ -137,7 +210,10 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
 
       {others.length > 0 ? (
         <section className="flex flex-col gap-1" aria-label="Other routines">
-          <h2 className="type-label text-text-mid">OTHER ROUTINES</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="type-label text-text-mid">OTHER ROUTINES</h2>
+            {split.length === 0 ? editToggle : null}
+          </div>
           <ul>{others.map((r, i) => row(r, i, false))}</ul>
         </section>
       ) : null}
@@ -146,11 +222,12 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
         <h2 className="type-label text-text-mid">TEMPLATES</h2>
         <div className="flex flex-wrap gap-2">
           {TEMPLATES.map((t) => (
-            <Button key={t.id} variant="secondary" size="s" disabled={busy || full || !templatesReady} onClick={() => template(t.id)}>
-              {armed === t.id ? 'TAP AGAIN: NEW SPLIT' : t.label}
+            <Button key={t.id} variant="secondary" size="s" disabled={busy || full || !templatesReady} onClick={() => void template(t.id)}>
+              {armed === t.id ? 'TAP AGAIN: REPLACE SPLIT' : t.label}
             </Button>
           ))}
         </div>
+        {split.length > 0 ? <p className="type-body-s text-text-low">A template replaces your split. Its routines are deleted; your workouts keep their history.</p> : null}
       </section>
 
       {full ? <p className="type-body-s text-text-low">{MAX_ROUTINES} routines max.</p> : null}
@@ -160,7 +237,7 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
         </p>
       ) : null}
       <span className="sr-only" role="status" aria-live="polite">
-        {moved}
+        {announce}
       </span>
 
       <div className="sticky bottom-0 -mx-5 border-t border-line bg-surface-1 px-5 pb-1 pt-3">
