@@ -83,23 +83,23 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
   )
 
   const openSheet = useCallback<ShellInternals['openSheet']>(
-    (id, param) => {
+    (id, param, options) => {
       if (!SHEETS.some((s) => s.id === id)) return
       const { tab: current, splat: currentSplat, state } = latest.current
       // Sheet paths start with their id (see SheetDef.path)
       if (import.meta.env.DEV && matchSheet(`${id}${param ? `/${param}` : ''}`)?.def.id !== id) {
         console.error(`openSheet: path of sheet "${id}" must start with its id`)
       }
-      const path = `/${current}/${id}${param ? `/${param}` : ''}`
+      const path = `/${current}/${id}${param ? `/${param}` : ''}${options?.search ?? ''}`
       if (currentSplat !== '') {
         // One level only: replace the entry and keep whether it was opened in-app
-        navigate(path, { replace: true, state: isInAppSheet(state) ? { sheet: true } : null })
+        navigate(path, { replace: true, state: isInAppSheet(state) ? { sheet: true, from: options?.from } : null })
         return
       }
       const active = document.activeElement
       triggerRef.current = active && active !== document.body ? active : lastPressedRef.current
       closingRef.current = false
-      navigate(path, { state: { sheet: true } })
+      navigate(path, { state: { sheet: true, from: options?.from } })
     },
     [navigate],
   )

@@ -15,8 +15,9 @@ Released to production (https://mova-vm.vercel.app):
 | 2c – Launch splash | MOVA wordmark only when loading takes >350ms, boot timings in `/dev/ui` → Motion | `specs/04-splash.md` | `reviews/04-…` |
 | 3 – Auth & invites | Email + password login, sign-up only with an invite (hook + trigger), profiles + Blobatar, admin invites sheet, RLS | `specs/05-auth-invites.md` | `reviews/05-…` |
 | 4 – Focus Flow | Start sheet + exercise picker, full-screen workout `/workout` (hold/tap to log, ± steppers, optional rest timer), overview, summary, outbox (offline-safe), week model Mon–Sun with lock, private body weight, Today by week | `specs/06-focus-flow.md` | `reviews/06-…` |
+| 5 – Progress & goals | Weekly goal (carries over, change note) with ring + G3 burst, PRs (live gold chip, NEW RECORDS), exercise list + detail with chart, training calendar, stats dashboard on Me, sparse body weight log with step chart, optional routines/split with templates | `specs/07-progress-goals.md` | `reviews/07-…` |
 
-Supabase: project "MOVA", free plan, region eu-west-1 (Ireland). Migrations 0100–0400 applied, "Before User Created" hook on, Confirm email off, URL config set. Admin account bootstrapped and tested on staging (2026-12-17). Staging and production share the same database.
+Supabase: project "MOVA", free plan, region eu-west-1 (Ireland). Migrations 0100–0500 applied, "Before User Created" hook on, Confirm email off, URL config set. Admin account bootstrapped and tested on staging (2026-12-17). Staging and production share the same database.
 
 All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
@@ -46,13 +47,24 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [ ] Deferred from review 06: F20/F21 Flip on Today (cards slide on save/delete), Pager onto `useHorizontalSwipe` (N1), other small animation simplifications. Main chunk > 500 kB (code-splitting in phase 8).
 - Note: number drag on steppers removed after the iPhone test (spec 06 §5.3); the `draggable` prop stays in `Stepper`.
 - [ ] Cardio (running, stair stepper, cycling) needs its own planning later (PLAN §16).
+- [ ] Drag reorder for the split and the routine editor (phase 5 ships ↑ / ↓ buttons only; spec 07 acceptance 15 "(drag)" stays open).
 
-## Next step: phase 5 – Progress & goals
 
-Goal (PLAN §14): exercise detail, chart, PRs, weekly goal ring. Includes the user decisions from spec 06: weekly frequency goal (x workouts per week) and optional splits/routines plugging into the start sheet's "START FROM" row (spec 06 §4.3.1, research §19). Usual flow: `advisor` writes `docs/specs/07-…` → you answer the open questions and approve → `coder` on a feature branch → review → `staging` → `main`.
+## Small open items (from phase 5)
 
-**Later phases:** 6 Crew dashboard · 7 Wrapped · 8 Polish/PWA (note from spec 04 §8: show the splash word immediately when launched from the home screen).
+- [ ] After the `main` deploy: run backfill (2) of `20261218000500_progress_goals.sql` once more in the SQL Editor (picks up body weights the old production client wrote between migration and deploy; harmless if none).
+- [ ] Skipped nice-to-haves from review 07: N2 (TODAY in the calendar header), N3, N8–N12 (see `reviews/07-…`).
+- [ ] Multiple splits with one active: needs a new table; only if really wanted (spec 07 §0.3 A2).
+- [ ] Remaining oxlint warnings (render-time `Date.now()` in GoalCard/SummaryPage, ref reads in FocusScreen).
+
+## Next step: phase 6 – Crew dashboard
+
+Goal (PLAN §14): the Crew tab with friends' activity and comparisons. Constraints already decided: volume including body weight and anything from `profiles_private` / `body_weight_log` / `workouts.body_weight_kg` must never reach other users (spec 07 §8); crew stats count only lifted weight; weekly goals are per week so comparisons stay fair. Open questions in PLAN §16 (ranking, categories, time frame, inactive users). Usual flow: `advisor` writes `docs/specs/08-…` → you answer the open questions and approve → `coder` on a feature branch → review → `staging` → `main`.
+
+**Note for Claude when resuming:** start phase 6: let `advisor` write spec 08 and show the user the open questions in simple German (# | Thema | Vorschlag).
+
+**Later phases:** 7 Wrapped · 8 Polish/PWA (note from spec 04 §8: show the splash word immediately when launched from the home screen).
 
 ## How to resume with Claude
 
-Say e.g. "lies docs/NEXT.md und mach weiter". Claude then starts phase 5: `advisor` writes spec 07 and shows the open questions in German.
+Say e.g. "lies docs/NEXT.md und mach weiter". Claude then follows the note under "Next step".

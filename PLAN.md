@@ -304,7 +304,7 @@ function, never other people's raw workouts.
 
 ## 9. Data model (Supabase / Postgres) – draft
 
-> The final schema for `profiles` and `invites` is in [spec 05](docs/specs/05-auth-invites.md) §5: `invites.created_by` is nullable, new `revoked_at`, "used" is decided by `used_at`. The draft below is kept for the later tables. The final schema for `muscle_groups`, `exercises`, `workouts`, `workout_sets` and `profiles_private` is in [spec 06](docs/specs/06-focus-flow.md) §7.
+> The final schema for `profiles` and `invites` is in [spec 05](docs/specs/05-auth-invites.md) §5: `invites.created_by` is nullable, new `revoked_at`, "used" is decided by `used_at`. The draft below is kept for the later tables. The final schema for `muscle_groups`, `exercises`, `workouts`, `workout_sets` and `profiles_private` is in [spec 06](docs/specs/06-focus-flow.md) §7; for `weekly_goals`, `routines` and `body_weight_log` in [spec 07](docs/specs/07-progress-goals.md) §7.
 
 ```sql
 -- Public profile per user (created via trigger on sign-up)
@@ -369,7 +369,7 @@ weekly_goals (
 - `invites`: only `role = 'admin'` can create, read and revoke.
 - Dashboard: Postgres function `get_crew_stats()` (`security definer`) returns
   **only aggregates** for profiles with `show_on_dashboard = true`.
-- Stats/Wrapped via SQL functions (`get_exercise_progress`, `get_wrapped_stats(year)`).
+- Stats/Wrapped via SQL functions (`exercise_progress`, `exercise_records` + dashboard functions, spec 07 §7.6, `get_wrapped_stats(year)`).
 - All SQL lives as files in `supabase/migrations/`.
 
 ### 9.2 Invite-only sign-up
@@ -634,6 +634,6 @@ Then create `.claude/agents/advisor.md`, `.claude/agents/coder.md`,
 - [ ] Crew dashboard rules (advisor spec, §8)
 - [x] Rest-timer defaults and editing workouts afterwards → spec 06 §0 Q1, Q2: rest timer off by default (device setting "Times and rest timer"); saved workouts can be deleted in v1, editing comes later and respects the week lock
 - [ ] Cardio (running, stair stepper, cycling): out of v1. Needs its own planning before any spec: distance, pace, machines, how to operate it sensibly (spec 06 §0 Q13)
-- [ ] Weekly frequency goal (x workouts per Mon–Sun week) and optional splits/routines: phase 5; spec 06 keeps `week_start` and the start sheet's "START FROM" row open for them
+- [x] Weekly frequency goal (x workouts per Mon–Sun week) and optional splits/routines: phase 5; spec 06 keeps `week_start` and the start sheet's "START FROM" row open for them. Spec 07 §0 answered (goal carries over to later weeks, visible goal changes, calendar, stats dashboard on Me, sparse body weight log); routines stay fully optional, a spontaneous workout stays the default path (spec 07 §0.2). Spec 07 approved 2026-12-18.
 - [ ] Editing saved workouts (after phase 4; only while the workout's week is open)
 - [ ] Domain later (e.g. own domain instead of `*.vercel.app`)

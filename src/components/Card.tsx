@@ -19,6 +19,8 @@ export interface StaticCardProps extends CardBase, Omit<HTMLAttributes<HTMLDivEl
 export interface PressableCardProps extends CardBase {
   pressable: true
   onClick: () => void
+  /** Spoken name of the whole card (a pressable card is one button). */
+  'aria-label'?: string
 }
 
 /** Surface with elevation through lightness – no shadow (spec 01 §8.2). */
@@ -54,6 +56,7 @@ export function Card(props: StaticCardProps | PressableCardProps) {
       <button
         type="button"
         onClick={props.onClick}
+        aria-label={props['aria-label']}
         style={{ '--press-scale': 0.98 } as CSSProperties}
         className={[
           base,

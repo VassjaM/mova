@@ -85,3 +85,13 @@ export function relativeDate(date: string, today: string): string {
 }
 
 export const weekLabel = (date: string): string => `Week ${isoWeek(date).week}`
+
+/** "3 Dec". */
+export const dayMonth = (date: string): string => `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]}`
+
+/** "Tuesday 3 December 2026" (spoken labels). */
+export const longDate = (date: string): string =>
+  new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+
+/** "Tue 3 Dec 2026". */
+export const shortDateYear = (date: string): string => `${shortDate(date)} ${date.slice(0, 4)}`

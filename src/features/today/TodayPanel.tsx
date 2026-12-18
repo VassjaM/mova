@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { useShell } from '../../app/ShellContext'
@@ -11,6 +11,10 @@ import { duration, ease, sequence } from '../../lib/motion'
 import { usePrefs } from '../../lib/prefs'
 import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
+import { GoalCard } from '../goals/GoalCard'
+import { goalChange, goalMet, pastWeekNote } from '../goals/goal'
+import { peekWorkoutSaved } from '../goals/saveEvent'
+import { useWeeklyGoal } from '../goals/useWeeklyGoal'
 import { useDraft, totalSets } from '../workouts/draft'
 import { discardOutboxItem, flushOutbox, retryItem, useOutbox, type OutboxItem } from '../workouts/outbox'
 import { durationMinutes, formatVolume } from '../workouts/summary'
@@ -36,6 +40,26 @@ function EnterOnce({ enter, children }: { enter: boolean; children: ReactNode })
     { dependencies: [], scope: ref },
   )
   return <div ref={ref}>{children}</div>
+}
+
+/** " · GOAL MET" with a chalk check (G6). The text says it; the icon is decoration. Fades in when it appears later. */
+function GoalMetMark({ animate }: { animate: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useGSAP(
+    () => {
+      if (animate && ref.current) gsap.fromTo(ref.current, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy })
+    },
+    { dependencies: [], scope: ref },
+  )
+  return (
+    <span ref={ref} className="inline-flex items-center gap-1">
+      <span aria-hidden="true">·</span>
+      <span>GOAL MET</span>
+      <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2.5 6.5l2.5 2.5 4.5-5.5" />
+      </svg>
+    </span>
+  )
 }
 
 function sectionLabel(weekStart: string, thisWeek: string): string {
@@ -107,20 +131,36 @@ export function TodayPanel() {
   const lock = useWeekLock(draft)
   const outbox = useOutbox().filter((i) => i.userId === userId)
   const recent = useRecentWorkouts(userId)
+  // Router state only drives the card entrance (harmless on replay); the goal celebration uses the one-shot event
   const savedId = (location.state as { savedId?: string } | null)?.savedId
+  // Not cleared here: the goal ring consumes it once G3 played, and it expires on its own
+  const [saveEvent] = useState(peekWorkoutSaved)
+  const goals = useWeeklyGoal(userId)
 
   const today = useToday()
   const thisWeek = weekStartOf(today)
+  // Headers only animate their GOAL MET mark once the first render is over
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(true), 1000)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   // Weeks newest first; not-yet-uploaded workouts first inside a week
   const weeks = new Map<string, Entry[]>()
-  for (const item of outbox.filter((i) => i.status === 'pending')) {
+  // A queued item that the server list already has (lost response, retry pending) must not count twice
+  const uploaded = new Set(recent.rows.map((r) => r.id))
+  for (const item of outbox.filter((i) => i.status === 'pending' && !uploaded.has(i.payload.id))) {
     weeks.set(item.weekStart, [...(weeks.get(item.weekStart) ?? []), { kind: 'queued', item }])
   }
   for (const row of recent.rows) {
     weeks.set(row.week_start, [...(weeks.get(row.week_start) ?? []), { kind: 'saved', row }])
   }
   const sections = [...weeks.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1))
+  // The ring counts saved + queued workouts of this week; the open draft does not count (spec 07 §4.1)
+  // Right after a save the outbox item is gone before the list refetch lands: count that workout explicitly
+  const saveUnseen = saveEvent !== null && saveEvent.week === thisWeek && !uploaded.has(saveEvent.id) && !outbox.some((i) => i.payload.id === saveEvent.id)
+  const weekCount = (weeks.get(thisWeek)?.length ?? 0) + (saveUnseen ? 1 : 0)
 
   const resumeLine = (() => {
     if (!draft) return ''
@@ -176,12 +216,29 @@ export function TodayPanel() {
         <div className="flex flex-col gap-[var(--stack-gap)] medium:grid medium:grid-cols-[var(--aside-w)_minmax(0,1fr)] medium:items-start medium:gap-[var(--section-gap)]">
           {/* Sticks to the document while the recent list scrolls (no transformed ancestor in static mode) */}
           <div className="flex flex-col gap-[var(--stack-gap)] medium:sticky medium:top-[var(--page-top)]">
+            {goals.known ? (
+              <GoalCard
+                userId={userId}
+                count={weekCount}
+                countSettled={recent.fresh && !recent.stale}
+                goal={goals.goalOf(thisWeek)}
+                change={goalChange(goals.rows, thisWeek)}
+                thisWeek={thisWeek}
+                saveEvent={saveEvent}
+                onOpen={() => openSheet('goal')}
+              />
+            ) : null}
             <UploadQueueCard userId={userId} items={outbox} />
             {cta}
           </div>
 
           <div className="flex flex-col gap-[var(--stack-gap)]">
-            <h2 className="type-display-s mt-[var(--section-gap)] text-text-hi medium:mt-0">RECENT</h2>
+            <div className="mt-[var(--section-gap)] flex items-center justify-between gap-3 medium:mt-0">
+              <h2 className="type-display-s text-text-hi">RECENT</h2>
+              <Button variant="ghost" size="s" onClick={() => openSheet('calendar')}>
+                CALENDAR
+              </Button>
+            </div>
 
             {recent.status === 'loading' && sections.length === 0 ? (
               <div className="card-grid" aria-busy="true">
@@ -206,13 +263,21 @@ export function TodayPanel() {
 
             {recent.stale && sections.length > 0 ? <p className="type-body-s text-text-low">Showing saved copy.</p> : null}
 
-            {sections.map(([weekStart, entries]) => (
+            {sections.map(([weekStart, entries]) => {
+              const met = goalMet(entries.length, goals.goalOf(weekStart))
+              // The current week shows its goal change in the ring card; past weeks get a line here
+              const changeNote = weekStart === thisWeek ? null : pastWeekNote(goalChange(goals.rows, weekStart))
+              return (
               <section key={weekStart} className="flex flex-col gap-[var(--stack-gap)]">
-                <h2 className="type-label flex gap-1 text-text-mid">
+                <div>
+                <h2 className="type-label flex flex-wrap gap-1 text-text-mid">
                   <span>{sectionLabel(weekStart, thisWeek)} ·</span>
                   <RollingNumber value={entries.length} />
                   <span>{entries.length === 1 ? 'WORKOUT' : 'WORKOUTS'}</span>
+                  {met ? <GoalMetMark animate={settled} /> : null}
                 </h2>
+                {changeNote ? <p className="type-body-s text-text-low">{changeNote}</p> : null}
+                </div>
                 <div className="card-grid">
                   {entries.map((entry) =>
                     entry.kind === 'queued' ? (
@@ -234,7 +299,8 @@ export function TodayPanel() {
                   )}
                 </div>
               </section>
-            ))}
+              )
+            })}
 
             {recent.hasMore ? (
               <div>

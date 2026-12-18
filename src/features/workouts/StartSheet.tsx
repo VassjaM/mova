@@ -5,6 +5,7 @@ import { readLastSetsCache, readRestSec } from '../exercises/catalog'
 import { ExercisePicker, type PickResult } from '../exercises/ExercisePicker'
 import { useSignedIn } from '../auth/useAuth'
 import { refreshBodyWeightOnce } from '../profile/bodyWeight'
+import { refreshRecordsOnce } from '../progress/useRecords'
 import { DEFAULT_REST_SEC, createDraft, exerciseFromCatalog, saveDraft, useDraft } from './draft'
 
 /** Start sheet (spec 06 §4.3): pick exercises in order, then the workout replaces the sheet. */
@@ -16,6 +17,8 @@ export function StartSheet(_props: { tab: TabId; params: Record<string, string |
   // The picker and the summary both want a fresh body weight (spec 06 §9.2)
   useEffect(() => {
     refreshBodyWeightOnce(userId)
+    // All-time bests for the live PR chip (spec 07 §4.5)
+    refreshRecordsOnce(userId)
   }, [userId])
 
   // A workout is already open on this device: continue it instead of starting another
@@ -26,7 +29,10 @@ export function StartSheet(_props: { tab: TabId; params: Record<string, string |
     const exercises = result.exercises.map((e) =>
       exerciseFromCatalog(e, last[e.id], readRestSec(userId, e.id, DEFAULT_REST_SEC), result.planned?.[e.id]),
     )
-    saveDraft(createDraft(userId, exercises, result.repeatOf ? { kind: 'repeat', workoutId: result.repeatOf } : { kind: 'new' }))
+    const source = result.routine ? ({ kind: 'routine', routineId: result.routine.id } as const) : result.repeatOf ? ({ kind: 'repeat', workoutId: result.repeatOf } as const) : ({ kind: 'new' } as const)
+    const draft = createDraft(userId, exercises, source)
+    // The routine's name becomes the workout title; it can be changed on the summary (spec 07 Q12)
+    saveDraft(result.routine ? { ...draft, title: result.routine.name } : draft)
     // The sheet entry becomes the workout: back from the workout goes to Today, never into the picker
     navigate('/workout', { replace: true, state: { inApp: true } })
   }

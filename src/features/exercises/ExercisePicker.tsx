@@ -14,6 +14,8 @@ export interface PickResult {
   /** Planned set counts, only when the selection came from REPEAT LAST unchanged. */
   planned: Record<string, number> | null
   repeatOf: string | null
+  /** Set when the selection came from a routine chip unchanged. */
+  routine: { id: string; name: string } | null
 }
 
 interface Props {
@@ -21,6 +23,9 @@ interface Props {
   mode: 'start' | 'add'
   /** Mode `add`: exercises already in the workout (shown as IN WORKOUT, disabled). */
   existingIds?: string[]
+  /** What the disabled rows say: "IN WORKOUT" (default) or "IN ROUTINE". */
+  existingLabel?: string
+  /** Mode start: routine chosen from the START FROM row, passed on with the result. */
   onSubmit: (result: PickResult) => void
 }
 
@@ -44,13 +49,14 @@ function metaOf(e: CatalogExercise, groups: MuscleGroup[], last: LastSets | unde
 }
 
 /** Exercise picker of the start sheet and the add sheet (spec 06 §4.3). */
-export function ExercisePicker({ userId, mode, existingIds = [], onSubmit }: Props) {
+export function ExercisePicker({ userId, mode, existingIds = [], existingLabel = 'IN WORKOUT', onSubmit }: Props) {
   const catalog = useCatalog(userId)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<string | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [planned, setPlanned] = useState<Record<string, number> | null>(null)
   const [repeatOf, setRepeatOf] = useState<string | null>(null)
+  const [routine, setRoutine] = useState<{ id: string; name: string } | null>(null)
   const [creating, setCreating] = useState(false)
   const [announce, setAnnounce] = useState('')
 
@@ -93,6 +99,7 @@ export function ExercisePicker({ userId, mode, existingIds = [], onSubmit }: Pro
   const toggle = (id: string) => {
     setPlanned(null) // a changed selection is no longer "repeat last"
     setRepeatOf(null)
+    // A routine start stays a routine start even when the selection is edited (spec 07 §9.4)
     setSelected((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
   }
 
@@ -100,7 +107,7 @@ export function ExercisePicker({ userId, mode, existingIds = [], onSubmit }: Pro
   const exactMatch = rows.some((e) => e.name.toLowerCase() === query.trim().toLowerCase())
   const submit = () => {
     const picked = selected.map((id) => rows.find((e) => e.id === id)).filter((e): e is CatalogExercise => e !== undefined)
-    onSubmit({ exercises: picked, planned, repeatOf })
+    onSubmit({ exercises: picked, planned, repeatOf, routine })
   }
 
   const row = (e: CatalogExercise) => {
@@ -112,7 +119,7 @@ export function ExercisePicker({ userId, mode, existingIds = [], onSubmit }: Pro
           type="button"
           aria-pressed={order > 0}
           disabled={inWorkout}
-          aria-label={`${e.name}${order > 0 ? `, selected, ${ordinal(order)}` : ''}${inWorkout ? ', already in workout' : ''}`}
+          aria-label={`${e.name}${order > 0 ? `, selected, ${ordinal(order)}` : ''}${inWorkout ? `, ${existingLabel.toLowerCase()}` : ''}`}
           onClick={() => toggle(e.id)}
           className="pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-m px-1 text-left disabled:opacity-40"
         >
@@ -121,7 +128,7 @@ export function ExercisePicker({ userId, mode, existingIds = [], onSubmit }: Pro
               {e.name}
               {e.userId ? <span className="type-label-s text-text-mid">YOURS</span> : null}
             </span>
-            <span className="type-body-s text-text-low">{inWorkout ? 'IN WORKOUT' : metaOf(e, groups, lastSets[e.id])}</span>
+            <span className="type-body-s text-text-low">{inWorkout ? existingLabel : metaOf(e, groups, lastSets[e.id])}</span>
           </span>
           {/* Selection disc: opacity + scale transition; reduced motion keeps the opacity only (index.css) */}
           <span
@@ -193,7 +200,15 @@ export function ExercisePicker({ userId, mode, existingIds = [], onSubmit }: Pro
             setSelected(picks.map((p) => p.id))
             setPlanned(Object.fromEntries(picks.map((p) => [p.id, p.sets])))
             setRepeatOf(source.workoutId)
+            setRoutine(null)
             setAnnounce(`${picks.length} exercises selected from your last workout.`)
+          }}
+          onRoutine={(chosen, picks, skipped) => {
+            setSelected(picks.map((p) => p.id))
+            setPlanned(Object.fromEntries(picks.map((p) => [p.id, p.sets])))
+            setRepeatOf(null)
+            setRoutine(chosen)
+            setAnnounce(`${picks.length} ${picks.length === 1 ? "exercise" : "exercises"} selected from ${chosen.name}.${skipped > 0 ? ` ${skipped} archived ${skipped === 1 ? "exercise" : "exercises"} skipped.` : ""}`)
           }}
         />
       ) : null}
