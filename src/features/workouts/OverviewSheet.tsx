@@ -126,9 +126,10 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
         })
       })
     },
-    { dependencies: [editMode, draft.exercises.map((e) => e.exerciseId).join(), reduced], scope: listRef },
+    { dependencies: [editMode, draft.exercises.map((e) => e.exerciseId).join(), reduced], scope: listRef, revertOnUpdate: true },
   )
 
+  // revertOnUpdate (above) kills the previous Draggables on every reorder, so no stale closure survives
   return (
     <div className="flex flex-col gap-4 pb-2">
       <p className="type-body-m text-text-mid">
