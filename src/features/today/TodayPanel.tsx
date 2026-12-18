@@ -236,7 +236,7 @@ export function TodayPanel() {
           <div className="flex flex-col gap-[var(--stack-gap)]">
             <div className="mt-[var(--section-gap)] flex items-center justify-between gap-3 medium:mt-0">
               <h2 className="type-display-s text-text-hi">RECENT</h2>
-              <Button variant="secondary" size="s" onClick={() => openSheet('calendar')}>
+              <Button variant="ghost" size="s" onClick={() => openSheet('calendar')}>
                 CALENDAR
               </Button>
             </div>

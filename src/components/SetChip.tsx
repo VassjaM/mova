@@ -50,10 +50,14 @@ export function SetChip({ text, label, selected = false, disabled = false, enter
       wasRecord.current = record
       if (!el || (!becameRecord && !appearedGold)) return
       const wait = enter ? sequence.focus.checkHold : 0
-      haptics.success()
-      if (reduced) return // color swap only, the F10 opacity enter already ran
+      if (reduced) {
+        haptics.success()
+        return // color swap only, the F10 opacity enter already ran
+      }
+      // The haptic sits in the timeline so feel and sight land together
       gsap
         .timeline({ delay: wait })
+        .call(() => haptics.success(), [], 0)
         .to(el, { scale: sequence.progress.ringPulse, duration: duration.fast, ease: ease.snappy })
         .to(el, { scale: 1, duration: duration.base - duration.fast, ease: ease.bouncy, clearProps: 'transform' })
     },

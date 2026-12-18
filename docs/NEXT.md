@@ -46,6 +46,7 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [ ] Deferred from review 06: F20/F21 Flip on Today (cards slide on save/delete), Pager onto `useHorizontalSwipe` (N1), other small animation simplifications. Main chunk > 500 kB (code-splitting in phase 8).
 - Note: number drag on steppers removed after the iPhone test (spec 06 §5.3); the `draggable` prop stays in `Stepper`.
 - [ ] Cardio (running, stair stepper, cycling) needs its own planning later (PLAN §16).
+- [ ] Drag reorder for the split and the routine editor (phase 5 ships ↑ / ↓ buttons only; spec 07 acceptance 15 "(drag)" stays open).
 
 ## Next step: phase 5 – Progress & goals
 

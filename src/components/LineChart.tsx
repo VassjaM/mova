@@ -144,6 +144,7 @@ export function LineChart({
       const line = root.querySelector<SVGPathElement>('[data-line]')
       const dots = root.querySelectorAll('[data-dot]')
       const record = root.querySelector('[data-record]')
+      const dashedParts = root.querySelectorAll('[data-dashed]')
       const firstDraw = drawn.current !== drawKey
       if (points.length === 0) return
       if (firstDraw) {
@@ -158,6 +159,8 @@ export function LineChart({
         if (line) tl.fromTo(line, { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: duration.emphasis, ease: ease.snappy }, 0)
         const pointsAt = duration.emphasis * sequence.progress.pointFadeAt
         tl.fromTo(dots, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy }, line ? pointsAt : 0)
+        // B2: "still counts" is the last thing to appear: the dashed stretch fades in after the draw
+        if (dashedParts.length > 0) tl.fromTo(dashedParts, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy }, line ? duration.emphasis : 0)
         if (record)
           tl.fromTo(
             record,
@@ -289,9 +292,9 @@ export function LineChart({
           </g>
 
           <g data-marks>
-            {carryOnly ? <path d={carryOnly} fill="none" className="stroke-primary-40" strokeWidth={GEOMETRY.dashedLine} strokeDasharray={GEOMETRY.dash} /> : null}
+            {carryOnly ? <path data-dashed d={carryOnly} fill="none" className="stroke-primary-40" strokeWidth={GEOMETRY.dashedLine} strokeDasharray={GEOMETRY.dash} /> : null}
             {path ? <path data-line d={path} fill="none" className="stroke-primary-60" strokeWidth={GEOMETRY.line} strokeLinejoin="round" /> : null}
-            {dashed ? <path d={dashed} fill="none" className="stroke-primary-40" strokeWidth={GEOMETRY.dashedLine} strokeDasharray={GEOMETRY.dash} /> : null}
+            {dashed ? <path data-dashed d={dashed} fill="none" className="stroke-primary-40" strokeWidth={GEOMETRY.dashedLine} strokeDasharray={GEOMETRY.dash} /> : null}
             {points.map((p, i) =>
               p.id === recordId ? null : (
                 <circle

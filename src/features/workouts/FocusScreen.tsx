@@ -104,6 +104,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
 
   const [editing, setEditing] = useState<number | null>(null)
   const [, setLive] = useState<Live | null>(null) // the ref holds the value; this state only re-renders
+  // The ref merges synchronous patches between renders; the state above only triggers the render
   const liveRef = useRef<Live | null>(null)
   const [busy, setBusy] = useState(false)
   const [announce, setAnnounce] = useState('')
