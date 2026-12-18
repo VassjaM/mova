@@ -1,0 +1,52 @@
+import { useShell } from '../../app/ShellContext'
+import { formatVolume } from '../workouts/summary'
+import { titleOfRow } from '../workouts/useRecentWorkouts'
+import type { OutboxItem } from '../workouts/outbox'
+import { isoWeek, longDate } from '../workouts/week'
+import { weekRange, type WeekState } from './calendar'
+import type { CalendarRow } from './useCalendarMonth'
+
+interface Props {
+  date: string
+  week: WeekState
+  rows: readonly CalendarRow[]
+  pending: readonly OutboxItem[]
+  /** `?m=` of the sheet, so "‹ CALENDAR" returns to the same month. */
+  search: string
+}
+
+/** Week line and the workouts of the selected day (spec 07 §4.11). */
+export function WeekDetail({ date, week, rows, pending, search }: Props) {
+  const { openSheet } = useShell()
+  const day = rows.filter((r) => r.workout_date === date)
+  const queued = pending.filter((p) => p.payload.workout_date === date)
+  const goalText = week.goal === null ? '' : ` · GOAL ${week.goal}${week.met ? ' MET' : ''}`
+  return (
+    <section className="flex flex-col gap-3" aria-label="Selected day" aria-live="polite">
+      <p className="type-label text-text-mid">
+        WEEK {isoWeek(week.weekStart).week} · {weekRange(week.weekStart)} · {week.count} {week.count === 1 ? 'WORKOUT' : 'WORKOUTS'}
+        {goalText}
+      </p>
+      <h2 className="type-display-s text-text-hi">{longDate(date)}</h2>
+      {day.length === 0 && queued.length === 0 ? <p className="type-body-m text-text-mid">No workout this day.</p> : null}
+      {queued.map((item) => (
+        <p key={item.payload.id} className="type-body-m text-text-mid">
+          {item.title} · not uploaded yet
+        </p>
+      ))}
+      {day.map((row) => (
+        <button
+          key={row.id}
+          type="button"
+          onClick={() => openSheet('workout', row.id, { from: { sheet: 'calendar', search } })}
+          className="pressable flex min-h-14 w-full flex-col items-start justify-center rounded-m border-b border-line px-1 text-left"
+        >
+          <span className="type-title-s text-text-hi">{titleOfRow(row)}</span>
+          <span className="type-body-s tabular text-text-low">
+            {row.set_count} {row.set_count === 1 ? 'set' : 'sets'} · {formatVolume(row.volume_kg)} kg
+          </span>
+        </button>
+      ))}
+    </section>
+  )
+}

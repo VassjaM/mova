@@ -225,7 +225,12 @@ export function TodayPanel() {
           </div>
 
           <div className="flex flex-col gap-[var(--stack-gap)]">
-            <h2 className="type-display-s mt-[var(--section-gap)] text-text-hi medium:mt-0">RECENT</h2>
+            <div className="mt-[var(--section-gap)] flex items-center justify-between gap-3 medium:mt-0">
+              <h2 className="type-display-s text-text-hi">RECENT</h2>
+              <Button variant="secondary" size="s" onClick={() => openSheet('calendar')}>
+                CALENDAR
+              </Button>
+            </div>
 
             {recent.status === 'loading' && sections.length === 0 ? (
               <div className="card-grid" aria-busy="true">

@@ -6,10 +6,12 @@ export interface Profile {
   display_name: string | null
   role: 'member' | 'admin'
   show_on_dashboard: boolean
+  /** Account creation; the calendar starts in this month (spec 07 §9.9). Missing in caches from before phase 5. */
+  created_at?: string
 }
 
 /** Columns the app loads for a profile (spec 05 §4.3). */
-export const PROFILE_COLUMNS = 'id, username, display_name, role, show_on_dashboard'
+export const PROFILE_COLUMNS = 'id, username, display_name, role, show_on_dashboard, created_at'
 
 const PROFILE_KEY = 'mova.profile'
 
@@ -44,6 +46,7 @@ export function readCachedProfile(): Profile | null {
       display_name: typeof p.display_name === 'string' ? p.display_name : null,
       role: p.role === 'admin' ? 'admin' : 'member',
       show_on_dashboard: p.show_on_dashboard !== false,
+      created_at: typeof p.created_at === 'string' ? p.created_at : undefined,
     }
   } catch {
     return null
