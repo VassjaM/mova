@@ -51,13 +51,14 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 Goal (PLAN §14): exercise detail, chart, PRs, weekly goal ring. Includes the user decisions from spec 06: weekly frequency goal (x workouts per week) and optional splits/routines plugging into the start sheet's "START FROM" row (spec 06 §4.3.1, research §19). Usual flow: `advisor` writes `docs/specs/07-…` → you answer the open questions and approve → `coder` on a feature branch → review → `staging` → `main`.
 
-### Current position (2026-12-18): waiting for answers to spec 07 §0
+### Current position (2026-12-18): spec 07 v2 waiting for answers to §0.1
 
 - [x] `advisor` wrote `docs/specs/07-progress-goals.md` (status "Draft – waiting for answers to §0", 14 questions). No code, migration not run.
-- [ ] **You:** answer the 14 questions in spec 07 §0 ("alles passt" or the numbers you want changed).
+- [x] User answered §0; `advisor` revised to Draft v2 (goal carries over, goal-change note, calendar, stats dashboard, sparse body weight, routines fully optional).
+- [ ] **You:** answer §0.1 P1–P4 and approve.
 - [ ] `advisor` updates the spec → you approve → `coder` on `feature/progress-goals`.
 
-**Note for Claude when resuming:** show the user the §0 questions of spec 07 in simple German (# | Thema | Vorschlag) and wait for answers.
+**Note for Claude when resuming:** show the user spec 07 §0.1 (P1–P4) in simple German and ask for approval.
 
 **Later phases:** 6 Crew dashboard · 7 Wrapped · 8 Polish/PWA (note from spec 04 §8: show the splash word immediately when launched from the home screen).
 

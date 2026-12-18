@@ -634,6 +634,6 @@ Then create `.claude/agents/advisor.md`, `.claude/agents/coder.md`,
 - [ ] Crew dashboard rules (advisor spec, §8)
 - [x] Rest-timer defaults and editing workouts afterwards → spec 06 §0 Q1, Q2: rest timer off by default (device setting "Times and rest timer"); saved workouts can be deleted in v1, editing comes later and respects the week lock
 - [ ] Cardio (running, stair stepper, cycling): out of v1. Needs its own planning before any spec: distance, pace, machines, how to operate it sensibly (spec 06 §0 Q13)
-- [ ] Weekly frequency goal (x workouts per Mon–Sun week) and optional splits/routines: phase 5; spec 06 keeps `week_start` and the start sheet's "START FROM" row open for them
+- [ ] Weekly frequency goal (x workouts per Mon–Sun week) and optional splits/routines: phase 5; spec 06 keeps `week_start` and the start sheet's "START FROM" row open for them. Spec 07 §0 answered (goal carries over to later weeks, visible goal changes, calendar, stats dashboard on Me, sparse body weight log); routines stay fully optional, a spontaneous workout stays the default path (spec 07 §0.2). Waiting for spec 07 §0.1 and approval
 - [ ] Editing saved workouts (after phase 4; only while the workout's week is open)
 - [ ] Domain later (e.g. own domain instead of `*.vercel.app`)
