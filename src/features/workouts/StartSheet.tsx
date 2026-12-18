@@ -29,7 +29,10 @@ export function StartSheet(_props: { tab: TabId; params: Record<string, string |
     const exercises = result.exercises.map((e) =>
       exerciseFromCatalog(e, last[e.id], readRestSec(userId, e.id, DEFAULT_REST_SEC), result.planned?.[e.id]),
     )
-    saveDraft(createDraft(userId, exercises, result.repeatOf ? { kind: 'repeat', workoutId: result.repeatOf } : { kind: 'new' }))
+    const source = result.routine ? ({ kind: 'routine', routineId: result.routine.id } as const) : result.repeatOf ? ({ kind: 'repeat', workoutId: result.repeatOf } as const) : ({ kind: 'new' } as const)
+    const draft = createDraft(userId, exercises, source)
+    // The routine's name becomes the workout title; it can be changed on the summary (spec 07 Q12)
+    saveDraft(result.routine ? { ...draft, title: result.routine.name } : draft)
     // The sheet entry becomes the workout: back from the workout goes to Today, never into the picker
     navigate('/workout', { replace: true, state: { inApp: true } })
   }

@@ -6,6 +6,8 @@ import { useSignedIn } from '../auth/useAuth'
 import { useWeeklyGoal } from '../goals/useWeeklyGoal'
 import { currentEntry, formatKg, useBodyWeightLog } from '../profile/bodyWeight'
 import { StatsDashboard } from '../stats/StatsDashboard'
+import { splitOf } from '../routines/next'
+import { useRoutines } from '../routines/useRoutines'
 import { ExerciseList } from '../progress/ExerciseList'
 import { dayMonth, weekStartOf } from '../workouts/week'
 import { useToday } from '../workouts/useToday'
@@ -16,6 +18,8 @@ export function MePanel() {
   const { profile, userId } = useSignedIn()
   const today = useToday()
   const goal = useWeeklyGoal(userId).goalOf(weekStartOf(today))
+  const { routines, next } = useRoutines(userId, { refresh: false })
+  const split = splitOf(routines)
   const weight = currentEntry(useBodyWeightLog(userId).entries)
 
   return (
@@ -41,6 +45,10 @@ export function MePanel() {
             <span className="type-title-s block text-text-hi">Weekly goal</span>
             <span className="type-body-s block text-text-low">{goal === null ? 'Not set' : `${goal} a week, every week`}</span>
           </Card>
+          <Card pressable onClick={() => openSheet('routines')}>
+            <span className="type-title-s block text-text-hi">Routines</span>
+            <span className="type-body-s block text-text-low">{routinesMeta(routines.length, split.map((r) => r.name), next?.name ?? null)}</span>
+          </Card>
           <Card pressable onClick={() => openSheet('body-weight')}>
             <span className="type-title-s block text-text-hi">Body weight</span>
             <span className="type-body-s block text-text-low">{weight ? `${formatKg(weight.kg)} kg · since ${dayMonth(weight.measuredOn)}` : 'Not set'}</span>
@@ -56,4 +64,11 @@ export function MePanel() {
       </div>
     </div>
   )
+}
+
+/** "Optional · Push / Pull / Legs" or "Optional · 4 routines" (spec 07 §4.3). */
+function routinesMeta(count: number, splitNames: string[], nextName: string | null): string {
+  if (count === 0) return "Optional · saved exercise lists"
+  if (splitNames.length > 0) return `Optional · ${splitNames.slice(0, 3).join(" / ")}${splitNames.length > 3 ? "…" : ""}${nextName ? ` · next: ${nextName}` : ""}`
+  return `Optional · ${count} ${count === 1 ? "routine" : "routines"}`
 }

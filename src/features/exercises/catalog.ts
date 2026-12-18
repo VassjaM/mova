@@ -31,9 +31,9 @@ export interface LastWorkoutCache {
   exercises: { exerciseId: string; sets: number }[]
 }
 
-const EXERCISE_COLUMNS = 'id, user_id, name, kind, muscle_group, allows_added_weight'
+const EXERCISE_COLUMNS = 'id, user_id, name, kind, muscle_group, allows_added_weight, slug'
 
-type ExerciseRow = { id: string; user_id: string | null; name: string; kind: string; muscle_group: string | null; allows_added_weight: boolean }
+type ExerciseRow = { id: string; user_id: string | null; name: string; kind: string; muscle_group: string | null; allows_added_weight: boolean; slug?: string | null }
 
 const toKind = (kind: string): ExerciseKind => (kind === 'bodyweight' || kind === 'timed' ? kind : 'weighted')
 
@@ -44,6 +44,7 @@ export const toCatalogExercise = (row: ExerciseRow): CatalogExercise => ({
   kind: toKind(row.kind),
   muscleGroup: row.muscle_group,
   allowsAddedWeight: row.allows_added_weight,
+  slug: row.slug ?? null,
 })
 
 // ---------- catalog ----------
