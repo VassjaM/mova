@@ -4,7 +4,7 @@ import type { TabId } from '../../app/tabs'
 import { Button } from '../../components/Button'
 import { sequence } from '../../lib/motion'
 import { useSignedIn } from '../auth/useAuth'
-import { readCatalogCache } from '../exercises/catalog'
+import { useCatalog } from '../exercises/useCatalog'
 import { moveItem, MAX_ROUTINES, splitOf, topGroups, type Routine } from './next'
 import { createFromTemplate, TEMPLATES, type TemplateId } from './templates'
 import { saveRoutines, setSplitOrder, useRoutines, type RoutineResult } from './useRoutines'
@@ -29,7 +29,9 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
   const { userId } = useSignedIn()
   const { openSheet } = useShell()
   const { routines, next } = useRoutines(userId)
-  const catalog = readCatalogCache(userId)
+  // Reads the cache at once and refreshes it: an old cache has no template slugs, a missing one has no rows
+  const catalog = useCatalog(userId)
+  const templatesReady = catalog.rows.some((e) => e.userId === null && e.slug !== null)
   const [editOrder, setEditOrder] = useState(false)
   const [armed, setArmed] = useState<TemplateId | null>(null)
   const [error, setError] = useState<string>()
@@ -52,7 +54,7 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
   }
 
   const meta = (r: Routine) => {
-    const groups = topGroups(r, (id) => catalog?.rows.find((e) => e.id === id)?.muscleGroup ?? null, (key) => catalog?.groups.find((g) => g.key === key)?.label ?? key)
+    const groups = topGroups(r, (id) => catalog.rows.find((e) => e.id === id)?.muscleGroup ?? null, (key) => catalog.groups.find((g) => g.key === key)?.label ?? key)
     return `${r.exercises.length} ${r.exercises.length === 1 ? 'exercise' : 'exercises'}${groups ? ` · ${groups}` : ''}`
   }
 
@@ -71,7 +73,7 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
       return
     }
     setArmed(null)
-    const payload = createFromTemplate(id, catalog?.rows ?? [], routines.map((r) => r.name))
+    const payload = createFromTemplate(id, catalog.rows, routines.map((r) => r.name))
     if (payload.length === 0) return setError("Couldn't find the exercises for this template.")
     void run(async () => (await saveRoutines(userId, payload, true)).result)
   }
@@ -144,7 +146,7 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
         <h2 className="type-label text-text-mid">TEMPLATES</h2>
         <div className="flex flex-wrap gap-2">
           {TEMPLATES.map((t) => (
-            <Button key={t.id} variant="secondary" size="s" disabled={busy || full} onClick={() => template(t.id)}>
+            <Button key={t.id} variant="secondary" size="s" disabled={busy || full || !templatesReady} onClick={() => template(t.id)}>
               {armed === t.id ? 'TAP AGAIN: NEW SPLIT' : t.label}
             </Button>
           ))}

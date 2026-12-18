@@ -8,7 +8,7 @@ import { Switch } from '../../components/Switch'
 import { TextField } from '../../components/TextField'
 import { sequence } from '../../lib/motion'
 import { useSignedIn } from '../auth/useAuth'
-import { readCatalogCache } from '../exercises/catalog'
+import { useCatalog } from '../exercises/useCatalog'
 import { ExercisePicker } from '../exercises/ExercisePicker'
 import { MAX_EXERCISES } from '../workouts/draft'
 import { moveItem, type Routine } from './next'
@@ -47,7 +47,7 @@ export function RoutineEditorSheet({ params }: { tab: TabId; params: Record<stri
   const { routines, known } = useRoutines(userId)
   const routine = routines.find((r) => r.id === id)
   const base = baseOf(routine)
-  const catalog = readCatalogCache(userId)
+  const catalog = useCatalog(userId)
 
   const restored = unsaved.get(id)
   const [edit, setEdit] = useState<Edit>(() => restored ?? base)
@@ -74,7 +74,7 @@ export function RoutineEditorSheet({ params }: { tab: TabId; params: Record<stri
 
   if (!isNew && !routine && known) return <p className="type-body-m text-text-mid">This routine doesn't exist anymore.</p>
 
-  const nameOf = (exerciseId: string) => catalog?.rows.find((e) => e.id === exerciseId)
+  const nameOf = (exerciseId: string) => catalog.rows.find((e) => e.id === exerciseId)
   const dirty = isNew || !same(edit, base)
   const canSave = edit.name.trim() !== '' && edit.exercises.length > 0 && dirty && state === 'idle'
 
