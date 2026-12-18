@@ -4,6 +4,7 @@ import { Button } from './Button'
 
 const LABELS: Record<string, string> = {
   workout: 'WORKOUT',
+  exercise: 'EXERCISE',
   profile: 'PROFILE',
   routines: 'ROUTINES',
   calendar: 'CALENDAR',

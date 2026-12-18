@@ -188,3 +188,63 @@ export function writeRestSec(userId: string, exerciseId: string, sec: number): v
   const cache = readUserCache<RestCache>(REST_SEC_KEY, userId) ?? { userId, byExercise: {} }
   writeJson(REST_SEC_KEY, { ...cache, byExercise: { ...cache.byExercise, [exerciseId]: sec } })
 }
+
+// ---------- manage own exercises (spec 07 §4.4.4) ----------
+
+/** Name of an exercise for a sheet title, from the cached catalog (null = unknown yet). */
+export function cachedExerciseName(id: string): string | null {
+  try {
+    const cache = JSON.parse(localStorage.getItem(CATALOG_KEY) ?? 'null') as CatalogCache | null
+    return cache?.rows.find((r) => r.id === id)?.name ?? null
+  } catch {
+    return null
+  }
+}
+
+/** One exercise by id, archived ones included (RLS: global or own). */
+export async function fetchExercise(id: string): Promise<{ exercise: CatalogExercise; archived: boolean } | null | 'error'> {
+  if (!supabase) return 'error'
+  const { data, error } = await supabase
+    .from('exercises')
+    .select('id, user_id, name, kind, muscle_group, allows_added_weight, archived_at')
+    .eq('id', id)
+    .maybeSingle()
+  if (error) return 'error'
+  return data ? { exercise: toCatalogExercise(data), archived: data.archived_at !== null } : null
+}
+
+/** Own archived exercises (SHOW ALL on Me). Globals are never archived. */
+export async function fetchArchivedExercises(): Promise<CatalogExercise[] | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.from('exercises').select(EXERCISE_COLUMNS).not('archived_at', 'is', null).order('name')
+  return error ? null : data.map(toCatalogExercise)
+}
+
+export type ManageResult = { exercise: CatalogExercise } | { error: 'duplicate' | 'failed' }
+
+/** Renames an own exercise and/or changes its muscle group; keeps the cached catalog in step. */
+export async function updateExercise(userId: string, id: string, input: { name: string; muscleGroup: string | null }): Promise<ManageResult> {
+  if (!supabase) return { error: 'failed' }
+  const { data, error } = await supabase.from('exercises').update({ name: input.name, muscle_group: input.muscleGroup }).eq('id', id).select(EXERCISE_COLUMNS).single()
+  if (error) return { error: error.code === '23505' ? 'duplicate' : 'failed' }
+  const exercise = toCatalogExercise(data)
+  const cache = readCatalogCache(userId)
+  if (cache) writeJson(CATALOG_KEY, { ...cache, rows: cache.rows.map((r) => (r.id === id ? exercise : r)) })
+  return { exercise }
+}
+
+/** Archive (leaves the picker) or unarchive (comes back); the history stays either way. */
+export async function setExerciseArchived(userId: string, exercise: CatalogExercise, archived: boolean): Promise<boolean> {
+  if (!supabase) return false
+  const { error } = await supabase
+    .from('exercises')
+    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .eq('id', exercise.id)
+  if (error) return false
+  const cache = readCatalogCache(userId)
+  if (cache) {
+    const rows = archived ? cache.rows.filter((r) => r.id !== exercise.id) : [...cache.rows.filter((r) => r.id !== exercise.id), exercise]
+    writeJson(CATALOG_KEY, { ...cache, rows })
+  }
+  return true
+}

@@ -22,18 +22,12 @@ export const CREW: FakeCrewMember[] = [
   { username: 'lena', displayName: 'Lena' },
 ]
 
-export const ME_ROWS: { param: string; title: string }[] = [
-  { param: 'exercises', title: 'Exercises' },
-  { param: 'goals', title: 'Goals' },
-]
-
 /** Sheet title for a demo param; unknown or missing falls back to "Demo". */
 export function demoTitle(param: string | undefined): string {
   if (!param) return 'Demo'
   const member = CREW.find((c) => c.username === param)
   if (member) return member.displayName
-  const row = ME_ROWS.find((r) => r.param === param)
-  return row ? row.title : 'Demo'
+  return 'Demo'
 }
 
 export const FILLER_TEXT =

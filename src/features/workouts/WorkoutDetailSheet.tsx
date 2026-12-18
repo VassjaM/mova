@@ -3,6 +3,7 @@ import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
+import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
 import { usePrefs } from '../../lib/prefs'
 import { removeKey } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
@@ -28,7 +29,7 @@ interface Detail {
   note: string | null
   startedAt: string | null
   finishedAt: string | null
-  exercises: { name: string; kind: ExerciseKind; sets: SetValues[] }[]
+  exercises: { id: string | null; name: string; kind: ExerciseKind; sets: SetValues[] }[]
 }
 
 type Row = {
@@ -54,6 +55,7 @@ function toDetail(row: Row): Detail {
   const sorted = [...row.workout_sets].sort((a, b) => a.position - b.position || a.set_number - b.set_number)
   for (const s of sorted) {
     const entry = byPosition.get(s.position) ?? {
+      id: s.exercise?.id ?? null,
       name: s.exercise?.name ?? 'Exercise',
       kind: (s.exercise?.kind === 'bodyweight' || s.exercise?.kind === 'timed' ? s.exercise.kind : 'weighted') as ExerciseKind,
       sets: [],
@@ -86,7 +88,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<string, string | undefined> }) {
   const id = params.id ?? ''
-  const { closeSheet } = useShell()
+  const { closeSheet, openSheet } = useShell()
+  const origin = useSheetOrigin()
   const { userId } = useSignedIn()
   const log = useBodyWeightLog(userId)
   const prefs = usePrefs()
@@ -162,6 +165,7 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
 
   return (
     <div className="flex flex-col gap-5 pb-2">
+      <SheetBack origin={origin} />
       <p className="type-body-m text-text-mid">
         {shortDate(detail.workoutDate)} · {weekLabel(detail.workoutDate)}
         {hasTimes ? ` · ${clock(detail.startedAt!)} – ${clock(detail.finishedAt!)}` : ''}
@@ -180,7 +184,16 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
       <div className="flex flex-col gap-4">
         {detail.exercises.map((e, i) => (
           <section key={`${e.name}-${i}`}>
-            <h3 className="type-title-s text-text-hi">{e.name}</h3>
+            <h3 className="type-title-s text-text-hi">
+              {e.id ? (
+                // Opens the exercise's progress; the sheet offers ‹ WORKOUT to come back (spec 07 §3.1)
+                <button type="button" className="pressable text-left" onClick={() => openSheet('exercise', e.id ?? undefined, { from: { sheet: 'workout', param: id } })}>
+                  {e.name}
+                </button>
+              ) : (
+                e.name
+              )}
+            </h3>
             {e.sets.map((s, n) => (
               <p key={n} className="type-body-m tabular flex gap-4 text-text-mid">
                 <span className="w-4 text-text-low">{n + 1}</span>
