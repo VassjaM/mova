@@ -131,7 +131,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
 
   // revertOnUpdate (above) kills the previous Draggables on every reorder, so no stale closure survives
   return (
-    <div className="flex flex-col gap-4 pb-2">
+    <div className="flex min-w-0 flex-col gap-4 pb-2">
       <p className="type-body-m text-text-mid">
         {clock}
         {sets} {sets === 1 ? 'set' : 'sets'}
@@ -152,7 +152,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
           const lastSet = e.sets[e.sets.length - 1]
           const meta = e.sets.length === 0 ? 'Not started' : `${e.sets.length} of ${e.targetSets} sets${lastSet ? ` · ${formatLastTime(lastSet, e.kind)}` : ''}`
           return (
-            <li key={e.exerciseId} data-row className="rounded-m border-b border-line">
+            <li key={e.exerciseId} data-row className="min-w-0 rounded-m border-b border-line">
               <div className="flex min-h-16 items-center gap-2">
                 {editMode ? (
                   <span
@@ -197,7 +197,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
                 ) : null}
               </div>
               {editMode ? (
-                <div className="flex items-center justify-between gap-2 pb-3 pl-14">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 pb-3">
                   <div className="flex items-center gap-2">
                     <Button
                       variant="secondary"
@@ -222,7 +222,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
                   {e.sets.length > 0 ? (
                     <ArmedButton
                       label="REMOVE"
-                      armedLabel={`TAP AGAIN · ${e.sets.length} ${e.sets.length === 1 ? 'SET IS' : 'SETS ARE'} DELETED`}
+                      armedLabel="TAP AGAIN"
                       onConfirm={() => withFlip(() => updateDraft((d) => removeExercise(d, i)))}
                     />
                   ) : (
