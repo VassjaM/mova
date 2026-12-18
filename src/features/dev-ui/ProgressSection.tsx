@@ -5,8 +5,13 @@ import { LineChart, StepChart } from '../../components/LineChart'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { monthGrid, weekState, type WeekState } from '../calendar/calendar'
 import { CalendarGrid } from '../calendar/CalendarGrid'
-import { shouldCelebrate, type CelebratedFlag, type GoalRow } from '../goals/goal'
-import { liveRecordSet, EMPTY_BESTS } from '../progress/records'
+import { GoalCard } from '../goals/GoalCard'
+import { goalChange, shouldCelebrate, type CelebratedFlag, type GoalRow } from '../goals/goal'
+import type { WorkoutSavedEvent } from '../goals/saveEvent'
+import { bodyWeightAt, type BodyWeightEntry } from '../profile/bodyWeight'
+import { NewRecords, type RecordRow } from '../progress/NewRecords'
+import { SetChip } from '../../components/SetChip'
+import { e1rmKg, liveRecordSet, EMPTY_BESTS } from '../progress/records'
 import type { ChartPoint } from '../progress/chartData'
 import { addDays, weekStartOf } from '../workouts/week'
 import { Caption, Note, Section } from './Section'
@@ -25,6 +30,41 @@ const SPARSE_WEIGHT: ChartPoint[] = [
   { id: 'b', x: '2026-06-01', y: 80.5 },
   { id: 'c', x: '2026-11-20', y: 78.5 },
 ]
+
+// Expected values come from the SQL side (spec 07 Appendix A, B and P3); the client must match them
+const E1RM_CASES: { weight: number | null; reps: number | null; expected: number | null }[] = [
+  { weight: 100, reps: 1, expected: 100 },
+  { weight: 100, reps: 5, expected: 116.67 },
+  { weight: 100, reps: 12, expected: 140 },
+  { weight: 100, reps: 13, expected: null },
+  { weight: null, reps: 5, expected: null },
+  { weight: 102.25, reps: 3, expected: 112.48 },
+  { weight: 60.75, reps: 9, expected: 78.98 },
+]
+const BW_LOG: BodyWeightEntry[] = [
+  { measuredOn: '2026-03-01', kg: 80 },
+  { measuredOn: '2026-06-01', kg: 81 },
+]
+const BW_CASES: { date: string; expected: number | null }[] = [
+  { date: '2026-02-01', expected: 80 }, // before the first entry: the first one
+  { date: '2026-03-01', expected: 80 },
+  { date: '2026-05-31', expected: 80 },
+  { date: '2026-06-01', expected: 81 },
+  { date: '2026-12-18', expected: 81 },
+]
+const FAKE_RECORDS: RecordRow[] = [
+  { exerciseId: 'a', name: 'Bench press', records: [{ type: 'weight', value: 102.5, reps: null, previous: 100 }, { type: 'e1rm', value: 118.5, reps: null, previous: 116.67 }] },
+  { exerciseId: 'b', name: 'Pull-up', records: [{ type: 'reps', value: 12, reps: null, previous: 10 }] },
+]
+// A throwaway flag store: the real "last celebrated" flag of this device must not be touched here
+const devFlags = (() => {
+  let flag: CelebratedFlag | null = null
+  return {
+    get: () => flag,
+    set: (_userId: string, next: CelebratedFlag) => void (flag = next),
+    clear: () => void (flag = null),
+  }
+})()
 
 export function ProgressSection() {
   const [count, setCount] = useState<(typeof POINT_COUNTS)[number]>(60)
@@ -56,6 +96,24 @@ export function ProgressSection() {
     'weighted',
     false,
   )
+
+  // Goal ring G3 / G4 replay (local fake data, spec 07 §4.1)
+  const [ringKey, setRingKey] = useState(0)
+  const [ringCount, setRingCount] = useState(2)
+  const [ringGoal, setRingGoal] = useState(3)
+  const [ringEvent, setRingEvent] = useState<WorkoutSavedEvent | null>(null)
+  const ringRows: GoalRow[] = ringGoal === 3 ? [{ weekStart: '2026-11-30', target: 3 }] : [{ weekStart: '2026-11-30', target: 3 }, { weekStart: week, target: ringGoal }]
+  const resetRing = () => {
+    devFlags.clear()
+    setRingEvent(null)
+    setRingCount(2)
+    setRingGoal(3)
+    setRingKey((k) => k + 1)
+  }
+
+  // R1 / R2 replay
+  const [recordKey, setRecordKey] = useState(0)
+  const [chipRecord, setChipRecord] = useState(true)
 
   // Dashboard fake data
   const bars: Bar[] = useMemo(
@@ -159,6 +217,95 @@ export function ProgressSection() {
       <Note>
         {sets.map((s, i) => `${i + 1}: ${s.kg} × ${s.reps}${live?.index === i ? ' (gold)' : ''}`).join(' | ') || 'No sets.'}
       </Note>
+
+      <Caption>e1RM and body weight parity with SQL</Caption>
+      <ul className="type-body-s tabular flex flex-col gap-1 text-text-mid">
+        {E1RM_CASES.map((c) => {
+          const got = e1rmKg(c.weight, c.reps)
+          return (
+            <li key={`${c.weight}-${c.reps}`}>
+              e1rm_kg({c.weight ?? 'null'}, {c.reps ?? 'null'}) = {got ?? 'null'} (SQL {c.expected ?? 'null'}) {got === c.expected ? 'OK' : 'MISMATCH'}
+            </li>
+          )
+        })}
+        {BW_CASES.map((c) => {
+          const got = bodyWeightAt(BW_LOG, c.date)
+          return (
+            <li key={c.date}>
+              body_weight_at({c.date}) = {got ?? 'null'} (SQL {c.expected ?? 'null'}) {got === c.expected ? 'OK' : 'MISMATCH'}
+            </li>
+          )
+        })}
+      </ul>
+
+      <Caption>Goal ring (G3 / G4)</Caption>
+      <GoalCard
+        key={ringKey}
+        userId="dev-ui"
+        count={ringCount}
+        goal={ringGoal}
+        change={goalChange(ringRows, week)}
+        thisWeek={week}
+        saveEvent={ringEvent}
+        onOpen={() => {}}
+        flagStore={devFlags}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          size="s"
+          onClick={() => {
+            // The save that reaches the goal: the one event that plays G3
+            resetRing()
+            window.setTimeout(() => {
+              setRingCount(3)
+              setRingEvent({ id: 'dev', week, at: Date.now() })
+            }, 50)
+          }}
+        >
+          REPLAY G3
+        </Button>
+        <Button
+          variant="secondary"
+          size="s"
+          onClick={() => {
+            // A goal edit that makes the week reached: no event, so a quiet gold only
+            resetRing()
+            window.setTimeout(() => setRingGoal(2), 50)
+          }}
+        >
+          REPLAY G4
+        </Button>
+        <Button variant="ghost" size="s" onClick={resetRing}>
+          RESET
+        </Button>
+      </div>
+
+      <Caption>Record chip and NEW RECORDS (R1 / R2)</Caption>
+      <div className="flex flex-wrap items-center gap-2">
+        <SetChip key={`chip-${recordKey}`} text="3 · 102.5 × 5 · PR" label="Set 3, 102.5 kilograms, 5 reps, personal record. Edit." record={chipRecord} enter onClick={() => {}} />
+        <Button
+          variant="secondary"
+          size="s"
+          onClick={() => {
+            setChipRecord(true)
+            setRecordKey((k) => k + 1)
+          }}
+        >
+          REPLAY R1
+        </Button>
+        <Button variant="ghost" size="s" onClick={() => setChipRecord((v) => !v)}>
+          TOGGLE RECORD
+        </Button>
+      </div>
+      <NewRecords key={`records-full-${recordKey}`} rows={FAKE_RECORDS} full startAfter={0} />
+      <Note>Closed mode (opacity only):</Note>
+      <NewRecords key={`records-closed-${recordKey}`} rows={FAKE_RECORDS} full={false} startAfter={0} />
+      <div>
+        <Button variant="secondary" size="s" onClick={() => setRecordKey((k) => k + 1)}>
+          REPLAY R2
+        </Button>
+      </div>
 
       <Caption>Calendar (K1 to K3)</Caption>
       <CalendarGrid month={FAKE_MONTH} first="2026-01" last={FAKE_MONTH} today={TODAY} counts={counts} weeks={weeks} selected={day} onSelect={setDay} onChange={() => {}} revealKey={FAKE_MONTH} />

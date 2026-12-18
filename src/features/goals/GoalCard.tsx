@@ -9,7 +9,7 @@ import { RollingNumber } from '../../components/RollingNumber'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { haptics } from '../../lib/haptics'
 import { duration, ease, sequence } from '../../lib/motion'
-import { goalCaption, ringNote, shouldCelebrate, type GoalChange } from './goal'
+import { goalCaption, ringNote, shouldCelebrate, type CelebratedFlag, type GoalChange } from './goal'
 import type { WorkoutSavedEvent } from './saveEvent'
 import { celebratedStore } from './useWeeklyGoal'
 
@@ -23,13 +23,15 @@ interface Props {
   /** The one-shot event of a workout that was just saved (summary SAVE or DONE), else null. */
   saveEvent: WorkoutSavedEvent | null
   onOpen: () => void
+  /** Where the last-celebrated flag lives; /dev/ui passes a throwaway one so the real flag stays untouched. */
+  flagStore?: { get(userId: string): CelebratedFlag | null; set(userId: string, flag: CelebratedFlag): void }
 }
 
 /** How long a save event stays valid: a later count change is not "the saved workout" (spec 07 §9.6). */
 const EVENT_WINDOW_MS = 5000
 
 /** Today's goal block (spec 07 §4.1): the "set a goal" card, or the ring with G1-G7. */
-export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onOpen }: Props) {
+export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onOpen, flagStore = celebratedStore }: Props) {
   const reduced = useReducedMotion()
   const rootRef = useRef<HTMLDivElement>(null)
   const ringRef = useRef<HTMLDivElement>(null)
@@ -47,15 +49,15 @@ export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onO
     if (!saveEvent || decided.current || goal === null) return
     // The window counts from the save, not from mount
     if (Date.now() - saveEvent.at > EVENT_WINDOW_MS) return
-    const flag = celebratedStore.get(userId)
+    const flag = flagStore.get(userId)
     if (!shouldCelebrate({ workoutSaved: true, workoutWeek: saveEvent.week, currentWeek: thisWeek, count, goal, flag: flag ? { weekStart: flag.weekStart, target: flag.target } : null })) return
     decided.current = true
-    celebratedStore.set(userId, { weekStart: thisWeek, target: goal })
+    flagStore.set(userId, { weekStart: thisWeek, target: goal })
     if (reduced) {
       setPhase('played')
       setAnnounce('Weekly goal reached')
     } else setPhase('wait')
-  }, [count, goal, saveEvent, thisWeek, userId, reduced])
+  }, [count, goal, saveEvent, thisWeek, userId, reduced, flagStore])
 
   // ---- G3 timing: separate from the decision, so an unrelated count change cannot clear the timer ----
   const waiting = phase === 'wait'
