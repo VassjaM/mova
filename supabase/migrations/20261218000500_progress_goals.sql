@@ -214,6 +214,7 @@ $$;
 
 -- ---------- save_workout: replaced in place (spec 07 §7.3), three changes versus 0400 ----------
 -- 1. v_routine in declare, 2. foreign or deleted routine is dropped, 3. routine_id is inserted.
+-- Saves a finished workout with all its sets in one transaction (the function call is one
 -- statement, so any exception rolls everything back). Idempotent on the client-supplied id.
 -- security definer: it is the only write path for workouts and sets (no insert grants), because
 -- it is the one place that checks the week lock for the whole workout. Every row gets the
@@ -449,7 +450,6 @@ begin
 end;
 $$;
 
-```sql
 -- Estimated one-rep max (Epley), only from sets with 1-12 reps; 1 rep = the weight itself.
 -- Mirrored exactly by e1rmKg() in src/features/progress/records.ts (rounded to 0.01 kg).
 create or replace function public.e1rm_kg(p_weight numeric, p_reps int)
@@ -875,6 +875,7 @@ from (
   ) d
 ) x
 where x.prev_kg is distinct from x.kg
+  and not exists (select 1 from public.body_weight_log l where l.user_id = x.user_id)
 on conflict (user_id, measured_on) do nothing;
 
 -- (2) the current Profile value, if it is not already the value in effect today

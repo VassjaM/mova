@@ -689,9 +689,10 @@ set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}
 select count(*) from public.exercise_progress('77777777-7777-4777-8777-777777777777');
 rollback;
 
--- P3 e1rm_kg: expect 100, 116.67, 140.00, null, null
+-- P3 e1rm_kg: expect 100, 116.67, 140.00, null, null, 112.48, 78.98 (last two: exact half-cent cases)
 select public.e1rm_kg(100, 1), public.e1rm_kg(100, 5), public.e1rm_kg(100, 12),
-       public.e1rm_kg(100, 13), public.e1rm_kg(null, 5);
+       public.e1rm_kg(100, 13), public.e1rm_kg(null, 5),
+       public.e1rm_kg(102.25, 3), public.e1rm_kg(60.75, 9);
 
 -- U2 postgres: throwaway member with a routine (using a custom exercise) and a workout linked to it.
 -- expect "DELETE 1" and no error at SET CONSTRAINTS (deferred FKs, set-null on deleted rows)

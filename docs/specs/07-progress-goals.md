@@ -847,7 +847,7 @@ end;
 $$;
 ```
 
-**Backfill (last statements of the migration, BW10):** (1) the phase 4 workout snapshots become dated entries, only where the value changed from the previous snapshot (sparse); (2) the current Profile value becomes an entry dated today (UTC) if it differs from the value in effect today. Saved volumes therefore stay as they were, and "latest entry = current" holds from the start. Idempotent: a second run inserts nothing.
+**Backfill (last statements of the migration, BW10):** (1) the phase 4 workout snapshots become dated entries, only where the value changed from the previous snapshot (sparse); (2) the current Profile value becomes an entry dated today (UTC) if it differs from the value in effect today. Saved volumes therefore stay as they were, and "latest entry = current" holds from the start. Idempotent: a second run inserts nothing. Backfill (1) only seeds members who have no log entries yet, so a re-run never brings back entries a member deleted. After `main` is deployed, run backfill (2) once more: it picks up Profile values the old production client wrote between the migration and the deploy.
 ```sql
 -- (1) snapshots -> entries at the workout date, only where the value changed (latest workout per day)
 insert into public.body_weight_log (user_id, measured_on, body_weight_kg)
@@ -863,6 +863,7 @@ from (
   ) d
 ) x
 where x.prev_kg is distinct from x.kg
+  and not exists (select 1 from public.body_weight_log l where l.user_id = x.user_id)
 on conflict (user_id, measured_on) do nothing;
 
 -- (2) the current Profile value, if it is not already the value in effect today
@@ -2019,9 +2020,10 @@ set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}
 select count(*) from public.exercise_progress('77777777-7777-4777-8777-777777777777');
 rollback;
 
--- P3 e1rm_kg: expect 100, 116.67, 140.00, null, null
+-- P3 e1rm_kg: expect 100, 116.67, 140.00, null, null, 112.48, 78.98 (last two: exact half-cent cases)
 select public.e1rm_kg(100, 1), public.e1rm_kg(100, 5), public.e1rm_kg(100, 12),
-       public.e1rm_kg(100, 13), public.e1rm_kg(null, 5);
+       public.e1rm_kg(100, 13), public.e1rm_kg(null, 5),
+       public.e1rm_kg(102.25, 3), public.e1rm_kg(60.75, 9);
 
 -- U2 postgres: throwaway member with a routine (using a custom exercise) and a workout linked to it.
 -- expect "DELETE 1" and no error at SET CONSTRAINTS (deferred FKs, set-null on deleted rows)
