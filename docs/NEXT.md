@@ -1,6 +1,6 @@
 # MOVA – Status & next steps
 
-Last updated: 2026-12-17. Read this first when picking the project back up.
+Last updated: 2026-12-18. Read this first when picking the project back up.
 
 ## Where we are
 
@@ -43,48 +43,35 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 Goal (PLAN §14): exercise catalog, log flow, workout list. Done when a workout is logged and saved. Usual flow: `advisor` writes `docs/specs/06-focus-flow.md` → you answer the open questions and approve → `coder` on `feature/focus-flow` → `advisor` review → fixes → `staging` (iPhone) → `main`. New tables come as migrations in `supabase/migrations/` and are run by hand in the SQL Editor.
 
-### Current position (2026-12-17): waiting for answers to spec 06 §0
+### Current position (2026-12-18): spec 06 v2 waiting for approval
 
-- [x] `advisor` wrote `docs/specs/06-focus-flow.md` (status "Draft – waiting for answers to §0"). No code, migration not run.
-- [ ] **You:** answer the 18 open questions below ("alles passt" or the numbers you want changed).
-- [ ] `advisor` updates the spec with the answers → you approve → `coder` starts on `feature/focus-flow`.
+- [x] `advisor` wrote spec 06 v1; user answered the 18 questions (2026-12-18).
+- [x] `advisor` revised it to **Draft v2** (answers in §0, research notes in §19, decisions logged, PLAN §16 updated). No code, migration not run.
+- [ ] **You:** answer the 4 new open points P1–P4 (spec §0.1) and approve the spec.
+- [ ] Main session applies the PLAN edits listed in spec §15, then `coder` starts on `feature/focus-flow`.
 
-**Note for Claude when resuming:** show the user the block below **exactly as written** (German, verbatim), then wait for their answers.
+**Note for Claude when resuming:** show the user the block below in German, then wait for their answers.
 
 ---
 
-Die Spec für Phase 4 ist fertig: `docs/specs/06-focus-flow.md`, Status „Draft“. Bisher wurde nur diese Datei geschrieben, kein Code. Die Migration ist noch nicht in der Datenbank gelaufen.
+Spec 06 ist überarbeitet (Draft v2), es gibt noch keinen Code. Die wichtigsten Änderungen:
+- **Zeiten sind standardmäßig aus.** Es gibt keinen Pausen-Timer, keine Uhr und keine Dauer. Ein Schalter „Zeiten und Pausen-Timer“ im Profil schaltet sie ein.
+- **Wochenmodell Mo–So.** Ein offenes Workout lässt sich in derselben Woche fortsetzen. Ab Sonntag 23:59 ist die Woche gesperrt, Löschen geht aber immer. Die Datenbank prüft das auch.
+- **Ein Workout hat ein Datum** und einen Titel, der automatisch entsteht und sich ändern lässt.
+- **„+ kg“** gibt es bei Klimmzug, Chin-up, Dip und Liegestütz.
+- **Muskelgruppen und Übungen** lassen sich leicht erweitern.
+- **„Letztes wiederholen“** ist jetzt ein kleiner Chip, dort docken später auch Splits an (Phase 5).
+- Cardio ist für später notiert.
 
-**Kurz zum Inhalt:**
-- **Training im Vollbild:** Das laufende Workout bekommt eigene Seiten unter `/workout`. Dazu kommen zwei Sheets: eins zum Starten (Übungen wählen) und eins zum Anschauen eines gespeicherten Workouts.
-- **Neue Tabellen:** Übungen, Workouts und Sätze, dazu 50 Standard-Übungen. Jeder sieht nur seine eigenen Workouts, Sätze und eigenen Übungen.
-- **Speichern:** Das Workout wird bei jeder Änderung lokal auf dem Handy gesichert. Beim Speichern geht es in eine Warteschlange und wird hochgeladen, sobald Netz da ist. So geht offline nichts verloren.
-- **Neue Rekorde (PRs)** kommen erst in Phase 5. Die Zusammenfassung zeigt vorerst „vs. letztes Mal“, ohne Gold.
-
-**Offene Fragen mit Vorschlag des advisors:**
-
+**Neue offene Punkte (Vorschlag des advisors):**
 | # | Thema | Vorschlag |
 |---|---|---|
-| 1 | Pausen-Timer | 90 s, startet nach jedem Satz, mit Überspringen und ±15 s. Pro Übung auf dem Gerät gemerkt. Kein Ton, keine Benachrichtigung. |
-| 2 | Nach dem Speichern | Löschen geht schon in v1, Bearbeiten kommt später. Während des Trainings lässt sich jeder Satz ändern. |
-| 3 | Übungskatalog | 50 Standard-Übungen (Liste in §7.3), dazu eigene Übungen. |
-| 4 | Muskelgruppen | 11: Brust, Rücken, Schultern, Bizeps, Trizeps, Unterarme, Core, Beine, Gesäß, Waden, Ganzkörper |
-| 5 | Letztes Workout wiederholen | Ja, als Karte im Start-Sheet |
-| 6 | Logout mit offenem Workout | Beim manuellen Logout erst nachfragen, dann löschen. Läuft die Sitzung von selbst ab, bleibt das Workout erhalten. |
-| 7 | Anderes Gerät | Kein Sync, das angefangene Workout bleibt auf dem Gerät |
-| 8 | Workout abbrechen | „Verwerfen“ in der Übersicht. Ein vergessenes Workout erscheint auf Today mit „Fortsetzen“. Liegt der letzte Satz mehr als 2 h zurück, gilt er als Endzeit. |
-| 9 | Neue Rekorde | Erst Phase 5 |
-| 10 | Körpergewicht mit Zusatzgewicht | Körpergewicht zählt nur Wiederholungen. Eigene Übungen „Weighted Pull-up“ und „Weighted Dip“. |
-| 11 | Kurzhanteln | Gewicht pro Hantel |
-| 12 | Schrittweiten | Gewicht 2,5 kg (eintippen in 0,25-kg-Schritten), Wiederholungen 1, Zeit 5 s |
-| 13 | Übungen auf Zeit | Dauer per Stepper eingeben, keine Stoppuhr in v1 |
-| 14 | Workout-Titel | Automatisch aus den zwei Muskelgruppen mit den meisten Sätzen, z. B. „Chest & Triceps“ |
-| 15 | Fake-Zielring auf Today | Bis Phase 5 entfernen |
-| 16 | „Tippen statt Halten“ | Schalter im Profil, auf dem Gerät gespeichert |
-| 17 | Bildschirm bleibt an | Ja, wo möglich |
-| 18 | Startwerte | So viele Sätze wie letztes Mal, sonst 3. Beim ersten Mal 20 kg × 8, ohne Gewicht 10 Wiederholungen, auf Zeit 0:30. |
+| P1 | Offenes Workout aus einer abgelaufenen Woche | Bis Ende der Folgewoche „so speichern“ oder „verwerfen“, danach nur noch verwerfen. Fortsetzen geht nicht mehr. |
+| P2 | Volumen mit „+ kg“ | Zusatzgewicht × Wiederholungen. Reines Körpergewicht zählt 0. |
+| P3 | Versteckter Zeitstempel pro Satz | Wird immer gespeichert, aber nie angezeigt. Die Wochensperre und „letztes Mal“ brauchen ihn. |
+| P4 | Today: Workouts nach Woche gruppiert | Ja, mit Anzahl („THIS WEEK · 2 WORKOUTS“) |
 
-Sag einfach „alles passt“, oder nenn die Nummern, die du anders willst. Danach lasse ich den advisor die Spec anpassen, du gibst sie frei, und der coder fängt auf `feature/focus-flow` an.
+Sag „passt“ oder nenn die Punkte, die du anders willst. Danach ist die Spec freigegeben und der coder startet.
 
 ---
 
@@ -92,4 +79,4 @@ Sag einfach „alles passt“, oder nenn die Nummern, die du anders willst. Dana
 
 ## How to resume with Claude
 
-Say e.g. "lies docs/NEXT.md und mach weiter". Claude then shows the open questions block from "Current position" verbatim.
+Say e.g. "lies docs/NEXT.md und mach weiter". Claude then shows the block from "Current position".
