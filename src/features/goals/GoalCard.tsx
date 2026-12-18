@@ -10,6 +10,7 @@ import { gsap, useGSAP } from '../../lib/gsap'
 import { haptics } from '../../lib/haptics'
 import { duration, ease, sequence } from '../../lib/motion'
 import { goalCaption, ringNote, shouldCelebrate, type GoalChange } from './goal'
+import type { WorkoutSavedEvent } from './saveEvent'
 import { celebratedStore } from './useWeeklyGoal'
 
 interface Props {
@@ -19,8 +20,8 @@ interface Props {
   goal: number | null
   change: GoalChange | null
   thisWeek: string
-  /** Week of the workout that was just saved (Today reached by the summary's SAVE), else null. */
-  savedWeek: string | null
+  /** The one-shot event of a workout that was just saved (summary SAVE or DONE), else null. */
+  saveEvent: WorkoutSavedEvent | null
   onOpen: () => void
 }
 
@@ -28,7 +29,7 @@ interface Props {
 const EVENT_WINDOW_MS = 5000
 
 /** Today's goal block (spec 07 §4.1): the "set a goal" card, or the ring with G1-G7. */
-export function GoalCard({ userId, count, goal, change, thisWeek, savedWeek, onOpen }: Props) {
+export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onOpen }: Props) {
   const reduced = useReducedMotion()
   const rootRef = useRef<HTMLDivElement>(null)
   const ringRef = useRef<HTMLDivElement>(null)
@@ -40,22 +41,31 @@ export function GoalCard({ userId, count, goal, change, thisWeek, savedWeek, onO
   const [announce, setAnnounce] = useState('')
   const gold = reached && phase !== 'wait'
 
-  // ---- G3 decision: the exact rule of spec 07 §9.6 ----
-  const bornAt = useRef(Date.now())
+  // ---- G3 decision: the exact rule of spec 07 §9.6, made once ----
   const decided = useRef(false)
   useEffect(() => {
-    if (!savedWeek || decided.current || goal === null) return
-    if (Date.now() - bornAt.current > EVENT_WINDOW_MS) return
+    if (!saveEvent || decided.current || goal === null) return
+    // The window counts from the save, not from mount
+    if (Date.now() - saveEvent.at > EVENT_WINDOW_MS) return
     const flag = celebratedStore.get(userId)
-    if (!shouldCelebrate({ workoutSaved: true, workoutWeek: savedWeek, currentWeek: thisWeek, count, goal, flag: flag ? { weekStart: flag.weekStart, target: flag.target } : null })) return
+    if (!shouldCelebrate({ workoutSaved: true, workoutWeek: saveEvent.week, currentWeek: thisWeek, count, goal, flag: flag ? { weekStart: flag.weekStart, target: flag.target } : null })) return
     decided.current = true
     celebratedStore.set(userId, { weekStart: thisWeek, target: goal })
     if (reduced) {
       setPhase('played')
       setAnnounce('Weekly goal reached')
+    } else setPhase('wait')
+  }, [count, goal, saveEvent, thisWeek, userId, reduced])
+
+  // ---- G3 timing: separate from the decision, so an unrelated count change cannot clear the timer ----
+  const waiting = phase === 'wait'
+  useEffect(() => {
+    if (!waiting) return
+    if (reduced) {
+      setPhase('played')
+      setAnnounce('Weekly goal reached')
       return
     }
-    setPhase('wait')
     let timer: ReturnType<typeof setTimeout> | undefined
     let cancelled = false
     // G3 starts only after the ring arc has fully landed (G1 draw on mount)
@@ -71,7 +81,7 @@ export function GoalCard({ userId, count, goal, change, thisWeek, savedWeek, onO
       cancelled = true
       clearTimeout(timer)
     }
-  }, [count, goal, savedWeek, thisWeek, userId, reduced])
+  }, [waiting, reduced])
 
   // G3 pulse, scaling from the ring's centre
   useGSAP(

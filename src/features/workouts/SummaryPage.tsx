@@ -11,6 +11,7 @@ import { duration, ease, sequence } from '../../lib/motion'
 import { usePrefs } from '../../lib/prefs'
 import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
+import { markWorkoutSaved } from '../goals/saveEvent'
 import { entryAt, formatKg, refreshBodyWeightOnce, useBodyWeightLog } from '../profile/bodyWeight'
 import { NewRecords, type RecordRow } from '../progress/NewRecords'
 import { workoutRecords } from '../progress/records'
@@ -34,7 +35,7 @@ import { deviceTimeZone, localDateIn, shortDate, weekLabel, weekStartOf } from '
 
 const rejectionOf = (id: string): string => readOutbox().find((i) => i.payload.id === id)?.error ?? 'rejected'
 
-type Outcome = { kind: 'idle' } | { kind: 'saved' } | { kind: 'pending' } | { kind: 'unstored' } | { kind: 'rejected'; error: string; id: string }
+type Outcome = { kind: 'idle' } | { kind: 'saved' } | { kind: 'pending'; id: string } | { kind: 'unstored' } | { kind: 'rejected'; error: string; id: string }
 
 function StatTile({ label, unit, value, format, delay, animate, wide }: { label: string; unit: string; value: number; format: (n: number) => string; delay: number; animate: boolean; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -186,11 +187,18 @@ export default function SummaryPage() {
   const day = draft.workoutDate ? `${shortDate(draft.workoutDate)} · ${weekLabel(draft.workoutDate)}` : ''
   const week = draft.workoutDate ? weekLabel(draft.workoutDate) : ''
 
+  // Leaves for Today as a saved workout: a queued one counts too (spec 07 §9.6). The one-shot event
+  // replaces router state, which would survive a reload and replay the goal celebration.
+  const goToday = (id: string) => {
+    if (draft.workoutDate) markWorkoutSaved(id, weekStartOf(draft.workoutDate))
+    navigate('/today', { replace: true, state: { savedId: id } })
+  }
+
   const settle = (result: SendResult, id: string, error?: string) => {
     if (result === 'saved') {
       setOutcome({ kind: 'saved' })
-      window.setTimeout(() => navigate('/today', { replace: true, state: { savedId: id, savedWeek: draft.workoutDate ? weekStartOf(draft.workoutDate) : undefined } }), sequence.focus.savedHold * 1000)
-    } else if (result === 'pending') setOutcome({ kind: 'pending' })
+      window.setTimeout(() => goToday(id), sequence.focus.savedHold * 1000)
+    } else if (result === 'pending') setOutcome({ kind: 'pending', id })
     else setOutcome({ kind: 'rejected', error: error ?? 'rejected', id })
   }
 
@@ -352,7 +360,7 @@ export default function SummaryPage() {
             <p className="type-body-m text-text-mid" role="status">
               Saved on this phone. It uploads when you're back online.
             </p>
-            <Button variant="primary" size="l" className="w-full" onClick={() => navigate('/today', { replace: true })}>
+            <Button variant="primary" size="l" className="w-full" onClick={() => goToday(outcome.id)}>
               DONE
             </Button>
           </>

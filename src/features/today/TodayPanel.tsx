@@ -13,6 +13,7 @@ import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
 import { GoalCard } from '../goals/GoalCard'
 import { goalChange, goalMet, pastWeekNote } from '../goals/goal'
+import { clearWorkoutSaved, peekWorkoutSaved } from '../goals/saveEvent'
 import { useWeeklyGoal } from '../goals/useWeeklyGoal'
 import { useDraft, totalSets } from '../workouts/draft'
 import { discardOutboxItem, flushOutbox, retryItem, useOutbox, type OutboxItem } from '../workouts/outbox'
@@ -130,8 +131,12 @@ export function TodayPanel() {
   const lock = useWeekLock(draft)
   const outbox = useOutbox().filter((i) => i.userId === userId)
   const recent = useRecentWorkouts(userId)
-  const saveState = location.state as { savedId?: string; savedWeek?: string } | null
-  const savedId = saveState?.savedId
+  // Router state only drives the card entrance (harmless on replay); the goal celebration uses the one-shot event
+  const savedId = (location.state as { savedId?: string } | null)?.savedId
+  const [saveEvent] = useState(peekWorkoutSaved)
+  useEffect(() => {
+    clearWorkoutSaved()
+  }, [])
   const goals = useWeeklyGoal(userId)
 
   const today = useToday()
@@ -145,7 +150,9 @@ export function TodayPanel() {
 
   // Weeks newest first; not-yet-uploaded workouts first inside a week
   const weeks = new Map<string, Entry[]>()
-  for (const item of outbox.filter((i) => i.status === 'pending')) {
+  // A queued item that the server list already has (lost response, retry pending) must not count twice
+  const uploaded = new Set(recent.rows.map((r) => r.id))
+  for (const item of outbox.filter((i) => i.status === 'pending' && !uploaded.has(i.payload.id))) {
     weeks.set(item.weekStart, [...(weeks.get(item.weekStart) ?? []), { kind: 'queued', item }])
   }
   for (const row of recent.rows) {
@@ -153,7 +160,9 @@ export function TodayPanel() {
   }
   const sections = [...weeks.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1))
   // The ring counts saved + queued workouts of this week; the open draft does not count (spec 07 §4.1)
-  const weekCount = weeks.get(thisWeek)?.length ?? 0
+  // Right after a save the outbox item is gone before the list refetch lands: count that workout explicitly
+  const saveUnseen = saveEvent !== null && saveEvent.week === thisWeek && !uploaded.has(saveEvent.id) && !outbox.some((i) => i.payload.id === saveEvent.id)
+  const weekCount = (weeks.get(thisWeek)?.length ?? 0) + (saveUnseen ? 1 : 0)
 
   const resumeLine = (() => {
     if (!draft) return ''
@@ -216,7 +225,7 @@ export function TodayPanel() {
                 goal={goals.goalOf(thisWeek)}
                 change={goalChange(goals.rows, thisWeek)}
                 thisWeek={thisWeek}
-                savedWeek={saveState?.savedWeek ?? null}
+                saveEvent={saveEvent}
                 onOpen={() => openSheet('goal')}
               />
             ) : null}
