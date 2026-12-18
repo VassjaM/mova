@@ -88,15 +88,15 @@ export function FocusSection() {
       <Caption>Column stepper (drag, tap to type, hold − / +)</Caption>
       <Card>
         <div className="grid grid-cols-2 gap-4">
-          <Stepper layout="column" label="WEIGHT" name="weight" unit="KG" unitName="kilograms" value={weight} step={2.5} grid={0.25} max={999.75} draggable editable autoRepeat onChange={setWeight} />
-          <Stepper layout="column" label="REPS" name="reps" unit="" unitName="reps" value={reps} step={1} min={1} max={999} draggable editable autoRepeat onChange={setReps} />
+          <Stepper layout="column" label="WEIGHT" name="weight" unit="KG" unitName="kilograms" value={weight} step={2.5} grid={0.25} max={999.75} editable autoRepeat onChange={setWeight} />
+          <Stepper layout="column" label="REPS" name="reps" unit="" unitName="reps" value={reps} step={1} min={1} max={999} editable autoRepeat onChange={setReps} />
         </div>
       </Card>
       <Caption>Compact (+ kg) and time</Caption>
       <Card>
         <div className="flex flex-col gap-4">
           <Stepper layout="compact" label="+ KG" name="extra weight" unit="KG" unitName="kilograms" value={added} step={2.5} grid={0.25} max={500} editable autoRepeat valueText={(v) => `plus ${v} kilograms`} onChange={setAdded} />
-          <Stepper label="TIME" name="time" unit="" unitName="seconds" value={seconds} step={5} grid={1} min={5} max={3600} format={formatClock} draggable editable autoRepeat onChange={setSeconds} />
+          <Stepper label="TIME" name="time" unit="" unitName="seconds" value={seconds} step={5} grid={1} min={5} max={3600} format={formatClock} editable autoRepeat onChange={setSeconds} />
         </div>
       </Card>
 

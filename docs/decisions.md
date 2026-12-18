@@ -83,3 +83,4 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-18 – `save_workout` is `security definer` and the only write path for workouts and sets (no insert grants), so the week lock cannot be bypassed through REST.
 - 2026-12-18 – PR detection and the gold PR moment are phase 5; the phase 4 summary shows "vs last time" in chalk (spec 06 §4.6.1).
 - 2026-12-18 – Weight: steppers 2.5 kg, typed values on a 0.25 kg grid; dumbbells per dumbbell (spec 06 §0 Q11, Q12).
+- 2026-12-18 – No number drag in Focus Flow (user decision after the iPhone test: it fought with scrolling); steppers use − / + with auto-repeat and tap-to-type. Edit-set buttons stacked (SAVE CHANGES full width, CANCEL + DELETE below) so they fit narrow screens (spec 06 §5.3).
