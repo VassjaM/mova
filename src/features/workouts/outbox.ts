@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import { LAST_SETS_KEY, LAST_WORKOUT_KEY, readLastSetsCache } from '../exercises/catalog'
 import type { LastSets, SetValues } from '../exercises/types'
-import { readJson, removeKey, writeJson } from '../../lib/storage'
+import { readJson, writeJson } from '../../lib/storage'
 import type { Json } from '../../lib/database.types'
 import { supabase } from '../../lib/supabase'
 import type { WorkoutDraft } from './draft'
@@ -101,24 +101,32 @@ let items: OutboxItem[] = readJson<OutboxItem[]>(OUTBOX_KEY) ?? []
 const listeners = new Set<() => void>()
 const savedListeners = new Set<() => void>()
 
-function commit(next: OutboxItem[]): void {
+/** Keeps the queue in memory and in storage; returns false when storage refused the write (full or blocked). */
+function commit(next: OutboxItem[]): boolean {
   items = next
-  if (next.length > 0) writeJson(OUTBOX_KEY, next)
-  else removeKey(OUTBOX_KEY)
+  let stored = true
+  try {
+    if (next.length > 0) localStorage.setItem(OUTBOX_KEY, JSON.stringify(next))
+    else localStorage.removeItem(OUTBOX_KEY)
+  } catch (error) {
+    console.error('Workout outbox could not be stored', error)
+    stored = false
+  }
   listeners.forEach((l) => l())
+  return stored
 }
 
 export const readOutbox = (): OutboxItem[] => items
 
-export const enqueue = (item: OutboxItem): void => commit([...items.filter((i) => i.payload.id !== item.payload.id), item])
+export const enqueue = (item: OutboxItem): boolean => commit([...items.filter((i) => i.payload.id !== item.payload.id), item])
 
-const patch = (id: string, change: Partial<OutboxItem>) =>
-  commit(items.map((i) => (i.payload.id === id ? { ...i, ...change } : i)))
+const patch = (id: string, change: Partial<OutboxItem>): void =>
+  void commit(items.map((i) => (i.payload.id === id ? { ...i, ...change } : i)))
 
-export const discardOutboxItem = (id: string): void => commit(items.filter((i) => i.payload.id !== id))
+export const discardOutboxItem = (id: string): void => void commit(items.filter((i) => i.payload.id !== id))
 
 /** Removes this user's queued workouts (manual logout). */
-export const clearOutboxOf = (userId: string): void => commit(items.filter((i) => i.userId !== userId))
+export const clearOutboxOf = (userId: string): void => void commit(items.filter((i) => i.userId !== userId))
 
 export const hasOutboxOf = (userId: string): boolean => items.some((i) => i.userId === userId)
 
@@ -181,22 +189,33 @@ function updateCaches(userId: string, payload: SaveWorkoutPayload): void {
 
 async function sendOne(item: OutboxItem): Promise<SendResult> {
   if (!supabase) return 'pending'
-  const { error, status } = await supabase
-    .rpc('save_workout', { p_workout: item.payload as unknown as Json })
-    .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS))
-  if (!error) {
-    discardOutboxItem(item.payload.id)
-    updateCaches(item.userId, item.payload)
-    savedListeners.forEach((l) => l())
-    return 'saved'
+  // Any unexpected exception (old Safari without AbortSignal.timeout, a polyfill, a library error)
+  // must leave the item pending instead of breaking the flow
+  try {
+    const { error, status } = await supabase
+      .rpc('save_workout', { p_workout: item.payload as unknown as Json })
+      .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+    if (!error) {
+      discardOutboxItem(item.payload.id)
+      updateCaches(item.userId, item.payload)
+      savedListeners.forEach((l) => l())
+      // Older queued items follow at once (spec 06 §10.3 step 4)
+      void flushOutbox(item.userId)
+      return 'saved'
+    }
+    // Network trouble, timeouts, 5xx, a paused project or an expired session: keep waiting.
+    // 401 (session refreshing) and PGRST202 (migration not run yet) always wait, whatever the code says.
+    const code = error.code ?? ''
+    const waits = status === 401 || code === 'PGRST202'
+    const serverRejected = !waits && (/^(P0001|23\d{3}|42501|22\d{3}|22P02)$/.test(code) || (status >= 400 && status < 500))
+    if (!serverRejected) return 'pending'
+    console.error('save_workout rejected', error)
+    patch(item.payload.id, { status: 'rejected', error: code === 'P0001' ? error.message : code || 'rejected' })
+    return 'rejected'
+  } catch (error) {
+    console.error('save_workout failed', error)
+    return 'pending'
   }
-  // Network trouble, timeouts, 5xx, a paused project or an expired session: keep waiting
-  const code = error.code ?? ''
-  const serverRejected = /^(P0001|23\d{3}|42501|22\d{3}|22P02)$/.test(code) || (status >= 400 && status < 500 && status !== 401)
-  if (!serverRejected) return 'pending'
-  console.error('save_workout rejected', error)
-  patch(item.payload.id, { status: 'rejected', error: code === 'P0001' ? error.message : code || 'rejected' })
-  return 'rejected'
 }
 
 let flushing: Promise<void> | null = null
@@ -223,10 +242,13 @@ export async function retryItem(id: string): Promise<SendResult> {
   return sendOne({ ...item, status: 'pending' })
 }
 
-/** SAVE: queue first, then send. Returns what the summary should show. */
-export async function saveToOutbox(item: OutboxItem): Promise<SendResult> {
-  enqueue(item)
-  return sendOne(item)
+/**
+ * SAVE: queue first, then send. `queued` is false when storage refused the write: the caller must
+ * then keep the draft, because the workout lives only in memory.
+ */
+export function saveToOutbox(item: OutboxItem): { queued: boolean; sending: Promise<SendResult> } {
+  const queued = enqueue(item)
+  return { queued, sending: sendOne(item) }
 }
 
 /** Tells Today that the list changed (a save, an upload or a delete) so it reloads. */
