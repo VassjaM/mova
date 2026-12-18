@@ -5,6 +5,7 @@ import { nameOf } from '../auth/profileCache'
 import { useSignedIn } from '../auth/useAuth'
 import { useWeeklyGoal } from '../goals/useWeeklyGoal'
 import { currentEntry, formatKg, useBodyWeightLog } from '../profile/bodyWeight'
+import { StatsDashboard } from '../stats/StatsDashboard'
 import { ExerciseList } from '../progress/ExerciseList'
 import { dayMonth, weekStartOf } from '../workouts/week'
 import { useToday } from '../workouts/useToday'
@@ -29,6 +30,8 @@ export function MePanel() {
             <p className="type-label text-text-mid">@{profile.username}</p>
           </div>
         </header>
+
+        <StatsDashboard />
 
         <div className="card-grid">
           <Card pressable onClick={() => openSheet('profile')}>
