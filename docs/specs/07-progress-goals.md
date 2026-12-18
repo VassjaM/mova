@@ -1,6 +1,6 @@
 # Spec 07 – Progress & goals (Phase 5)
 
-> Status: **Draft v2 – waiting for answers to §0.1.**
+> Status: **Approved (2026-12-18).** §0.1 P1–P4 accepted as recommended.
 > Author: advisor · Date: 2026-12-18 · Branch (after approval): `feature/progress-goals` (from `staging`)
 > Sources: PLAN.md §2, §4.2, §6.1, §9, §9.1, §10.2, §14 (row 5), §16 · `docs/NEXT.md` · `docs/decisions.md` (all 2026-12-18 entries) · specs 01 (§3.2.2 gold, §3.3 chart rule, §7 motion, §8.5 ProgressRing), 02 (§4 pager gestures, §6.1 sheets: one level, swap), 03, 05, 06 (§4.1, §4.3.1, §4.6.1, §4.9, §7, §8, §9.3–9.4, §10, §19) · `supabase/migrations/20261217000400_focus_flow.sql` · `src/features/workouts/*`, `src/features/today/TodayPanel.tsx`, `src/features/me/MePanel.tsx`, `src/features/exercises/StartFrom.tsx`, `src/features/profile/*`, `src/components/ProgressRing.tsx`, `src/app/sheets.ts`, `src/lib/motion.ts`, `src/styles/tokens.css` · research §19 (v1 + v2: stats dashboards, calendars, streaks, sparse body weight).
 > Builds on spec 06 without changing its rules: week model Mon–Sun local time, week lock, `save_workout` as the only write path, body weight owner-only, volume formula `setVolume` = SQL `case`. **One deliberate change to spec 06:** the body weight used for a workout's volume now comes from the dated body weight log ("last known value at the workout date", §0 Q13, §9.7) instead of the per-workout snapshot.
