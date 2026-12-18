@@ -5,6 +5,7 @@ import { readLastSetsCache, readRestSec } from '../exercises/catalog'
 import { ExercisePicker, type PickResult } from '../exercises/ExercisePicker'
 import { useSignedIn } from '../auth/useAuth'
 import { refreshBodyWeightOnce } from '../profile/bodyWeight'
+import { refreshRecordsOnce } from '../progress/useRecords'
 import { DEFAULT_REST_SEC, createDraft, exerciseFromCatalog, saveDraft, useDraft } from './draft'
 
 /** Start sheet (spec 06 §4.3): pick exercises in order, then the workout replaces the sheet. */
@@ -16,6 +17,8 @@ export function StartSheet(_props: { tab: TabId; params: Record<string, string |
   // The picker and the summary both want a fresh body weight (spec 06 §9.2)
   useEffect(() => {
     refreshBodyWeightOnce(userId)
+    // All-time bests for the live PR chip (spec 07 §4.5)
+    refreshRecordsOnce(userId)
   }, [userId])
 
   // A workout is already open on this device: continue it instead of starting another

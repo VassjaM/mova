@@ -12,6 +12,9 @@ import { usePrefs } from '../../lib/prefs'
 import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
 import { entryAt, formatKg, refreshBodyWeightOnce, useBodyWeightLog } from '../profile/bodyWeight'
+import { NewRecords, type RecordRow } from '../progress/NewRecords'
+import { workoutRecords } from '../progress/records'
+import { applyWorkoutToRecords, loadRecords, recordsAreStale, recordsStore } from '../progress/useRecords'
 import { clearDraft, totalSets, updateDraft, useDraft, type WorkoutDraft } from './draft'
 import { buildOutboxItem, buildPayload, discardOutboxItem, readOutbox, retryItem, saveToOutbox, type SendResult } from './outbox'
 import { formatValues } from './suggest'
@@ -106,6 +109,9 @@ export default function SummaryPage() {
   const lockSwitch = (location.state as { lockSwitch?: boolean } | null)?.lockSwitch === true
   const log = useBodyWeightLog(userId, { refresh: false })
   const [finishedAt] = useState(() => new Date())
+  // All-time bests from before this workout, frozen at mount: SAVE folds the workout into the cache,
+  // and the records would vanish (spec 07 §4.6)
+  const [bests, setBests] = useState(() => recordsStore.get(userId)?.byExercise ?? null)
   const [saving, setSaving] = useState(false)
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
   const headlineRef = useRef<HTMLHeadingElement>(null)
@@ -116,6 +122,18 @@ export default function SummaryPage() {
     document.title = 'Summary · MOVA'
     refreshBodyWeightOnce(userId)
   }, [userId])
+
+  // A cache older than this app session refreshes once; NEW RECORDS updates in place (spec 07 §4.6)
+  useEffect(() => {
+    if (frozen || !navigator.onLine || (bests !== null && !recordsAreStale(userId))) return
+    let alive = true
+    void loadRecords(userId).then((ok) => {
+      if (alive && ok) setBests(recordsStore.get(userId)?.byExercise ?? null)
+    })
+    return () => {
+      alive = false
+    }
+  }, [userId, frozen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The week closed under the focus screen: land on the headline; the notice below is announced
   useEffect(() => {
@@ -152,8 +170,16 @@ export default function SummaryPage() {
   const volume = workoutVolume(draft, bodyEntry?.kg ?? null)
   const times = workoutTimes(draft, prefs.showTimes, finishedAt)
   const minutes = times ? durationMinutes(times.startedAt, times.finishedAt) : null
+  const showDurationTile = prefs.showTimes && minutes !== null
   const groups = readCatalogCache(userId)?.groups ?? []
   const filled = draft.exercises.filter((e) => e.sets.length > 0)
+  const recordRows: RecordRow[] = bests
+    ? filled
+        .map((e) => ({ exerciseId: e.exerciseId, name: e.name, records: workoutRecords(bests[e.exerciseId] ?? { sessionCount: 0, lastDate: null, weightKg: null, weightReps: null, e1rmKg: null, reps: null, addedKg: null, addedReps: null, durationSec: null }, e.sets, e.kind, e.allowsAddedWeight) }))
+        .filter((row) => row.records.length > 0)
+    : []
+  // R2 starts a beat after the last stat tile starts
+  const lastTileDelay = sequence.focus.headlineDelay + sequence.focus.statDelays[showDurationTile ? 3 : 2]
   const auto = draftTitle({ title: '', exercises: draft.exercises }, groups)
   const tooLate = lock === 'tooLate'
   const readOnly = closed || outcome.kind !== 'idle'
@@ -177,6 +203,12 @@ export default function SummaryPage() {
     const item = buildOutboxItem(draft, payload, draftTitle(draft, groups), bodyEntry?.kg ?? null)
     // Queue first, then delete the draft: a crash in between leaves both, which is harmless (same id).
     // When storage refuses the queue write, the draft stays: the workout would live only in memory.
+    // The next workout compares against this one at once, also when it is only queued (spec 07 §9.2)
+    applyWorkoutToRecords(
+      userId,
+      filled.map((e) => ({ exerciseId: e.exerciseId, sets: e.sets })),
+      draft.workoutDate,
+    )
     const { queued, sending } = saveToOutbox(item)
     if (queued) clearDraft()
     const result = await sending
@@ -211,7 +243,7 @@ export default function SummaryPage() {
     else navigate('/workout', { replace: true, state: { inApp: true } })
   }
 
-  const showDuration = prefs.showTimes && minutes !== null
+  const showDuration = showDurationTile
   const dur = minutes !== null ? formatDurationTile(minutes) : null
 
   return (
@@ -253,6 +285,8 @@ export default function SummaryPage() {
                 : 'Add your body weight in Me → Body weight to count it in volume.'}
             </p>
           ) : null}
+
+          <NewRecords rows={recordRows} full={rewardMotion} startAfter={lastTileDelay + sequence.progress.recordsAfter} />
 
           <section aria-label="Exercises" className="flex flex-col">
             {filled.map((e) => {

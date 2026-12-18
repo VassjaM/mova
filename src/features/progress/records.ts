@@ -227,3 +227,23 @@ export function previousText(type: PrType, previous: number | null): string {
   if (previous === null) return ''
   return `(was ${type === 'weight' || type === 'e1rm' ? formatNumber(type === 'e1rm' ? displayE1rm(previous) : previous) : valueText(type, previous).replace(' kg', '')})`
 }
+
+/** Spoken value of a record for the hold announcement, e.g. "102.5 kilograms". */
+export function spokenRecord(type: PrType, set: SetValues): string {
+  const value = valueOf(set, type) ?? 0
+  switch (type) {
+    case 'weight':
+      return `${formatNumber(value)} kilograms`
+    case 'e1rm':
+      return `${formatNumber(displayE1rm(value))} kilograms`
+    case 'reps':
+      return `${formatNumber(value)} reps`
+    case 'added':
+      return `${formatNumber(value)} kilograms extra weight`
+    case 'duration':
+      return `${formatClock(value)} minutes`
+  }
+}
+
+/** True when this set has a value for the type (used to describe the chip for screen readers). */
+export const setHasRecordType = (set: SetValues, type: PrType): boolean => valueOf(set, type) !== null
