@@ -13,6 +13,7 @@ export const DEFAULT_REST_SEC = 90
 export const DEFAULT_TARGET_SETS = 3
 export const MAX_EXERCISES = 30
 export const MAX_SETS_PER_EXERCISE = 50
+export const MAX_TOTAL_SETS = 300 // the server raises too_many_sets above this
 
 export interface DraftSet extends SetValues {
   loggedAt: string
@@ -44,7 +45,8 @@ export interface WorkoutDraft {
   source: DraftSource
   updatedAt: string
   current: number
-  rest: { endsAt: string; totalSec: number } | null
+  /** `exerciseId` is the exercise whose set started the rest (optional: older drafts have none). */
+  rest: { endsAt: string; totalSec: number; exerciseId?: string } | null
   title: string
   note: string
   bodyWeightKg: number | null
@@ -216,6 +218,14 @@ export const getDraft = (userId: string): WorkoutDraft | null => (snapshot?.user
 export const hasDraftOf = (userId: string): boolean => getDraft(userId) !== null
 
 export function saveDraft(draft: WorkoutDraft): void {
+  // Another user's draft (left behind by an involuntary sign-out) is set aside, never silently overwritten
+  if (snapshot && snapshot.userId !== draft.userId) {
+    try {
+      localStorage.setItem(BROKEN_KEY, JSON.stringify(snapshot))
+    } catch {
+      // Storage unavailable
+    }
+  }
   write({ ...draft, updatedAt: new Date().toISOString() })
 }
 

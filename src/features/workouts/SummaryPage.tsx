@@ -25,18 +25,20 @@ import {
   workoutTimes,
   workoutVolume,
 } from './summary'
-import { autoTitle, groupKeysBySets } from './title'
+import { draftTitle } from './title'
 import { useWeekLock } from './useWeekLock'
 import { shortDate, weekLabel } from './week'
 
 const rejectionOf = (id: string): string => readOutbox().find((i) => i.payload.id === id)?.error ?? 'rejected'
 
-type Outcome = { kind: 'idle' } | { kind: 'saved' } | { kind: 'pending' } | { kind: 'rejected'; error: string; id: string }
+type Outcome = { kind: 'idle' } | { kind: 'saved' } | { kind: 'pending' } | { kind: 'unstored' } | { kind: 'rejected'; error: string; id: string }
 
 function StatTile({ label, unit, value, format, delay, animate, wide }: { label: string; unit: string; value: number; format: (n: number) => string; delay: number; animate: boolean; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const numberRef = useRef<HTMLSpanElement>(null)
   const final = format(value)
+  // The entrance plays once; a later value change (body weight refresh) only swaps the text
+  const played = useRef(false)
 
   useGSAP(
     () => {
@@ -44,14 +46,15 @@ function StatTile({ label, unit, value, format, delay, animate, wide }: { label:
       const number = numberRef.current
       if (!tile || !number) return
       number.textContent = final
-      if (!animate) return
+      if (!animate || played.current) return
       // F18: the tile enters, its number counts up and ends on the exact value
       const counter = { v: 0 }
       let cancelled = false
-      gsap.set(tile, { opacity: 0, y: sequence.focus.rowY })
+      gsap.set(tile, { opacity: 0, y: sequence.focus.statY })
       number.textContent = format(0)
       void whenSplashLeaving().then(() => {
         if (cancelled) return
+        played.current = true
         gsap.to(tile, { opacity: 1, y: 0, duration: duration.base, delay, ease: ease.snappy })
         gsap.to(counter, {
           v: value,
@@ -100,6 +103,7 @@ export default function SummaryPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const reduced = useReducedMotion()
+  const lockSwitch = (location.state as { lockSwitch?: boolean } | null)?.lockSwitch === true
   const bodyWeight = useBodyWeight(userId)
   const [finishedAt] = useState(() => new Date())
   const [saving, setSaving] = useState(false)
@@ -112,6 +116,11 @@ export default function SummaryPage() {
     document.title = 'Summary · MOVA'
     refreshBodyWeightOnce(userId)
   }, [userId])
+
+  // The week closed under the focus screen: land on the headline; the notice below is announced
+  useEffect(() => {
+    if (lockSwitch) headlineRef.current?.focus({ preventScroll: true })
+  }, [lockSwitch])
 
   // The body weight shown here is the one that is saved (snapshot, spec 06 §10.6)
   useEffect(() => {
@@ -149,7 +158,7 @@ export default function SummaryPage() {
   const minutes = times ? durationMinutes(times.startedAt, times.finishedAt) : null
   const groups = readCatalogCache(userId)?.groups ?? []
   const filled = draft.exercises.filter((e) => e.sets.length > 0)
-  const auto = autoTitle(groupKeysBySets(filled, groups), filled.map((e) => e.name), groups)
+  const auto = draftTitle({ title: '', exercises: draft.exercises }, groups)
   const tooLate = lock === 'tooLate'
   const readOnly = closed || outcome.kind !== 'idle'
   const day = draft.workoutDate ? `${shortDate(draft.workoutDate)} · ${weekLabel(draft.workoutDate)}` : ''
@@ -166,14 +175,23 @@ export default function SummaryPage() {
   const save = async () => {
     if (saving || !draft.workoutDate) return
     setSaving(true)
+    setOutcome({ kind: 'idle' })
     setFrozen(draft)
     const payload = buildPayload(draft, { showTimes: prefs.showTimes, finishedAt })
-    const item = buildOutboxItem(draft, payload, payload.title ?? auto)
-    // Queue first, then delete the draft: a crash in between leaves both, which is harmless (same id)
-    const sending = saveToOutbox(item)
-    clearDraft()
+    const item = buildOutboxItem(draft, payload, draftTitle(draft, groups))
+    // Queue first, then delete the draft: a crash in between leaves both, which is harmless (same id).
+    // When storage refuses the queue write, the draft stays: the workout would live only in memory.
+    const { queued, sending } = saveToOutbox(item)
+    if (queued) clearDraft()
     const result = await sending
     setSaving(false)
+    if (!queued) {
+      if (result === 'saved') clearDraft()
+      else if (result === 'pending') {
+        setOutcome({ kind: 'unstored' })
+        return
+      }
+    }
     // A rejected item keeps its error code in the outbox
     settle(result, payload.id, result === 'rejected' ? rejectionOf(payload.id) : undefined)
   }
@@ -254,7 +272,7 @@ export default function SummaryPage() {
       )}
 
       {closed ? (
-        <p className="type-body-m text-text-mid">
+        <p className="type-body-m text-text-mid" role={lockSwitch ? 'alert' : undefined}>
           {tooLate ? `Too late to save: ${week} closed more than a week ago.` : `${week} is closed. You can save what you logged or discard it.`}
         </p>
       ) : null}
@@ -303,6 +321,16 @@ export default function SummaryPage() {
             <Button variant="primary" size="l" className="w-full" onClick={() => navigate('/today', { replace: true })}>
               DONE
             </Button>
+          </>
+        ) : outcome.kind === 'unstored' ? (
+          <>
+            <p className="type-body-m text-text-mid" role="alert">
+              Can't save on this phone. Stay online and try again.
+            </p>
+            <Button variant="primary" size="l" className="w-full" loading={saving} onClick={() => void save()}>
+              TRY AGAIN
+            </Button>
+            <ArmedButton label="DISCARD" armedLabel="TAP AGAIN TO DISCARD" onConfirm={discard} />
           </>
         ) : outcome.kind === 'rejected' ? (
           <>

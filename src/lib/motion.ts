@@ -72,6 +72,7 @@ export const sequence = {
     savedHold: 0.6, // F20: "SAVED" stays this long before navigating to Today
     newCardY: 12, // F20: new workout card travel in px
     rowY: 8, // F16: added overview row travel in px
+    statY: 8, // F18: summary stat tile travel in px
   },
   sheet: {
     dismissMin: 0.16, // spec 02 §6.5: fastest drag-dismiss (= duration.fast, own name for the role)

@@ -18,11 +18,13 @@ import { writeRestSec } from '../exercises/catalog'
 import type { SetValues } from '../exercises/types'
 import {
   MAX_SETS_PER_EXERCISE,
+  MAX_TOTAL_SETS,
   deleteSet,
   editSet,
   logSet,
   setCurrent,
   setPending,
+  totalSets,
   updateDraft,
   useDraftSaveFailing,
   type DraftExercise,
@@ -165,15 +167,16 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   }, [index, ex, count])
 
   // ---- logging ----
-  const closedNow = () => lockState(draft, new Date()) !== 'open'
+  // The week may end while a finger is down or a sheet is open: nothing changes after the boundary
+  const closeIfLocked = (): boolean => {
+    if (lockState(draft, new Date()) === 'open') return false
+    navigate('/workout/summary', { replace: true, state: { inApp: true, lockSwitch: true } })
+    return true
+  }
 
   const onLog = () => {
     if (!ex) return
-    // The week may have ended while the finger was down: log nothing, switch to the closed summary
-    if (closedNow()) {
-      navigate('/workout/summary', { replace: true, state: { inApp: true } })
-      return
-    }
+    if (closeIfLocked()) return
     const now = new Date()
     const values = normalizeValues(ex.kind, ex.allowsAddedWeight, currentValues())
     liveRef.current = null
@@ -183,7 +186,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
       const logged = logSet(d, index, values, now)
       // Rest starts after every logged set (times on only)
       return prefs.showTimes
-        ? { ...logged, rest: { endsAt: new Date(now.getTime() + ex.restSec * 1000).toISOString(), totalSec: ex.restSec } }
+        ? { ...logged, rest: { endsAt: new Date(now.getTime() + ex.restSec * 1000).toISOString(), totalSec: ex.restSec, exerciseId: ex.exerciseId } }
         : logged
     })
     // F8: the check stays a moment, then the button resets for the next set
@@ -191,7 +194,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   }
 
   const saveEdit = () => {
-    if (editing === null) return
+    if (editing === null || closeIfLocked()) return
     const values = normalizeValues(ex!.kind, ex!.allowsAddedWeight, currentValues())
     const at = editing
     setEditing(null)
@@ -200,7 +203,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
     updateDraft((d) => editSet(d, index, at, values))
   }
   const removeSet = () => {
-    if (editing === null) return
+    if (editing === null || closeIfLocked()) return
     const at = editing
     setEditing(null)
     liveRef.current = null
@@ -233,12 +236,16 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
     if (!rest || !ex) return
     const endsAt = new Date(new Date(rest.endsAt).getTime() + delta * 1000)
     const total = Math.min(Math.max(rest.totalSec + delta, 15), 600)
-    const restSec = Math.min(Math.max(ex.restSec + delta, 15), 600)
-    writeRestSec(userId, ex.exerciseId, restSec)
+    // The rest belongs to the exercise whose set started it, even after switching away
+    const found = rest.exerciseId ? draft.exercises.findIndex((e) => e.exerciseId === rest.exerciseId) : -1
+    const ownerIndex = found >= 0 ? found : index
+    const owner = draft.exercises[ownerIndex]
+    const restSec = Math.min(Math.max(owner.restSec + delta, 15), 600)
+    writeRestSec(userId, owner.exerciseId, restSec)
     updateDraft((d) => ({
       ...d,
-      rest: endsAt.getTime() <= Date.now() ? null : { endsAt: endsAt.toISOString(), totalSec: total },
-      exercises: d.exercises.map((e, i) => (i === index ? { ...e, restSec } : e)),
+      rest: endsAt.getTime() <= Date.now() ? null : { ...rest, endsAt: endsAt.toISOString(), totalSec: total },
+      exercises: d.exercises.map((e, i) => (i === ownerIndex ? { ...e, restSec } : e)),
     }))
   }
   const endRest = () => updateDraft((d) => ({ ...d, rest: null }))
@@ -496,7 +503,9 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   }
 
   const next = draft.exercises[index + 1]
-  const setsLeft = ex ? ex.sets.length >= MAX_SETS_PER_EXERCISE : false
+  const exerciseFull = ex ? ex.sets.length >= MAX_SETS_PER_EXERCISE : false
+  const workoutFull = totalSets(draft) >= MAX_TOTAL_SETS
+  const setsLeft = exerciseFull || workoutFull
   const nextSet = ex ? ex.sets.length + 1 : 1
   const target = ex ? ex.targetSets : 0
   const holdLabel = ex ? `Log set ${nextSet} of ${Math.max(target, nextSet)}, ${describeValues(normalizeValues(ex.kind, ex.allowsAddedWeight, currentValues()), ex.kind)}` : 'Log set'
@@ -574,7 +583,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
             />
           )
         ) : null}
-        {setsLeft ? <p className="type-body-s text-text-low">50 sets max</p> : null}
+        {setsLeft ? <p className="type-body-s text-text-low">{workoutFull ? `${MAX_TOTAL_SETS} sets max` : `${MAX_SETS_PER_EXERCISE} sets max`}</p> : null}
 
         {/* Strip: previous, overview handle, next */}
         <div className="flex h-14 w-full items-center gap-1">

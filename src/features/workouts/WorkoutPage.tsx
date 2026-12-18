@@ -86,7 +86,7 @@ export default function WorkoutPage() {
   if (sub !== '' && !sheetId) return <Navigate to="/workout" replace />
   if (!draft) return <Navigate to="/today" replace />
   // A draft whose week has ended can only be saved as it is or discarded (spec 06 §4.4.6)
-  if (lock !== 'open') return <Navigate to="/workout/summary" replace state={{ inApp: true }} />
+  if (lock !== 'open') return <Navigate to="/workout/summary" replace state={{ inApp: true, lockSwitch: true }} />
 
   const jump = (index: number) => {
     instantRef.current = true
