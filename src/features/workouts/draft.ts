@@ -33,7 +33,7 @@ export interface DraftExercise {
   sets: DraftSet[]
 }
 
-export type DraftSource = { kind: 'new' } | { kind: 'repeat'; workoutId: string }
+export type DraftSource = { kind: 'new' } | { kind: 'repeat'; workoutId: string } | { kind: 'routine'; routineId: string }
 
 export interface WorkoutDraft {
   v: 1

@@ -23,7 +23,10 @@ export interface SaveWorkoutPayload {
   note: string | null
   started_at: string | null
   finished_at: string | null
-  body_weight_kg: number | null
+  /** Phase 4 snapshot; the new client omits it, the server reads the body weight log (spec 07 §9.7). */
+  body_weight_kg?: number | null
+  /** The routine this workout started from (spec 07 §9.4); the server drops a foreign or deleted one. */
+  routine_id?: string | null
   exercises: {
     exercise_id: string
     sets: {
@@ -65,7 +68,7 @@ export function buildPayload(
     note: draft.note.trim() || null,
     started_at: times?.startedAt ?? null,
     finished_at: times?.finishedAt ?? null,
-    body_weight_kg: draft.bodyWeightKg,
+    routine_id: draft.source.kind === 'routine' ? draft.source.routineId : null,
     exercises: draft.exercises
       .filter((e) => e.sets.length > 0)
       .map((e) => ({
@@ -81,9 +84,10 @@ export function buildPayload(
   }
 }
 
-export function buildOutboxItem(draft: WorkoutDraft, payload: SaveWorkoutPayload, title: string): OutboxItem {
+export function buildOutboxItem(draft: WorkoutDraft, payload: SaveWorkoutPayload, title: string, bodyWeightKg: number | null): OutboxItem {
   const sets = draft.exercises.reduce((n, e) => n + e.sets.length, 0)
-  const volume = workoutVolume(draft, draft.bodyWeightKg)
+  // Same as-of value as the summary (spec 07 §9.7)
+  const volume = workoutVolume(draft, bodyWeightKg)
   return {
     userId: draft.userId,
     payload,

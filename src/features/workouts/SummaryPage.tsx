@@ -11,7 +11,7 @@ import { duration, ease, sequence } from '../../lib/motion'
 import { usePrefs } from '../../lib/prefs'
 import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
-import { refreshBodyWeightOnce, useBodyWeight } from '../profile/bodyWeight'
+import { entryAt, formatKg, refreshBodyWeightOnce, useBodyWeightLog } from '../profile/bodyWeight'
 import { clearDraft, totalSets, updateDraft, useDraft, type WorkoutDraft } from './draft'
 import { buildOutboxItem, buildPayload, discardOutboxItem, readOutbox, retryItem, saveToOutbox, type SendResult } from './outbox'
 import { formatValues } from './suggest'
@@ -27,7 +27,7 @@ import {
 } from './summary'
 import { draftTitle } from './title'
 import { useWeekLock } from './useWeekLock'
-import { shortDate, weekLabel, weekStartOf } from './week'
+import { deviceTimeZone, localDateIn, shortDate, weekLabel, weekStartOf } from './week'
 
 const rejectionOf = (id: string): string => readOutbox().find((i) => i.payload.id === id)?.error ?? 'rejected'
 
@@ -104,7 +104,7 @@ export default function SummaryPage() {
   const location = useLocation()
   const reduced = useReducedMotion()
   const lockSwitch = (location.state as { lockSwitch?: boolean } | null)?.lockSwitch === true
-  const bodyWeight = useBodyWeight(userId)
+  const log = useBodyWeightLog(userId, { refresh: false })
   const [finishedAt] = useState(() => new Date())
   const [saving, setSaving] = useState(false)
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
@@ -121,12 +121,6 @@ export default function SummaryPage() {
   useEffect(() => {
     if (lockSwitch) headlineRef.current?.focus({ preventScroll: true })
   }, [lockSwitch])
-
-  // The body weight shown here is the one that is saved (snapshot, spec 06 §10.6)
-  useEffect(() => {
-    if (frozen) return
-    updateDraft((d) => (d.bodyWeightKg === bodyWeight ? d : { ...d, bodyWeightKg: bodyWeight }))
-  }, [bodyWeight, frozen])
 
   const closed = lock !== 'open'
   const rewardMotion = !closed && !reduced
@@ -153,7 +147,9 @@ export default function SummaryPage() {
   if (!draft) return <Navigate to="/today" replace />
 
   const sets = totalSets(draft)
-  const volume = workoutVolume(draft, draft.bodyWeightKg)
+  // The body weight in effect at the workout's date counts (spec 07 §9.7); none = only added weight
+  const bodyEntry = entryAt(log.entries, draft.workoutDate ?? localDateIn(draft.timeZone ?? deviceTimeZone(), new Date()))
+  const volume = workoutVolume(draft, bodyEntry?.kg ?? null)
   const times = workoutTimes(draft, prefs.showTimes, finishedAt)
   const minutes = times ? durationMinutes(times.startedAt, times.finishedAt) : null
   const groups = readCatalogCache(userId)?.groups ?? []
@@ -178,7 +174,7 @@ export default function SummaryPage() {
     setOutcome({ kind: 'idle' })
     setFrozen(draft)
     const payload = buildPayload(draft, { showTimes: prefs.showTimes, finishedAt })
-    const item = buildOutboxItem(draft, payload, draftTitle(draft, groups))
+    const item = buildOutboxItem(draft, payload, draftTitle(draft, groups), bodyEntry?.kg ?? null)
     // Queue first, then delete the draft: a crash in between leaves both, which is harmless (same id).
     // When storage refuses the queue write, the draft stays: the workout would live only in memory.
     const { queued, sending } = saveToOutbox(item)
@@ -250,8 +246,12 @@ export default function SummaryPage() {
           {prefs.showTimes && minutes === null && draft.workoutDate ? (
             <p className="type-body-s -mt-3 text-text-low">Spread over several days: no duration.</p>
           ) : null}
-          {hasBodyweightSets(draft) && draft.bodyWeightKg === null ? (
-            <p className="type-body-s -mt-3 text-text-low">Bodyweight sets count only extra weight. Add your body weight in Me → Profile to count it.</p>
+          {hasBodyweightSets(draft) ? (
+            <p className="type-body-s -mt-3 text-text-low">
+              {bodyEntry
+                ? `Volume includes your body weight of ${formatKg(bodyEntry.kg)} kg (since ${shortDate(bodyEntry.measuredOn).slice(4)}).`
+                : 'Add your body weight in Me → Body weight to count it in volume.'}
+            </p>
           ) : null}
 
           <section aria-label="Exercises" className="flex flex-col">

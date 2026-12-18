@@ -4,6 +4,7 @@ import { GoalSheet } from '../features/goals/GoalSheet'
 import { InvitesSheet } from '../features/invites/InvitesSheet'
 import { DemoSheet } from '../features/placeholder/DemoSheet'
 import { demoTitle } from '../features/placeholder/data'
+import { BodyWeightSheet } from '../features/profile/BodyWeightSheet'
 import { ProfileSheet } from '../features/profile/ProfileSheet'
 import { StartSheet } from '../features/workouts/StartSheet'
 import { cachedWorkoutTitle } from '../features/workouts/useRecentWorkouts'
@@ -13,7 +14,7 @@ import type { TabId } from './tabs'
 export type SheetParams = Record<string, string | undefined>
 
 export interface SheetDef {
-  id: 'demo' | 'profile' | 'invites' | 'start' | 'workout' | 'goal' // union grows per phase
+  id: 'demo' | 'profile' | 'invites' | 'start' | 'workout' | 'goal' | 'body-weight' // union grows per phase
   /** React Router pattern relative to the tab. It must start with the id (openSheet builds the URL from it). */
   path: string
   title: (params: SheetParams) => string
@@ -28,6 +29,7 @@ export const SHEETS: SheetDef[] = [
   { id: 'start', path: 'start', title: () => 'Start workout', Component: StartSheet },
   // The title comes from the cached Today list; until that is known it is just "Workout"
   { id: 'workout', path: 'workout/:id', title: (params) => (params.id && cachedWorkoutTitle(params.id)) || 'Workout', Component: WorkoutDetailSheet },
+  { id: 'body-weight', path: 'body-weight', title: () => 'Body weight', Component: BodyWeightSheet },
   { id: 'goal', path: 'goal', title: () => 'Weekly goal', Component: GoalSheet },
   { id: 'invites', path: 'invites', title: () => 'Invites', Component: InvitesSheet, adminOnly: true },
 ]

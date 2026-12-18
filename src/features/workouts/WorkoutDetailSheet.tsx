@@ -3,10 +3,11 @@ import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
-import { formatNumber } from '../../lib/format'
 import { usePrefs } from '../../lib/prefs'
 import { removeKey } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
+import { useSignedIn } from '../auth/useAuth'
+import { entryAt, formatKg, useBodyWeightLog } from '../profile/bodyWeight'
 import { LAST_SETS_KEY, LAST_WORKOUT_KEY, toSetValues } from '../exercises/catalog'
 import type { ExerciseKind, SetValues } from '../exercises/types'
 import { emitWorkoutsChanged } from './outbox'
@@ -27,7 +28,6 @@ interface Detail {
   note: string | null
   startedAt: string | null
   finishedAt: string | null
-  bodyWeightKg: number | null
   exercises: { name: string; kind: ExerciseKind; sets: SetValues[] }[]
 }
 
@@ -38,7 +38,6 @@ type Row = {
   note: string | null
   started_at: string | null
   finished_at: string | null
-  body_weight_kg: number | null
   workout_sets: {
     position: number
     set_number: number
@@ -69,7 +68,6 @@ function toDetail(row: Row): Detail {
     note: row.note,
     startedAt: row.started_at,
     finishedAt: row.finished_at,
-    bodyWeightKg: row.body_weight_kg === null ? null : Number(row.body_weight_kg),
     exercises: [...byPosition.entries()].sort((a, b) => a[0] - b[0]).map(([, e]) => e),
   }
 }
@@ -89,6 +87,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<string, string | undefined> }) {
   const id = params.id ?? ''
   const { closeSheet } = useShell()
+  const { userId } = useSignedIn()
+  const log = useBodyWeightLog(userId)
   const prefs = usePrefs()
   const [detail, setDetail] = useState<Detail | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading')
@@ -102,7 +102,7 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
     const { data, error } = await supabase
       .from('workouts')
       .select(
-        'id, workout_date, week_start, title, started_at, finished_at, note, body_weight_kg, workout_sets(position, set_number, reps, weight_kg, added_weight_kg, duration_sec, exercise:exercises(id, name, kind, muscle_group))',
+        'id, workout_date, week_start, title, started_at, finished_at, note, workout_sets(position, set_number, reps, weight_kg, added_weight_kg, duration_sec, exercise:exercises(id, name, kind, muscle_group))',
       )
       .eq('id', id)
       .maybeSingle()
@@ -152,7 +152,9 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
   }
 
   const sets = detail.exercises.reduce((n, e) => n + e.sets.length, 0)
-  const volume = detail.exercises.reduce((sum, e) => sum + e.sets.reduce((s, set) => s + setVolume(set, detail.bodyWeightKg), 0), 0)
+  // Volume uses the body weight in effect at the workout's date (spec 07 §9.7)
+  const bodyEntry = entryAt(log.entries, detail.workoutDate)
+  const volume = detail.exercises.reduce((sum, e) => sum + e.sets.reduce((s, set) => s + setVolume(set, bodyEntry?.kg ?? null), 0), 0)
   const hasTimes = prefs.showTimes && detail.startedAt && detail.finishedAt
   const duration = hasTimes ? formatDurationTile(durationMinutes(detail.startedAt!, detail.finishedAt!)) : null
   const hasBodyweight = detail.exercises.some((e) => e.kind === 'bodyweight')
@@ -171,8 +173,8 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
         {volume > 0 ? <Tile label="VOLUME" value={`${formatVolume(volume)} KG`} /> : null}
         <Tile label="EXERCISES" value={String(detail.exercises.length)} />
       </div>
-      {hasBodyweight && detail.bodyWeightKg !== null ? (
-        <p className="type-body-s -mt-2 text-text-low">Volume includes your body weight of {formatNumber(detail.bodyWeightKg)} kg.</p>
+      {hasBodyweight && bodyEntry ? (
+        <p className="type-body-s -mt-2 text-text-low">Volume includes your body weight of {formatKg(bodyEntry.kg)} kg.</p>
       ) : null}
 
       <div className="flex flex-col gap-4">
