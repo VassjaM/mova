@@ -220,6 +220,7 @@ export function TodayPanel() {
               <GoalCard
                 userId={userId}
                 count={weekCount}
+                countSettled={recent.fresh && !recent.stale}
                 goal={goals.goalOf(thisWeek)}
                 change={goalChange(goals.rows, thisWeek)}
                 thisWeek={thisWeek}

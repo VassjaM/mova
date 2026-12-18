@@ -6,7 +6,7 @@ import { SegmentedControl } from '../../components/SegmentedControl'
 import { monthGrid, weekState, type WeekState } from '../calendar/calendar'
 import { CalendarGrid } from '../calendar/CalendarGrid'
 import { GoalCard } from '../goals/GoalCard'
-import { goalChange, shouldCelebrate, type CelebratedFlag, type GoalRow } from '../goals/goal'
+import { goalChange, shouldCelebrate, shouldResetCelebration, type CelebratedFlag, type GoalRow } from '../goals/goal'
 import type { WorkoutSavedEvent } from '../goals/saveEvent'
 import { bodyWeightAt, type BodyWeightEntry } from '../profile/bodyWeight'
 import { NewRecords, type RecordRow } from '../progress/NewRecords'
@@ -85,6 +85,14 @@ export function ProgressSection() {
     setWorkouts(next)
     if (celebrate && goal !== null) setFlag({ weekStart: week, target: goal })
     setVerdict(celebrate ? `G3 plays (count ${next}, goal ${goal})` : `no celebration (count ${next}, goal ${goal ?? 'none'})`)
+  }
+  // Same call the Today ring makes after every goal or count change: the flag is forgotten when the goal is gone or the count fell below it
+  const change = (nextGoal: number | null, nextCount: number, what: string) => {
+    const reset = shouldResetCelebration({ currentWeek: week, goal: nextGoal, count: nextCount, countSettled: true, flag })
+    setGoal(nextGoal)
+    setWorkouts(nextCount)
+    if (reset) setFlag(null)
+    setVerdict(`${what}: ${reset ? 'celebration reset, the next goal-reaching save plays G3' : 'flag kept'}`)
   }
 
   // Records checker (spec 07 §9.2)
@@ -173,14 +181,20 @@ export function ProgressSection() {
         <Button variant="secondary" size="s" onClick={save}>
           SAVE WORKOUT
         </Button>
-        <Button variant="secondary" size="s" onClick={() => setGoal((g) => Math.max(1, (g ?? 3) - 1))}>
+        <Button variant="secondary" size="s" onClick={() => change(Math.max(1, (goal ?? 3) - 1), workouts, 'Goal lowered')}>
           LOWER GOAL
         </Button>
-        <Button variant="secondary" size="s" onClick={() => setGoal((g) => Math.min(7, (g ?? 3) + 1))}>
+        <Button variant="secondary" size="s" onClick={() => change(Math.min(7, (goal ?? 3) + 1), workouts, 'Goal raised')}>
           RAISE GOAL
         </Button>
-        <Button variant="secondary" size="s" onClick={() => setGoal(null)}>
+        <Button variant="secondary" size="s" onClick={() => change(null, workouts, 'Goal removed')}>
           DELETE GOAL
+        </Button>
+        <Button variant="secondary" size="s" onClick={() => change(goal, Math.max(0, workouts - 1), 'Workout deleted')}>
+          DELETE WORKOUT
+        </Button>
+        <Button variant="secondary" size="s" onClick={() => change(3, workouts, 'Goal set to 3')}>
+          SET GOAL 3
         </Button>
         <Button
           variant="ghost"
@@ -244,6 +258,7 @@ export function ProgressSection() {
         userId="dev-ui"
         count={ringCount}
         goal={ringGoal}
+        countSettled
         change={goalChange(ringRows, week)}
         thisWeek={week}
         saveEvent={ringEvent}

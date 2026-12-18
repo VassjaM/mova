@@ -6,10 +6,11 @@ import { Card } from '../../components/Card'
 import { MorphLabel } from '../../components/MorphLabel'
 import { ProgressRing } from '../../components/ProgressRing'
 import { RollingNumber } from '../../components/RollingNumber'
-import { gsap, useGSAP } from '../../lib/gsap'
+// SplitText must come from lib/gsap: gsap's types declare it globally, but at runtime it only exists once imported
+import { gsap, SplitText, useGSAP } from '../../lib/gsap'
 import { haptics } from '../../lib/haptics'
 import { duration, ease, sequence } from '../../lib/motion'
-import { goalCaption, ringNote, shouldCelebrate, type CelebratedFlag, type GoalChange } from './goal'
+import { goalCaption, ringNote, shouldCelebrate, shouldResetCelebration, type CelebratedFlag, type GoalChange } from './goal'
 import { clearWorkoutSaved, SAVE_EVENT_WINDOW_MS, type WorkoutSavedEvent } from './saveEvent'
 import { celebratedStore } from './useWeeklyGoal'
 
@@ -18,17 +19,19 @@ interface Props {
   /** Saved + pending workouts of the current week (the open draft does not count). */
   count: number
   goal: number | null
+  /** True once `count` is final (list loaded + outbox); the reset rule never trusts a loading count. */
+  countSettled: boolean
   change: GoalChange | null
   thisWeek: string
   /** The one-shot event of a workout that was just saved (summary SAVE or DONE), else null. */
   saveEvent: WorkoutSavedEvent | null
   onOpen: () => void
   /** Where the last-celebrated flag lives; /dev/ui passes a throwaway one so the real flag stays untouched. */
-  flagStore?: { get(userId: string): CelebratedFlag | null; set(userId: string, flag: CelebratedFlag): void }
+  flagStore?: { get(userId: string): CelebratedFlag | null; set(userId: string, flag: CelebratedFlag): void; clear(): void }
 }
 
 /** Today's goal block (spec 07 §4.1): the "set a goal" card, or the ring with G1-G7. */
-export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onOpen, flagStore = celebratedStore }: Props) {
+export function GoalCard({ userId, count, goal, countSettled, change, thisWeek, saveEvent, onOpen, flagStore = celebratedStore }: Props) {
   const reduced = useReducedMotion()
   const rootRef = useRef<HTMLDivElement>(null)
   const ringRef = useRef<HTMLDivElement>(null)
@@ -73,6 +76,13 @@ export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onO
     if (goal !== null) flagStore.set(userId, { weekStart: thisWeek, target: goal })
     clearWorkoutSaved()
   }, [goal, thisWeek, userId, flagStore])
+
+  // Goal removed, or workouts deleted below the celebrated target: forget this week's celebration (§9.6).
+  // Not while a fresh save is being celebrated: its count may still lag behind.
+  useEffect(() => {
+    if (saveEvent !== null && Date.now() - saveEvent.at <= SAVE_EVENT_WINDOW_MS) return
+    if (shouldResetCelebration({ currentWeek: thisWeek, goal, count, countSettled, flag: flagStore.get(userId) })) flagStore.clear()
+  }, [thisWeek, goal, count, countSettled, userId, flagStore, saveEvent])
 
   // ---- G3 timing ----
   useEffect(() => {

@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import App from './App.tsx'
+import { ErrorBoundary } from './app/ErrorBoundary'
 import { startTracking } from './app/scrollMemory'
 import { installPopProbe } from './app/historyTransition'
 
@@ -31,6 +32,8 @@ document.addEventListener(
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

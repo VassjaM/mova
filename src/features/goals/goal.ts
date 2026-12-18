@@ -75,6 +75,27 @@ export interface CelebratedFlag {
   target: number
 }
 
+export interface ResetInput {
+  currentWeek: string
+  goal: number | null
+  /** Saved + pending workouts of the current week. */
+  count: number
+  /** True only once the count is final (list loaded from the network + outbox), never while loading. */
+  countSettled: boolean
+  flag: CelebratedFlag | null
+}
+
+/**
+ * Spec 07 §9.6 reset: this week's celebration is forgotten when the goal is removed, or when
+ * workouts were deleted so the settled count fell below the celebrated target. Only lowering the
+ * goal (count still at or above the target) keeps the flag, so no second celebration.
+ */
+export function shouldResetCelebration({ currentWeek, goal, count, countSettled, flag }: ResetInput): boolean {
+  if (flag === null || flag.weekStart !== currentWeek) return false
+  if (goal === null) return true
+  return countSettled && count < flag.target
+}
+
 export interface CelebrationInput {
   /** True only when Today was reached by the summary's SAVE (spec 07 §9.6 point 1). */
   workoutSaved: boolean
