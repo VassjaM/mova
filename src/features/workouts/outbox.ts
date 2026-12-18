@@ -228,3 +228,6 @@ export async function saveToOutbox(item: OutboxItem): Promise<SendResult> {
   enqueue(item)
   return sendOne(item)
 }
+
+/** Tells Today that the list changed (a save, an upload or a delete) so it reloads. */
+export const emitWorkoutsChanged = (): void => savedListeners.forEach((l) => l())

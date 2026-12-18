@@ -8,6 +8,8 @@ export interface TextFieldProps
   error?: string
   /** Static text inside the field, e.g. "@". */
   prefix?: string
+  /** Slot at the start of the field, e.g. a search icon. */
+  leading?: ReactNode
   /** Slot at the end of the field, e.g. the password visibility toggle (a 48px ghost icon button). */
   trailing?: ReactNode
   /** Safari strong-password rules, e.g. "minlength: 8;" (not part of React's typed attributes). */
@@ -25,7 +27,7 @@ function WarningIcon() {
 }
 
 /** Labelled text input (spec 05 §9.1). 17px text keeps iOS from zooming into the field. */
-export function TextField({ label, hint, error, prefix, trailing, passwordRules, disabled, ref, ...input }: TextFieldProps) {
+export function TextField({ label, hint, error, prefix, leading, trailing, passwordRules, disabled, ref, ...input }: TextFieldProps) {
   const id = useId()
   const messageId = `${id}-message`
   const message = error ?? hint
@@ -46,6 +48,7 @@ export function TextField({ label, hint, error, prefix, trailing, passwordRules,
           disabled ? 'opacity-40' : '',
         ].join(' ')}
       >
+        {leading}
         {prefix ? <span className="type-body-l mr-1 select-none text-text-mid">{prefix}</span> : null}
         <input
           {...input}

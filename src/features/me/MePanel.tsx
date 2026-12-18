@@ -1,10 +1,9 @@
 import { useShell } from '../../app/ShellContext'
 import { Avatar } from '../../components/Avatar'
-import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { nameOf } from '../auth/profileCache'
 import { useSignedIn } from '../auth/useAuth'
-import { ME_ROWS, MUSCLE_CHIPS } from '../placeholder/data'
+import { ME_ROWS } from '../placeholder/data'
 import { Filler } from '../placeholder/Filler'
 
 /** Me panel (spec 02 §7.3, spec 05 §9.5): the real profile on top, placeholder content below. */
@@ -28,18 +27,6 @@ export function MePanel() {
             <p className="type-label text-text-mid">@{profile.username}</p>
           </div>
         </header>
-
-        {/* Nested horizontal scroller on phones (opts out of the pager); the chips wrap on wide screens */}
-        <div
-          data-pager-ignore
-          className="-mx-[var(--page-x)] flex gap-2 overflow-x-auto px-[var(--page-x)] py-1 medium:mx-0 medium:flex-wrap medium:overflow-visible medium:px-0"
-        >
-          {MUSCLE_CHIPS.map((chip) => (
-            <Button key={chip} variant="secondary" size="s">
-              {chip}
-            </Button>
-          ))}
-        </div>
 
         <div className="card-grid">
           <Card pressable onClick={() => openSheet('profile')}>
