@@ -20,6 +20,8 @@ import { getSaved, setActiveTab, setSaved, snapshotActive } from './scrollMemory
 import { useShellInternals, type NavSource } from './ShellContext'
 import { TABS, type TabId } from './tabs'
 
+// The swipe state machine here has a twin in src/animations/useHorizontalSwipe.ts (used by the focus
+// screen): when you change a gesture constant or rule, change both until the Pager moves onto the hook.
 interface PagerProps {
   panels: Record<TabId, ReactNode>
   /** True while a sheet is open: gestures are ignored (spec 02 §6.8). */

@@ -80,6 +80,103 @@ export type Database = {
           },
         ]
       }
+      muscle_groups: {
+        Row: { key: string; label: string; sort_order: number }
+        // Written by migrations only (no insert/update grants)
+        Insert: { key: string; label: string; sort_order: number }
+        Update: { key?: string; label?: string; sort_order?: number }
+        Relationships: []
+      }
+      exercises: {
+        Row: {
+          id: string
+          user_id: string | null
+          slug: string | null
+          name: string
+          kind: string
+          muscle_group: string | null
+          allows_added_weight: boolean
+          archived_at: string | null
+          created_at: string
+        }
+        // The API may only insert these four columns; user_id comes from the column default
+        Insert: {
+          name: string
+          kind: string
+          muscle_group?: string | null
+          allows_added_weight?: boolean
+        }
+        Update: { name?: string; muscle_group?: string | null; archived_at?: string | null }
+        Relationships: [
+          {
+            foreignKeyName: 'exercises_muscle_group_fkey'
+            columns: ['muscle_group']
+            isOneToOne: false
+            referencedRelation: 'muscle_groups'
+            referencedColumns: ['key']
+          },
+        ]
+      }
+      workouts: {
+        Row: {
+          id: string
+          user_id: string
+          workout_date: string
+          time_zone: string
+          week_start: string // generated column
+          title: string | null
+          note: string | null
+          started_at: string | null
+          finished_at: string | null
+          body_weight_kg: number | null
+          created_at: string
+        }
+        // No insert or update grant: save_workout is the only write path
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      workout_sets: {
+        Row: {
+          id: string
+          workout_id: string
+          user_id: string
+          exercise_id: string
+          position: number
+          set_number: number
+          reps: number | null
+          weight_kg: number | null
+          added_weight_kg: number | null
+          duration_sec: number | null
+          logged_at: string
+        }
+        // Written by save_workout only
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: 'workout_sets_exercise_id_fkey'
+            columns: ['exercise_id']
+            isOneToOne: false
+            referencedRelation: 'exercises'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'workout_sets_workout_id_user_id_fkey'
+            columns: ['workout_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'workouts'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+      profiles_private: {
+        Row: { user_id: string; body_weight_kg: number | null }
+        // user_id is filled by the column default (auth.uid())
+        Insert: { body_weight_kg?: number | null }
+        Update: { body_weight_kg?: number | null }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -92,6 +189,38 @@ export type Database = {
       is_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      save_workout: {
+        Args: { p_workout: Json }
+        Returns: string
+      }
+      last_sets: {
+        Args: { p_exercise_ids?: string[] | null }
+        Returns: {
+          exercise_id: string
+          set_number: number
+          reps: number | null
+          weight_kg: number | null
+          added_weight_kg: number | null
+          duration_sec: number | null
+          workout_date: string
+        }[]
+      }
+      workout_summaries: {
+        Args: { p_before_week?: string | null; p_weeks?: number }
+        Returns: {
+          id: string
+          workout_date: string
+          week_start: string
+          title: string | null
+          started_at: string | null
+          finished_at: string | null
+          exercise_count: number
+          set_count: number
+          volume_kg: number
+          muscle_groups: string[] | null
+          exercise_names: string[] | null
+        }[]
       }
     }
     Enums: {

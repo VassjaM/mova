@@ -6,6 +6,9 @@ import { ConfigGate } from './features/auth/GateScreens'
 import LoginPage from './features/auth/LoginPage'
 import { RequireAuth } from './features/auth/RequireAuth'
 import SignupPage from './features/auth/SignupPage'
+import { OutboxSync } from './features/workouts/OutboxSync'
+import SummaryPage from './features/workouts/SummaryPage'
+import WorkoutPage from './features/workouts/WorkoutPage'
 
 // Separate chunk: the styleguide never grows the main bundle
 const StyleguidePage = lazy(() => import('./features/dev-ui/StyleguidePage'))
@@ -17,6 +20,7 @@ function App() {
       <AuthProvider>
         {/* One static grain layer over everything (the sheet adds its own, see SheetShell) */}
         <div className="grain" aria-hidden="true" />
+        <OutboxSync />
         <Routes>
           <Route
             path="/dev/ui"
@@ -40,6 +44,23 @@ function App() {
               <ConfigGate>
                 <SignupPage />
               </ConfigGate>
+            }
+          />
+          {/* The focus flow owns the whole screen: outside the shell, no pager, no bar (spec 06 §3.1) */}
+          <Route
+            path="/workout/summary"
+            element={
+              <RequireAuth>
+                <SummaryPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/workout/*"
+            element={
+              <RequireAuth>
+                <WorkoutPage />
+              </RequireAuth>
             }
           />
           <Route path="/" element={<Navigate to="/today" replace />} />

@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Database } from '../../lib/database.types'
+import { readUserCache, writeJson } from '../../lib/storage'
+import { supabase } from '../../lib/supabase'
+import { onWorkoutSaved } from './outbox'
+import { autoTitle } from './title'
+
+export type WorkoutSummaryRow = Database['public']['Functions']['workout_summaries']['Returns'][number]
+
+export const RECENT_KEY = 'mova.recentWorkouts'
+const WEEKS_PER_PAGE = 4
+
+interface Cache {
+  userId: string
+  rows: WorkoutSummaryRow[]
+}
+
+/** Own title, else the auto title from muscle groups (spec 06 §9.1). */
+export function titleOfRow(row: Pick<WorkoutSummaryRow, 'title' | 'muscle_groups' | 'exercise_names'>): string {
+  if (row.title) return row.title
+  // The catalog cache is per user; read raw (the list itself is already the user's own)
+  return autoTitle(row.muscle_groups ?? [], row.exercise_names ?? [], readAnyGroups())
+}
+
+function readAnyGroups() {
+  try {
+    const cache = JSON.parse(localStorage.getItem('mova.exercises') ?? 'null') as { groups?: { key: string; label: string; sortOrder: number }[] } | null
+    return cache?.groups ?? []
+  } catch {
+    return []
+  }
+}
+
+/** Title of a workout for the detail sheet's header, from the cached list (null = unknown yet). */
+export function cachedWorkoutTitle(id: string): string | null {
+  try {
+    const cache = JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null') as Cache | null
+    const row = cache?.rows.find((r) => r.id === id)
+    return row ? titleOfRow(row) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Today's list (spec 06 §4.1): whole weeks, 4 per page, newest first. The first page is cached and
+ * shown at once (stale-while-revalidate); it reloads after a save, an upload or a delete.
+ */
+export function useRecentWorkouts(userId: string) {
+  const [rows, setRows] = useState<WorkoutSummaryRow[]>(() => readUserCache<Cache>(RECENT_KEY, userId)?.rows ?? [])
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(() => (readUserCache<Cache>(RECENT_KEY, userId) ? 'ready' : 'loading'))
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [stale, setStale] = useState(false)
+  const rowsRef = useRef(rows)
+  useEffect(() => {
+    rowsRef.current = rows
+  })
+
+  const loadFirst = useCallback(async () => {
+    if (!supabase) return
+    const { data, error } = await supabase.rpc('workout_summaries', { p_weeks: WEEKS_PER_PAGE })
+    if (error) {
+      setStatus((s) => (s === 'loading' ? 'error' : s))
+      setStale(true)
+      return
+    }
+    setRows(data)
+    setStatus('ready')
+    setStale(false)
+    setHasMore(new Set(data.map((r) => r.week_start)).size >= WEEKS_PER_PAGE)
+    writeJson(RECENT_KEY, { userId, rows: data } satisfies Cache)
+  }, [userId])
+
+  useEffect(() => {
+    void loadFirst()
+    return onWorkoutSaved(() => void loadFirst())
+  }, [loadFirst])
+
+  const loadMore = async () => {
+    if (!supabase || loadingMore) return
+    const oldest = rowsRef.current.reduce<string | null>((min, r) => (min === null || r.week_start < min ? r.week_start : min), null)
+    setLoadingMore(true)
+    const { data, error } = await supabase.rpc('workout_summaries', { p_before_week: oldest, p_weeks: WEEKS_PER_PAGE })
+    setLoadingMore(false)
+    if (error) return
+    setRows((current) => [...current, ...data])
+    setHasMore(new Set(data.map((r) => r.week_start)).size >= WEEKS_PER_PAGE)
+  }
+
+  return {
+    rows,
+    status,
+    stale,
+    hasMore,
+    loadingMore,
+    loadMore: () => void loadMore(),
+    retry: () => {
+      setStatus('loading')
+      void loadFirst()
+    },
+  }
+}

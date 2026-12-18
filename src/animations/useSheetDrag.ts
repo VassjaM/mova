@@ -28,6 +28,8 @@ interface SheetDragOptions {
   onDismissed: () => void
 }
 
+// A drag started inside such an element belongs to it (e.g. the reorder grip of the overview, spec 06 §5.4)
+const DRAG_IGNORE_SELECTOR = '[data-sheet-drag-ignore]'
 const TEXT_FIELD_SELECTOR = 'input, textarea, select, [contenteditable]'
 
 /**
@@ -152,6 +154,7 @@ export function useSheetDrag(options: SheetDragOptions) {
     let touchStartY = 0
     let touchStartTime = 0
     let decided = false
+    let ignored = false
     const onTouchStart = (event: TouchEvent) => {
       if (touchId !== null || !latest.current.open) return // multi-touch: only the first finger counts
       const touch = event.changedTouches[0]
@@ -160,6 +163,7 @@ export function useSheetDrag(options: SheetDragOptions) {
       touchStartTime = event.timeStamp
       decided = false
       touchTaken = false
+      ignored = event.target instanceof Element && event.target.closest(DRAG_IGNORE_SELECTOR) !== null
     }
     const onTouchMove = (event: TouchEvent) => {
       const touch = Array.from(event.changedTouches).find((t) => t.identifier === touchId)
@@ -168,7 +172,7 @@ export function useSheetDrag(options: SheetDragOptions) {
         decided = true
         const typing = document.activeElement?.matches(TEXT_FIELD_SELECTOR) && body.contains(document.activeElement)
         const down = touch.clientY - touchStartY > 0
-        touchTaken = body.scrollTop <= 0 && down && !typing
+        touchTaken = body.scrollTop <= 0 && down && !typing && !ignored
         if (touchTaken) begin(touchStartY, touchStartTime)
       }
       if (!touchTaken) return

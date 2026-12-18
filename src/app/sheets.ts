@@ -4,12 +4,15 @@ import { InvitesSheet } from '../features/invites/InvitesSheet'
 import { DemoSheet } from '../features/placeholder/DemoSheet'
 import { demoTitle } from '../features/placeholder/data'
 import { ProfileSheet } from '../features/profile/ProfileSheet'
+import { StartSheet } from '../features/workouts/StartSheet'
+import { cachedWorkoutTitle } from '../features/workouts/useRecentWorkouts'
+import { WorkoutDetailSheet } from '../features/workouts/WorkoutDetailSheet'
 import type { TabId } from './tabs'
 
 export type SheetParams = Record<string, string | undefined>
 
 export interface SheetDef {
-  id: 'demo' | 'profile' | 'invites' // union grows per phase
+  id: 'demo' | 'profile' | 'invites' | 'start' | 'workout' // union grows per phase
   /** React Router pattern relative to the tab. It must start with the id (openSheet builds the URL from it). */
   path: string
   title: (params: SheetParams) => string
@@ -21,6 +24,9 @@ export interface SheetDef {
 export const SHEETS: SheetDef[] = [
   { id: 'demo', path: 'demo/:param?', title: (params) => demoTitle(params.param), Component: DemoSheet },
   { id: 'profile', path: 'profile', title: () => 'Profile', Component: ProfileSheet },
+  { id: 'start', path: 'start', title: () => 'Start workout', Component: StartSheet },
+  // The title comes from the cached Today list; until that is known it is just "Workout"
+  { id: 'workout', path: 'workout/:id', title: (params) => (params.id && cachedWorkoutTitle(params.id)) || 'Workout', Component: WorkoutDetailSheet },
   { id: 'invites', path: 'invites', title: () => 'Invites', Component: InvitesSheet, adminOnly: true },
 ]
 

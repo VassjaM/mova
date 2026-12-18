@@ -1,15 +1,21 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { TabId } from '../../app/tabs'
+import { ArmedButton } from '../../components/ArmedButton'
 import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/Button'
 import { MorphLabel } from '../../components/MorphLabel'
+import { Switch } from '../../components/Switch'
 import { TextField } from '../../components/TextField'
+import { setPref, usePrefs } from '../../lib/prefs'
 import { useFlash } from '../../lib/useFlash'
 import { supabase } from '../../lib/supabase'
 import { authMessage } from '../auth/authErrors'
 import { VisibilityToggle } from '../auth/AuthPage'
 import { PROFILE_COLUMNS, type Profile } from '../auth/profileCache'
 import { useAuth, useSignedIn } from '../auth/useAuth'
+import { useDraft } from '../workouts/draft'
+import { useOutbox } from '../workouts/outbox'
+import { hasBodyWeightCache, parseBodyWeight, refreshBodyWeight, saveBodyWeight, useBodyWeight } from './bodyWeight'
 
 function LogoutIcon() {
   return (
@@ -36,6 +42,27 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
   const [savingPassword, setSavingPassword] = useState(false)
   const [changed, flashChanged] = useFlash()
 
+  // Body weight (spec 06 §4.9): the cached value shows at once, the server value refreshes it
+  const storedWeight = useBodyWeight(userId)
+  const [weightText, setWeightText] = useState<string | null>(null) // null = untouched, show the stored value
+  const [weightError, setWeightError] = useState<string>()
+  const [savingWeight, setSavingWeight] = useState(false)
+  const [weightSaved, flashWeightSaved] = useFlash()
+  const [weightLoaded, setWeightLoaded] = useState(() => hasBodyWeightCache(userId))
+  const [weightMessage, setWeightMessage] = useState('')
+  const prefs = usePrefs()
+  const localDraft = useDraft(userId)
+  const queued = useOutbox()
+  const hasLocalWork = localDraft !== null || queued.some((i) => i.userId === userId)
+
+  useEffect(() => {
+    void refreshBodyWeight(userId).then(() => setWeightLoaded(true))
+  }, [userId])
+
+  const shownWeight = weightText ?? (storedWeight === null ? '' : storedWeight.toFixed(1))
+  const parsedWeight = parseBodyWeight(shownWeight)
+  const weightDirty = !parsedWeight.ok || parsedWeight.kg !== storedWeight
+
   const trimmed = name.trim()
   const nameDirty = trimmed !== (profile.display_name ?? '') && trimmed.length >= 1 && trimmed.length <= 40
 
@@ -55,6 +82,20 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
     setProfile({ ...data, role: data.role === 'admin' ? 'admin' : 'member' } satisfies Profile)
     setName(trimmed)
     flashSaved()
+  }
+
+  const saveWeight = async (event: FormEvent) => {
+    event.preventDefault()
+    if (savingWeight || !weightDirty) return
+    if (!parsedWeight.ok) return setWeightError('Enter a weight between 30 and 300 kg.')
+    setWeightError(undefined)
+    setSavingWeight(true)
+    const ok = await saveBodyWeight(userId, parsedWeight.kg)
+    setSavingWeight(false)
+    if (!ok) return setWeightError("Couldn't save. Check your connection.")
+    setWeightText(null)
+    setWeightMessage(parsedWeight.kg === null ? 'Body weight removed' : 'Body weight saved')
+    flashWeightSaved()
   }
 
   const changePassword = async (event: FormEvent) => {
@@ -96,6 +137,28 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
         </span>
       </form>
 
+      <form noValidate onSubmit={(e) => void saveWeight(e)} className="flex flex-col gap-3">
+        <TextField
+          label="Body weight · kg"
+          name="body-weight"
+          inputMode="decimal"
+          enterKeyHint="done"
+          autoComplete="off"
+          placeholder={weightLoaded ? 'Not set' : 'Loading…'}
+          disabled={!weightLoaded}
+          hint="Optional. Counts toward volume on bodyweight exercises. Only you can see it."
+          value={shownWeight}
+          onChange={(e) => setWeightText(e.target.value)}
+          error={weightError}
+        />
+        <Button type="submit" variant="secondary" size="m" disabled={!weightDirty && !weightSaved} loading={savingWeight}>
+          <MorphLabel active={weightSaved} idle="SAVE" done="SAVED" />
+        </Button>
+        <span className="sr-only" aria-live="polite">
+          {weightSaved ? weightMessage : ''}
+        </span>
+      </form>
+
       <form method="post" action="#" noValidate onSubmit={(e) => void changePassword(e)} className="flex flex-col gap-3">
         {/* Tells Safari which Keychain entry the new password belongs to */}
         <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
@@ -120,9 +183,41 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
         </span>
       </form>
 
-      <Button variant="secondary" size="m" className="w-full" icon={<LogoutIcon />} onClick={() => void logout()}>
-        LOG OUT
-      </Button>
+      <div className="flex flex-col gap-2">
+        <Switch
+          label="Tap to log instead of hold"
+          hint="Hold to log stays safer against accidental sets."
+          checked={prefs.tapToLog}
+          onChange={(v) => setPref('tapToLog', v)}
+        />
+        <Switch
+          label="Times and rest timer"
+          hint="Rest timer after each set, workout clock and duration."
+          checked={prefs.showTimes}
+          onChange={(v) => setPref('showTimes', v)}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {hasLocalWork ? (
+          <>
+            <p className="type-body-s text-text-mid">You have a workout in progress on this phone. Logging out deletes it.</p>
+            <ArmedButton
+              label="LOG OUT"
+              armedLabel="TAP AGAIN: DELETES YOUR WORKOUT"
+              variant="secondary"
+              size="m"
+              className="w-full"
+              icon={<LogoutIcon />}
+              onConfirm={() => void logout()}
+            />
+          </>
+        ) : (
+          <Button variant="secondary" size="m" className="w-full" icon={<LogoutIcon />} onClick={() => void logout()}>
+            LOG OUT
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

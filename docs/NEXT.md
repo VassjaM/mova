@@ -1,6 +1,6 @@
 # MOVA – Status & next steps
 
-Last updated: 2026-12-17. Read this first when picking the project back up.
+Last updated: 2026-12-18. Read this first when picking the project back up.
 
 ## Where we are
 
@@ -14,8 +14,9 @@ Released to production (https://mova-vm.vercel.app):
 | 2b – Responsive | compact / medium (rail, ≥768px) / expanded (sidebar, ≥1280px), side sheet on wide screens, stepped display titles | `specs/03-responsive-desktop.md` | `reviews/03-…` |
 | 2c – Launch splash | MOVA wordmark only when loading takes >350ms, boot timings in `/dev/ui` → Motion | `specs/04-splash.md` | `reviews/04-…` |
 | 3 – Auth & invites | Email + password login, sign-up only with an invite (hook + trigger), profiles + Blobatar, admin invites sheet, RLS | `specs/05-auth-invites.md` | `reviews/05-…` |
+| 4 – Focus Flow | Start sheet + exercise picker, full-screen workout `/workout` (hold/tap to log, ± steppers, optional rest timer), overview, summary, outbox (offline-safe), week model Mon–Sun with lock, private body weight, Today by week | `specs/06-focus-flow.md` | `reviews/06-…` |
 
-Supabase: project "MOVA", free plan, region eu-west-1 (Ireland). Migrations 0100–0300 applied, "Before User Created" hook on, Confirm email off, URL config set. Admin account bootstrapped and tested on staging (2026-12-17). Staging and production share the same database.
+Supabase: project "MOVA", free plan, region eu-west-1 (Ireland). Migrations 0100–0400 applied, "Before User Created" hook on, Confirm email off, URL config set. Admin account bootstrapped and tested on staging (2026-12-17). Staging and production share the same database.
 
 All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
@@ -39,12 +40,19 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [ ] Forgotten password = SQL reset (spec 05 §16.8) until MOVA has its own domain + SMTP (F2).
 - [ ] Split staging/production databases once friends log real training data (F7).
 
-## Next step: phase 4 – Focus Flow
+## Small open items (from phase 4)
 
-Goal (PLAN §14): exercise catalog, log flow, workout list. Done when a workout is logged and saved. Usual flow: `advisor` writes `docs/specs/06-focus-flow.md` → you answer the open questions and approve → `coder` on `feature/focus-flow` → `advisor` review → fixes → `staging` (iPhone) → `main`. New tables come as migrations in `supabase/migrations/` and are run by hand in the SQL Editor.
+- [ ] Offline save test on the iPhone (airplane mode → SAVE → queued → uploads when online).
+- [ ] Deferred from review 06: F20/F21 Flip on Today (cards slide on save/delete), Pager onto `useHorizontalSwipe` (N1), other small animation simplifications. Main chunk > 500 kB (code-splitting in phase 8).
+- Note: number drag on steppers removed after the iPhone test (spec 06 §5.3); the `draggable` prop stays in `Stepper`.
+- [ ] Cardio (running, stair stepper, cycling) needs its own planning later (PLAN §16).
 
-**Later phases:** 5 Progress & goals · 6 Crew dashboard · 7 Wrapped · 8 Polish/PWA (note from spec 04 §8: show the splash word immediately when launched from the home screen).
+## Next step: phase 5 – Progress & goals
+
+Goal (PLAN §14): exercise detail, chart, PRs, weekly goal ring. Includes the user decisions from spec 06: weekly frequency goal (x workouts per week) and optional splits/routines plugging into the start sheet's "START FROM" row (spec 06 §4.3.1, research §19). Usual flow: `advisor` writes `docs/specs/07-…` → you answer the open questions and approve → `coder` on a feature branch → review → `staging` → `main`.
+
+**Later phases:** 6 Crew dashboard · 7 Wrapped · 8 Polish/PWA (note from spec 04 §8: show the splash word immediately when launched from the home screen).
 
 ## How to resume with Claude
 
-Say e.g. "lies docs/NEXT.md, starte Phase 4".
+Say e.g. "lies docs/NEXT.md und mach weiter". Claude then starts phase 5: `advisor` writes spec 07 and shows the open questions in German.
