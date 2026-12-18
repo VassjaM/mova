@@ -7,6 +7,7 @@ import {
   FLICK_VELOCITY,
   createVelocityTracker,
 } from '../../animations/gesture'
+import { settleDuration } from '../../animations/gesture'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
@@ -55,12 +56,15 @@ export function CalendarGrid({ ref, month, first, last, today, counts, weeks, se
   const gridRef = useRef<HTMLDivElement>(null)
   const grid = monthGrid(month)
   const [focusDay, setFocusDay] = useState(selected)
+  // After a month switch the focused day belongs to another month: Tab still needs one stop in the grid
+  const inGrid = (date: string) => monthOf(date) === month
+  const tabDay = inGrid(focusDay) ? focusDay : inGrid(selected) ? selected : `${month}-01`
   const pendingFocus = useRef<string | null>(null)
   const incoming = useRef<1 | -1 | 0>(0)
   const busy = useRef(false)
 
   // ---- K2: out, then the sheet swaps the month, then in ----
-  const go = (target: string, fromX = 0) => {
+  const go = (target: string, fromX = 0, velocity = 0) => {
     const root = gridRef.current
     if (!root || target === month || busy.current) return
     if (target < first || target > last) return
@@ -73,7 +77,13 @@ export function CalendarGrid({ ref, month, first, last, today, counts, weeks, se
       return
     }
     // Earlier month leaves to the right (the grid slides left to right), later to the left
-    gsap.fromTo(root, { x: fromX }, { x: -dir * sequence.progress.calendarShift, opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: commit })
+    if (fromX !== 0) {
+      // A swipe keeps moving the way the finger threw it (no travel back to the centre), at the release speed
+      const to = -dir * sequence.progress.swipeExit * (root.getBoundingClientRect().width || 1)
+      gsap.fromTo(root, { x: fromX }, { x: to, opacity: 0, duration: settleDuration(to - fromX, velocity, 0, duration.fast), ease: ease.snappy, onComplete: commit })
+      return
+    }
+    gsap.fromTo(root, { x: 0 }, { x: -dir * sequence.progress.calendarShift, opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: commit })
   }
 
   useImperativeHandle(ref, () => ({
@@ -184,7 +194,7 @@ export function CalendarGrid({ ref, month, first, last, today, counts, weeks, se
     const velocity = tracker.current.velocity(event.timeStamp)
     const dir: 1 | -1 = d.dx < 0 ? 1 : -1
     const commit = canGo(dir) && (Math.abs(d.dx) / width >= COMMIT_RATIO || Math.abs(velocity) >= FLICK_VELOCITY)
-    if (commit) go(addMonths(month, dir), reduced ? 0 : d.dx)
+    if (commit) go(addMonths(month, dir), reduced ? 0 : d.dx, velocity)
     else if (root) gsap.to(root, { x: 0, duration: duration.base, ease: ease.snappy, clearProps: 'transform' })
   }
 
@@ -216,7 +226,8 @@ export function CalendarGrid({ ref, month, first, last, today, counts, weeks, se
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    // overflow-x: clip: the swipe transform must never make the sheet body scroll sideways
+    <div className="flex flex-col gap-1 overflow-x-clip">
       <div className="grid grid-cols-7" aria-hidden="true">
         {WEEKDAYS.map((day, i) => (
           <span key={i} className="type-label-s text-center text-text-low">
@@ -265,7 +276,7 @@ export function CalendarGrid({ ref, month, first, last, today, counts, weeks, se
                       type="button"
                       data-date={day.date}
                       aria-label={label}
-                      tabIndex={day.date === focusDay ? 0 : -1}
+                      tabIndex={day.date === tabDay ? 0 : -1}
                       disabled={state.isFuture}
                       onClick={() => {
                         setFocusDay(day.date)

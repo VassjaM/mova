@@ -85,6 +85,7 @@ export const sequence = {
     calendarRowDelays: [0, 0.04, 0.07, 0.09, 0.11, 0.12], // K1: per week row, non-uniform
     bandAfter: 0.06, // K1: a row's goal band starts this long after its discs
     calendarShift: 16, // K2: month switch travel in px
+    swipeExit: 0.4, // K3: a committed swipe carries the outgoing grid on to this share of its width
     swipeDamping: 0.3, // K3: drag factor towards a month that does not exist
     blockY: 8, // D1: dashboard block travel in px
     blockDelays: [0, 0.05, 0.09, 0.12, 0.14], // D1: blocks A-E, non-uniform

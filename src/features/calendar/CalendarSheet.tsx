@@ -60,28 +60,44 @@ export function CalendarSheet(_props: { tab: TabId; params: Record<string, strin
         </Button>
       </div>
 
+      {/* On error the dates stay visible (empty), the message sits below */}
+      <CalendarGrid
+        ref={gridRef}
+        month={month}
+        first={first}
+        last={current}
+        today={today}
+        counts={counts}
+        weeks={weeks}
+        selected={selected}
+        onSelect={setSelected}
+        onChange={setMonth}
+        revealKey={data.status === 'ready' ? month : null}
+      />
+
       {data.status === 'error' && !data.rows ? (
         <div className="flex flex-col items-start gap-3">
-          <p className="type-body-m text-text-mid">Couldn't load this month.</p>
+          <p className="type-body-m text-text-mid">Can't load this month. Check your connection.</p>
           <Button variant="secondary" size="m" onClick={data.retry}>
             TRY AGAIN
           </Button>
         </div>
-      ) : (
-        <CalendarGrid
-          ref={gridRef}
-          month={month}
-          first={first}
-          last={current}
-          today={today}
-          counts={counts}
-          weeks={weeks}
-          selected={selected}
-          onSelect={setSelected}
-          onChange={setMonth}
-          revealKey={data.status === 'ready' ? month : null}
-        />
-      )}
+      ) : null}
+
+      <ul className="type-body-s flex flex-wrap items-center gap-x-4 gap-y-1 text-text-low" aria-label="Legend">
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-3 w-6 rounded-full bg-primary-20" />
+          Goal met
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-3 rounded-full bg-primary" />
+          Trained
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-3 rounded-full bg-primary outline-1 outline-offset-2 outline-primary-60" />
+          2+ workouts
+        </li>
+      </ul>
 
       {month !== current ? (
         <div>
