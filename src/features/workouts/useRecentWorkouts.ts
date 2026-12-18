@@ -52,6 +52,8 @@ export function useRecentWorkouts(userId: string) {
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [stale, setStale] = useState(false)
+  // True once the list came from the network in this session (the cache alone may lag behind)
+  const [fresh, setFresh] = useState(false)
   const rowsRef = useRef(rows)
   useEffect(() => {
     rowsRef.current = rows
@@ -68,6 +70,7 @@ export function useRecentWorkouts(userId: string) {
     setRows(data)
     setStatus('ready')
     setStale(false)
+    setFresh(true)
     setHasMore(new Set(data.map((r) => r.week_start)).size >= WEEKS_PER_PAGE)
     writeJson(RECENT_KEY, { userId, rows: data } satisfies Cache)
   }, [userId])
@@ -92,6 +95,7 @@ export function useRecentWorkouts(userId: string) {
     rows,
     status,
     stale,
+    fresh,
     hasMore,
     loadingMore,
     loadMore: () => void loadMore(),

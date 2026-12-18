@@ -9,7 +9,7 @@ interface GoalCache {
 }
 
 export const goalStore = createCacheStore<GoalCache>(CACHE_KEYS.weeklyGoal)
-/** The week and goal value last celebrated on this device (spec 07 §9.6). Only G3 writes it. */
+/** The week and goal value last celebrated on this device (spec 07 §9.6). Only G3 writes it; shouldResetCelebration clears it. */
 export const celebratedStore = createCacheStore<CelebratedFlag>(CACHE_KEYS.goalCelebrated)
 
 export type SaveGoalResult = 'ok' | 'offline' | 'clock' | 'failed'

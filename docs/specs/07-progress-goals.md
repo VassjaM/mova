@@ -16,7 +16,7 @@
 | # | Topic | Final decision | Sections |
 |---|---|---|---|
 | Q1 | Weekly goal at the start | **No goal until you set one.** Today shows a small "Set a weekly goal" card with **3** pre-selected; range **1–7 workouts per week**; the goal can be removed. **The goal carries over:** a goal set in week W is the goal of W **and every later week** until you change or remove it (the stored row is "valid from week W on", §7.2). The goal sheet and the Me card say so in plain words ("Counts for this week and every week after, until you change it.") | §2.1, §4.1, §4.2, §4.3, §7.2, §9.1 |
-| Q2 | Changing the goal mid-week | **A new goal counts from the current week on**; past weeks keep theirs. **A goal change is visible** in that week: a short note in the ring area ("Goal changed this week · was 3") and in the week history (Today's week header line, calendar week detail). **Celebration rule (exact, §9.6):** the gold celebration (G3) plays when **a saved workout** leaves the current week's count **≥ goal** and this week has not been celebrated yet **at this goal or a higher one**. A goal edit alone **never** celebrates; lowering into "already met" turns the ring gold quietly (G4). **Lower, then train:** the next saved workout of that week celebrates (you reached it by training). **Raise, then reach:** celebrates again, because the higher goal was reached by training. Raising and lowering back never celebrates twice for the same or a lower goal | §2.2, §4.1, §4.2, §6 G3/G4/G7, §9.6, §13 |
+| Q2 | Changing the goal mid-week | **A new goal counts from the current week on**; past weeks keep theirs. **A goal change is visible** in that week: a short note in the ring area ("Goal changed this week · was 3") and in the week history (Today's week header line, calendar week detail). **Celebration rule (exact, §9.6):** the gold celebration (G3) plays when **a saved workout** leaves the current week's count **≥ goal** and this week has not been celebrated yet **at this goal or a higher one**. A goal edit alone **never** celebrates; lowering into "already met" turns the ring gold quietly (G4). **Lower, then train:** the next saved workout of that week celebrates (you reached it by training). **Raise, then reach:** celebrates again, because the higher goal was reached by training. Raising and lowering back never celebrates twice for the same or a lower goal. **Reset (user decision):** removing the goal, or deleting workouts so the week's count drops below the celebrated target, forgets this week's celebration, so reaching the goal again by saving a workout celebrates again (also after removing and re-setting the same goal). Only lowering the goal (count stays ≥ goal) never resets | §2.2, §4.1, §4.2, §6 G3/G4/G7, §9.6, §13 |
 | Q3 | Past weeks | Weeks that reached their goal get a **chalk check "GOAL MET"**; missed weeks show only their plain count, **never "2 of 3"**. **Plus:** a **training calendar** sheet (month grid, met weeks as a chalk band, swipe or ‹ › between months, week detail below), reachable from Today and from the stats dashboard | §4.1, §4.11, §5, §6 K1–K4 |
 | Q4 | Weekly streak | **Later.** The data model supports it without a schema change. Research note for later: weekly streaks with forgiveness, not daily (§19.4) | §1 |
 | Q5 | What is a PR | As proposed: heaviest weight + best e1RM (≤ 12 reps) for weights; most reps + heaviest extra weight for bodyweight; longest hold for time. Not volume, not body weight. First session = baseline, tie ≠ PR | §4.5, §4.6, §9.2 |
@@ -1425,6 +1425,8 @@ State per device: `mova.goalCelebrated = { userId, weekStart, target }` = the we
 
 When it returns true: play G3, then write `{ weekStart: currentWeek, target: goal }`. A goal edit never writes the flag.
 
+**Reset (user decision, 2026-12-18):** `shouldResetCelebration({ currentWeek, goal, count, countSettled, flag })` (pure, `goal.ts`) clears the flag of the current week when (a) the goal of this week is null, or (b) the count is **settled** and `count < flag.target`. `countSettled` = the Today list was loaded from the network in this session and is not stale (plus the outbox), never a cache-only or loading count; otherwise a reload would reset wrongly and celebrate again on the next extra workout. The ring checks it after every goal or count change, except while a fresh save is being celebrated. Lowering the goal alone (count ≥ flag.target) keeps the flag.
+
 | Situation | Result |
 |---|---|
 | Goal 3; the 3rd workout is saved | G3 |
@@ -1433,7 +1435,10 @@ When it returns true: play G3, then write `{ weekStart: currentWeek, target: goa
 | … then a 3rd workout is saved | **G3** (count 3 ≥ 2, nothing celebrated yet this week) |
 | Goal 3 celebrated, raised to 5, workouts 4 and 5 saved | 4th: ring chalk 4/5; 5th: **G3** (5 > 3) |
 | Goal 3 celebrated, raised to 4, lowered back to 3 | G4 quietly; no G3 (3 ≤ 3) |
-| Goal 3 celebrated, a workout deleted (2/3), a new one saved (3/3) | no G3 (3 ≤ 3, no "un-celebration", no double) |
+| Goal 3 celebrated, a workout deleted (2/3), a new one saved (3/3) | **G3 again** (count fell below the celebrated 3: reset) |
+| Goal 3 celebrated (3/3), goal removed, set to 3 again, a 4th workout saved | **G3** (removal reset the flag) |
+| Goal 3 celebrated (3/3), goal lowered to 2 or raised to 4 and back to 3 | no reset, no G3 (count stays ≥ 3) |
+| App reloaded while the list is still loading or only cached | no reset (count not settled) |
 | Workout saved offline | G3 as online (the outbox item counts) |
 | Workout saved on another device | this device shows the ring gold via G4 at its next render, no G3 |
 | App reloaded right after G3 | no replay (no save event) |
