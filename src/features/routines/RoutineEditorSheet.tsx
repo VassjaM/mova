@@ -28,6 +28,9 @@ interface Edit {
 /** Unsaved edits per routine id until the app reloads (spec 07 §4.8). */
 const unsaved = new Map<string, Edit>()
 
+/** Forgets the unsaved edits of a routine that was deleted elsewhere (the routines sheet). */
+export const clearUnsavedEdit = (id: string): void => void unsaved.delete(id)
+
 const Icon = ({ path }: { path: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={path} />

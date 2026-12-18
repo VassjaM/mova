@@ -82,6 +82,16 @@ export async function deleteRoutine(userId: string, id: string): Promise<Routine
   return 'ok'
 }
 
+/** Deletes several routines at once (replacing a split). Same results as deleteRoutine. */
+export async function deleteRoutines(userId: string, ids: string[]): Promise<RoutineResult> {
+  if (ids.length === 0) return 'ok'
+  if (!supabase || !navigator.onLine) return 'offline'
+  const { error } = await supabase.from('routines').delete().in('id', ids).select('id')
+  if (error) return 'failed'
+  await loadRoutines(userId)
+  return 'ok'
+}
+
 /** Newest of the server's last split workout and queued workouts with a split routine (spec 07 §9.4). */
 export function lastDoneRoutineId(userId: string, cache: RoutinesCache | null, queued = readOutbox()): string | null {
   const split = new Set(splitOf(cache?.routines ?? []).map((r) => r.id))
