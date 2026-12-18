@@ -13,7 +13,7 @@ import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
 import { GoalCard } from '../goals/GoalCard'
 import { goalChange, goalMet, pastWeekNote } from '../goals/goal'
-import { clearWorkoutSaved, peekWorkoutSaved } from '../goals/saveEvent'
+import { peekWorkoutSaved } from '../goals/saveEvent'
 import { useWeeklyGoal } from '../goals/useWeeklyGoal'
 import { useDraft, totalSets } from '../workouts/draft'
 import { discardOutboxItem, flushOutbox, retryItem, useOutbox, type OutboxItem } from '../workouts/outbox'
@@ -133,10 +133,8 @@ export function TodayPanel() {
   const recent = useRecentWorkouts(userId)
   // Router state only drives the card entrance (harmless on replay); the goal celebration uses the one-shot event
   const savedId = (location.state as { savedId?: string } | null)?.savedId
+  // Not cleared here: the goal ring consumes it once G3 played, and it expires on its own
   const [saveEvent] = useState(peekWorkoutSaved)
-  useEffect(() => {
-    clearWorkoutSaved()
-  }, [])
   const goals = useWeeklyGoal(userId)
 
   const today = useToday()

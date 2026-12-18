@@ -20,7 +20,6 @@ const DISC = 32
 const RING = 38
 const RING_STROKE = 1.5
 const BAND_INSET = 4
-const DOT = 4
 const ANGLE_TAN = Math.tan((AXIS_MAX_ANGLE_DEG * Math.PI) / 180)
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 const BAND_HIDDEN = 'inset(0 100% 0 0 round 9999px)'
@@ -50,7 +49,7 @@ interface Props {
   revealKey: string | null
 }
 
-/** Month grid (spec 07 §4.11): discs, goal bands, swipe, keyboard, K1-K4. No gold. */
+/** Month grid (spec 07 §4.11): discs, goal bands, swipe, keyboard, K1-K4. Gold marks days with 2+ workouts. */
 export function CalendarGrid({ ref, month, first, last, today, counts, weeks, selected, onSelect, onChange, revealKey }: Props) {
   const reduced = useReducedMotion()
   const gridRef = useRef<HTMLDivElement>(null)
@@ -285,14 +284,15 @@ export function CalendarGrid({ ref, month, first, last, today, counts, weeks, se
                       className="relative grid h-full w-full place-items-center rounded-s"
                     >
                       {state.count > 0 ? (
-                        <span aria-hidden="true" data-disc className="absolute grid place-items-center rounded-full bg-primary" style={{ width: DISC, height: DISC }}>
-                          {state.count > 1 ? (
-                            <span className="absolute rounded-full" style={{ width: RING, height: RING, border: `${RING_STROKE}px solid var(--primary-60)` }} />
-                          ) : null}
+                        // 2+ workouts: the same disc in the accent gold (goal ring / PR colour)
+                        <span aria-hidden="true" data-disc className={`absolute grid place-items-center rounded-full ${state.count > 1 ? 'bg-accent' : 'bg-primary'}`} style={{ width: DISC, height: DISC }}>
+                          {/* Outer ring = non-colour cue for 2+ workouts (spec 01 §3.5) */}
+                          {state.count > 1 ? <span className="absolute rounded-full" style={{ width: RING, height: RING, border: `${RING_STROKE}px solid var(--primary-60)` }} /> : null}
                         </span>
                       ) : null}
-                      <span className={`type-label tabular relative ${state.count > 0 ? 'text-primary-ink' : state.isFuture ? 'text-text-low' : 'text-text-mid'}`}>{Number(day.date.slice(8, 10))}</span>
-                      {state.isToday ? <span aria-hidden="true" data-disc-dot className="absolute rounded-full bg-primary-text" style={{ width: DOT, height: DOT, bottom: BAND_INSET }} /> : null}
+                      <span className={`type-label tabular relative ${state.count > 1 ? 'text-accent-ink' : state.count > 0 ? 'text-primary-ink' : state.isFuture ? 'text-text-low' : 'text-text-mid'}`}>{Number(day.date.slice(8, 10))}</span>
+                      {/* Today: the selection ring at reduced strength (the full ring wins when today is selected) */}
+                      {state.isToday && !isSelected ? <span aria-hidden="true" className="absolute inset-0 rounded-s outline-2 -outline-offset-2 outline-primary-50" /> : null}
                       {isSelected ? <span aria-hidden="true" data-selected className="absolute inset-0 rounded-s outline-2 -outline-offset-2 outline-primary-text" /> : null}
                     </button>
                   </span>
