@@ -13,3 +13,10 @@ export function roundToStep(value: number, step: number): number {
 export function formatNumber(value: number): string {
   return String(Number(value.toFixed(2)))
 }
+
+/** Seconds as "m:ss", e.g. 45 -> "0:45", 90 -> "1:30". */
+export function formatClock(totalSec: number): string {
+  const m = Math.floor(totalSec / 60)
+  const s = Math.round(totalSec % 60)
+  return `${m}:${String(s).padStart(2, '0')}`
+}

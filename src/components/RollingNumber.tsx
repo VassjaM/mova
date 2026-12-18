@@ -8,6 +8,8 @@ const ROLL_DISTANCE = 40 // % of the slot height, see spec 01 §8.4
 
 interface RollingNumberProps {
   value: number
+  /** Display text of a value, e.g. "0:45". Non-digit characters sit in their own slot and do not roll. */
+  format?: (value: number) => string
   className?: string
 }
 
@@ -39,8 +41,8 @@ function slotsOf(text: string): Slot[] {
  * Number whose changed digits roll. Each digit sits in a fixed slot (exactly 1ch wide),
  * so nothing shifts sideways while rolling.
  */
-export function RollingNumber({ value, className = '' }: RollingNumberProps) {
-  const text = formatNumber(value)
+export function RollingNumber({ value, format, className = '' }: RollingNumberProps) {
+  const text = format ? format(value) : formatNumber(value)
   const rootRef = useRef<HTMLSpanElement>(null)
   const previous = useRef({ text, value })
   const reduced = useReducedMotion()
@@ -101,7 +103,7 @@ export function RollingNumber({ value, className = '' }: RollingNumberProps) {
           aria-hidden="true"
           // Vertical padding keeps round digit overshoot inside the clip
           className="relative inline-block overflow-clip py-[0.06em] -my-[0.06em]"
-          style={key === 'dot' ? undefined : { width: '1ch', textAlign: 'center' }}
+          style={/\d/.test(char) ? { width: '1ch', textAlign: 'center' } : undefined}
         >
           <span data-current className="inline-block">
             {char}

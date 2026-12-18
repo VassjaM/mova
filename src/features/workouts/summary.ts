@@ -2,10 +2,9 @@
  * Summary numbers (spec 06 §9.4, §10.6). `setVolume` is the one volume formula of the client and
  * must match the `case` in the SQL function `workout_summaries`.
  */
-import { formatNumber } from '../../lib/format'
+import { formatClock, formatNumber } from '../../lib/format'
 import type { ExerciseKind, SetValues } from '../exercises/types'
 import type { DraftExercise, WorkoutDraft } from './draft'
-import { formatClock } from './suggest'
 import { localDateIn } from './week'
 
 /** weighted: weight x reps; bodyweight: (body weight + added) x reps, a missing value counts 0; timed: 0. */

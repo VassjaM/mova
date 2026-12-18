@@ -1,7 +1,7 @@
 /**
  * Suggested values and "last time" (spec 06 §9.3). Pure, so the priority table can be checked by hand.
  */
-import { formatNumber } from '../../lib/format'
+import { formatClock, formatNumber } from '../../lib/format'
 import type { ExerciseKind, SetValues } from '../exercises/types'
 import type { DraftExercise } from './draft'
 
@@ -59,12 +59,6 @@ export function suggestValues(ex: DraftExercise): SetValues {
 /** "LAST TIME" reference for the set about to be logged: L[n-1], else L[last], else null (FIRST TIME). */
 export function lastTimeFor(ex: DraftExercise, setNumber = ex.sets.length + 1): SetValues | null {
   return ex.last[setNumber - 1] ?? ex.last[ex.last.length - 1] ?? null
-}
-
-export function formatClock(totalSec: number): string {
-  const m = Math.floor(totalSec / 60)
-  const s = Math.round(totalSec % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
 }
 
 /** Compact text of a set: "80 × 8", "12 reps", "+10 kg × 8", "0:45" (spec 06 §4.2, §4.4.2). */
