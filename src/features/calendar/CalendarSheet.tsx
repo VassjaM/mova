@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import type { TabId } from '../../app/tabs'
 import { Button } from '../../components/Button'
 import { useSignedIn } from '../auth/useAuth'
@@ -12,14 +12,17 @@ import { CalendarGrid, type GridHandle } from './CalendarGrid'
 import { useCalendarMonth } from './useCalendarMonth'
 import { WeekDetail } from './WeekDetail'
 
+/** How far back the calendar reaches. The account's age is no bound: every account is young, and a bound at its first month left nothing to switch to. */
+const MONTHS_BACK = 12
+
 /** Training calendar (spec 07 §4.11): month grid, goal bands, the selected day's workouts. */
 export function CalendarSheet(_props: { tab: TabId; params: Record<string, string | undefined> }) {
-  const { userId, profile } = useSignedIn()
+  const { userId } = useSignedIn()
   const today = useToday()
   const [search, setSearch] = useSearchParams()
+  const location = useLocation()
   const current = monthOf(today)
-  // The calendar starts with the account's first month; without it, a year back
-  const first = profile.created_at ? profile.created_at.slice(0, 7) : addMonths(current, -12)
+  const first = addMonths(current, -MONTHS_BACK)
   const requested = parseMonth(search.get('m')) ?? current
   const month = requested > current ? current : requested < first ? first : requested
   const [selected, setSelected] = useState(() => (month === current ? today : `${month}-01`))
@@ -41,7 +44,8 @@ export function CalendarSheet(_props: { tab: TabId; params: Record<string, strin
   }, [month, counts, goals.rows])
 
   const setMonth = (next: string) => {
-    setSearch({ m: next }, { replace: true })
+    // Keep the history state: it tells the sheet it was opened in-app (close = back, not a new entry)
+    setSearch({ m: next }, { replace: true, state: location.state })
     setSelected(next === current ? today : `${next}-01`)
   }
   const selectedWeek = weeks.get(weekStartOf(selected)) ?? weekState(weekStartOf(selected), counts, goals.rows)
@@ -94,7 +98,7 @@ export function CalendarSheet(_props: { tab: TabId; params: Record<string, strin
           Trained
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 rounded-full bg-primary outline-1 outline-offset-2 outline-primary-60" />
+          <span aria-hidden="true" className="size-3 rounded-full bg-accent" />
           2+ workouts
         </li>
       </ul>
