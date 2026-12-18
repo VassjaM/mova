@@ -9,12 +9,12 @@ const RECHECK_MS = 30_000
  * only exists for drafts that have a week; a draft without sets never closes.
  */
 export function useWeekLock(draft: DatedDraft | null): LockState {
-  const [, setTick] = useState(0)
+  const [now, setNow] = useState(() => new Date())
   const dated = draft?.workoutDate != null
 
   useEffect(() => {
     if (!dated) return
-    const bump = () => setTick((t) => t + 1)
+    const bump = () => setNow(new Date())
     const onVisible = () => {
       if (!document.hidden) bump()
     }
@@ -26,5 +26,5 @@ export function useWeekLock(draft: DatedDraft | null): LockState {
     }
   }, [dated])
 
-  return draft ? lockState(draft, new Date()) : 'open'
+  return draft ? lockState(draft, now) : 'open'
 }
