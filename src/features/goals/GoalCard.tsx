@@ -33,12 +33,37 @@ export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onO
   const rootRef = useRef<HTMLDivElement>(null)
   const ringRef = useRef<HTMLDivElement>(null)
   const noteRef = useRef<HTMLParagraphElement>(null)
+  const numberRef = useRef<HTMLSpanElement>(null)
   const hasGoal = goal !== null
   const reached = goal !== null && count >= goal
-  // 'wait': the ring is still travelling, gold comes after it landed. 'played': G3 ran.
-  const [phase, setPhase] = useState<'wait' | 'played' | null>(null)
+  // null: G3 has not played; 'played': it ran (gold + GOAL REACHED stay for this visit)
+  const [phase, setPhase] = useState<'played' | null>(null)
   const [announce, setAnnounce] = useState('')
-  const gold = reached && phase !== 'wait'
+
+  // ---- G3 decision: the exact rule of spec 07 §9.6, evaluated while rendering ----
+  // Deciding in an effect painted one gold frame (reached, but not yet "waiting") before the ring
+  // went back to chalk; deciding here keeps the ring chalk from the very first paint.
+  const celebrateNow =
+    phase === null &&
+    goal !== null &&
+    saveEvent !== null &&
+    // The window counts from the save, not from mount
+    Date.now() - saveEvent.at <= SAVE_EVENT_WINDOW_MS &&
+    shouldCelebrate({
+      workoutSaved: true,
+      workoutWeek: saveEvent.week,
+      currentWeek: thisWeek,
+      count,
+      goal,
+      flag: flagStore.get(userId),
+    })
+  // Once a yes, always a yes: a later count refresh must not take the celebration away mid-wait
+  const [locked, setLocked] = useState(false)
+  if (celebrateNow && !locked) setLocked(true)
+  // 'wait': the ring is still travelling, gold comes after it landed
+  const waiting = locked && phase === null
+  const gold = reached && !waiting
+  const played = phase === 'played'
 
   // G3 is done: the flag and the one-shot event are written/consumed only now, so a remount of Today
   // before this point (the animation never ran) still celebrates instead of silently losing the moment
@@ -49,21 +74,7 @@ export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onO
     clearWorkoutSaved()
   }, [goal, thisWeek, userId, flagStore])
 
-  // ---- G3 decision: the exact rule of spec 07 §9.6, made once ----
-  const decided = useRef(false)
-  useEffect(() => {
-    if (!saveEvent || decided.current || goal === null) return
-    // The window counts from the save, not from mount
-    if (Date.now() - saveEvent.at > SAVE_EVENT_WINDOW_MS) return
-    const flag = flagStore.get(userId)
-    if (!shouldCelebrate({ workoutSaved: true, workoutWeek: saveEvent.week, currentWeek: thisWeek, count, goal, flag: flag ? { weekStart: flag.weekStart, target: flag.target } : null })) return
-    decided.current = true
-    if (reduced) finish()
-    else setPhase('wait')
-  }, [count, goal, saveEvent, thisWeek, userId, reduced, flagStore, finish])
-
-  // ---- G3 timing: separate from the decision, so an unrelated count change cannot clear the timer ----
-  const waiting = phase === 'wait'
+  // ---- G3 timing ----
   useEffect(() => {
     if (!waiting) return
     if (reduced) {
@@ -86,15 +97,52 @@ export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onO
     }
   }, [waiting, reduced, finish])
 
-  // G3 pulse, scaling from the ring's centre
+  // G3 burst: ring pulse + number pop + gold halo + sparks + GOAL REACHED letter by letter
   useGSAP(
     () => {
-      const ring = ringRef.current
-      if (!ring || phase !== 'played' || reduced) return
-      gsap
-        .timeline()
-        .to(ring, { scale: sequence.progress.ringPulse, duration: duration.fast, ease: ease.snappy })
-        .to(ring, { scale: 1, duration: duration.base - duration.fast, ease: ease.bouncy, clearProps: 'transform' })
+      const root = rootRef.current
+      if (!root || phase !== 'played') return
+      const headline = root.querySelector<HTMLElement>('[data-goal-reached]')
+      if (reduced) {
+        // Reduced: gold is already instant; the words only fade in, nothing moves
+        if (headline) gsap.fromTo(headline, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy })
+        return
+      }
+      const p = sequence.progress
+      const tl = gsap.timeline()
+      // Ring pulse from the ring's centre, then a soft bouncy settle
+      tl.to(ringRef.current, { scale: p.ringPulse, duration: duration.fast, ease: ease.snappy }, 0)
+      tl.to(ringRef.current, { scale: 1, duration: duration.slow, ease: ease.bouncy, clearProps: 'transform' }, duration.fast)
+      // The number pops a beat after the ring starts
+      tl.to(numberRef.current, { scale: p.goalNumberPop, duration: duration.fast, ease: ease.snappy, yoyo: true, repeat: 1, clearProps: 'transform' }, p.goalNumberDelay)
+      // One gold light ring radiates out and fades
+      tl.fromTo(
+        root.querySelector('[data-halo]'),
+        { scale: 1, opacity: p.goalBurstOpacity },
+        { scale: p.goalBurstScale, opacity: 0, duration: p.goalBurstDuration, ease: ease.snappy },
+        0,
+      )
+      // Sparks fly out radially, evenly spread, and fade
+      const sparks = gsap.utils.toArray<HTMLElement>('[data-spark]', root)
+      sparks.forEach((spark, i) => {
+        const angle = ((i / sparks.length) * 360 + p.goalSparkOffset) * (Math.PI / 180)
+        tl.fromTo(
+          spark,
+          { x: Math.cos(angle) * p.goalSparkFrom, y: Math.sin(angle) * p.goalSparkFrom, opacity: 1, scale: 1 },
+          { x: Math.cos(angle) * p.goalSparkTo, y: Math.sin(angle) * p.goalSparkTo, opacity: 0, scale: p.goalSparkEndScale, duration: p.goalSparkDuration, ease: ease.snappy },
+          0,
+        )
+      })
+      // GOAL REACHED builds letter by letter and stays (calm, no loop)
+      if (headline) {
+        const split = SplitText.create(headline, { type: 'chars' })
+        tl.fromTo(
+          split.chars,
+          { opacity: 0, scale: p.goalLetterScale },
+          { opacity: 1, scale: 1, duration: duration.base, stagger: p.goalLetterStagger, ease: ease.snappy },
+          p.goalLettersDelay,
+        )
+      }
     },
     { dependencies: [phase, reduced], scope: rootRef },
   )
@@ -159,21 +207,40 @@ export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onO
 
   return (
     <div ref={rootRef}>
-      <Card pressable onClick={onOpen} aria-label={label} className="relative">
+      {/* overflow-hidden: the burst never leaves the card, so it cannot widen the page at 375 px */}
+      <Card pressable onClick={onOpen} aria-label={label} className="relative overflow-hidden">
         <span className="flex items-center gap-5">
-          <span ref={ringRef} className="shrink-0">
-            <ProgressRing size="m" value={count / goal} tone={gold ? 'accent' : 'primary'} valueText={valueText}>
-              <span className="type-display-m tabular flex items-baseline">
-                <RollingNumber value={count} />
-                <span aria-hidden="true">/</span>
-                <RollingNumber value={goal} />
+          <span className="relative shrink-0">
+            <span ref={ringRef} className="block">
+              <ProgressRing size="m" value={count / goal} tone={gold ? 'accent' : 'primary'} valueText={valueText}>
+                <span ref={numberRef} className="type-display-m tabular flex items-baseline">
+                  <RollingNumber value={count} />
+                  <span aria-hidden="true">/</span>
+                  <RollingNumber value={goal} />
+                </span>
+              </ProgressRing>
+            </span>
+            {played && !reduced ? (
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
+                <span data-halo className="col-start-1 row-start-1 size-full rounded-full border-2 border-accent opacity-0" />
+                {Array.from({ length: sequence.progress.goalSparkCount }, (_, i) => (
+                  <span key={i} data-spark className="col-start-1 row-start-1 size-1.5 rounded-full bg-accent opacity-0" />
+                ))}
               </span>
-            </ProgressRing>
+            ) : null}
           </span>
           <span className="flex min-w-0 flex-col gap-1">
-            <span className="type-label text-text-mid">THIS WEEK</span>
+            {/* After G3 the label row holds GOAL REACHED in the same cell; the ring sets the card height, so nothing shifts */}
+            <span className="grid">
+              <span className={`type-label col-start-1 row-start-1 text-text-mid ${played ? 'opacity-0' : ''}`}>THIS WEEK</span>
+              {played ? (
+                <span data-goal-reached aria-hidden="true" className="type-display-s col-start-1 row-start-1 text-accent">
+                  GOAL REACHED
+                </span>
+              ) : null}
+            </span>
             <span className="type-body-m text-text-hi">
-              <MorphLabel active={phase !== 'wait'} idle={before} done={after} />
+              <MorphLabel active={!waiting} idle={before} done={after} />
             </span>
             <span className="type-body-s text-text-low">Goal: {goal} a week</span>
             {note ? (

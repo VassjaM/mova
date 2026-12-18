@@ -75,7 +75,21 @@ export const sequence = {
     statY: 8, // F18: summary stat tile travel in px
   },
   progress: {
-    ringPulse: 1.04, // G3: goal ring scale at the celebration peak
+    ringPulse: 1.12, // G3: goal ring scale at the celebration peak
+    goalNumberPop: 1.18, // G3: the count in the ring pops to this scale and back
+    goalNumberDelay: 0.06, // G3: the number pops this long after the ring starts
+    goalBurstScale: 1.6, // G3: gold light ring end scale
+    goalBurstOpacity: 0.6, // G3: gold light ring start opacity (fades to 0)
+    goalBurstDuration: 0.9, // G3: gold light ring travel
+    goalSparkCount: 7, // G3: sparks flying out radially
+    goalSparkOffset: 20, // G3: first spark angle in degrees (none straight up, where the card clips)
+    goalSparkFrom: 48, // G3: spark start distance from the ring centre in px
+    goalSparkTo: 80, // G3: spark end distance from the ring centre in px
+    goalSparkEndScale: 0.5, // G3: spark end scale
+    goalSparkDuration: 0.7, // G3: spark flight
+    goalLettersDelay: 0.2, // G3: GOAL REACHED starts this long after the ring
+    goalLetterStagger: 0.045, // G3: between the letters of GOAL REACHED
+    goalLetterScale: 0.9, // G3: letter start scale (with opacity 0)
     prScale: 0.9, // R1, R2: gold chip / NEW PR badge start scale
     recordY: 8, // R2: NEW RECORDS row travel in px
     recordDelays: [0, 0.06, 0.1, 0.13, 0.15], // R2: non-uniform; more rows reuse the last value
