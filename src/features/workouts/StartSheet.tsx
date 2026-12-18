@@ -1,0 +1,35 @@
+import { useEffect } from 'react'
+import { Navigate, useNavigate } from 'react-router'
+import type { TabId } from '../../app/tabs'
+import { readLastSetsCache, readRestSec } from '../exercises/catalog'
+import { ExercisePicker, type PickResult } from '../exercises/ExercisePicker'
+import { useSignedIn } from '../auth/useAuth'
+import { refreshBodyWeightOnce } from '../profile/bodyWeight'
+import { DEFAULT_REST_SEC, createDraft, exerciseFromCatalog, saveDraft, useDraft } from './draft'
+
+/** Start sheet (spec 06 §4.3): pick exercises in order, then the workout replaces the sheet. */
+export function StartSheet(_props: { tab: TabId; params: Record<string, string | undefined> }) {
+  const { userId } = useSignedIn()
+  const draft = useDraft(userId)
+  const navigate = useNavigate()
+
+  // The picker and the summary both want a fresh body weight (spec 06 §9.2)
+  useEffect(() => {
+    refreshBodyWeightOnce(userId)
+  }, [userId])
+
+  // A workout is already open on this device: continue it instead of starting another
+  if (draft) return <Navigate to="/workout" replace state={{ inApp: true }} />
+
+  const start = (result: PickResult) => {
+    const last = readLastSetsCache(userId)?.byExercise ?? {}
+    const exercises = result.exercises.map((e) =>
+      exerciseFromCatalog(e, last[e.id], readRestSec(userId, e.id, DEFAULT_REST_SEC), result.planned?.[e.id]),
+    )
+    saveDraft(createDraft(userId, exercises, result.repeatOf ? { kind: 'repeat', workoutId: result.repeatOf } : { kind: 'new' }))
+    // The sheet entry becomes the workout: back from the workout goes to Today, never into the picker
+    navigate('/workout', { replace: true, state: { inApp: true } })
+  }
+
+  return <ExercisePicker userId={userId} mode="start" onSubmit={start} />
+}

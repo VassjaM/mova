@@ -64,3 +64,11 @@ export function createVelocityTracker(): VelocityTracker {
     },
   }
 }
+
+// Focus Flow (spec 06 §5)
+export const NUMBER_DRAG_STEP_PX = 12 // px of vertical drag per stepper step
+export const STRIP_COMMIT_PX = 48 // px the strip handle must be lifted to open the overview
+export const STRIP_OVERDRAG = 64 // px, rubber-band dimension of the strip lift
+export const AUTO_REPEAT_DELAY_MS = 400 // hold - / + this long before it repeats
+export const AUTO_REPEAT_INTERVAL_MS = 80
+export const TAP_MAX_MS = 500 // a press shorter than this without movement is a tap

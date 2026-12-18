@@ -12,6 +12,7 @@ import {
   TextFieldSection,
 } from './ComponentSections'
 import { DevToolbar } from './DevToolbar'
+import { FocusSection } from './FocusSection'
 import { HoldSection } from './HoldSection'
 import { MotionSection } from './MotionSection'
 import { SpacingSection } from './SpacingSection'
@@ -44,6 +45,7 @@ export default function StyleguidePage() {
         <AvatarsSection />
         <LockupSection />
         <HoldSection />
+        <FocusSection />
       </main>
     </div>
   )

@@ -57,6 +57,8 @@ export interface HoldToLogButtonProps {
   label?: string
   /** Announced to screen readers on completion. */
   announcement?: string
+  /** Replaces the helper text below the button, e.g. "HOLD TO LOG AN EXTRA SET". */
+  helperText?: string
   ref?: Ref<HoldToLogHandle>
 }
 
@@ -68,6 +70,7 @@ export function HoldToLogButton({
   disabled = false,
   label = 'Log set',
   announcement = 'Set logged',
+  helperText,
   ref,
 }: HoldToLogButtonProps) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -270,7 +273,7 @@ export function HoldToLogButton({
     cancel('other')
   }
 
-  const helper = mode === 'tap' ? 'Tap to log' : 'Hold to log'
+  const helper = helperText ?? (mode === 'tap' ? 'Tap to log' : 'Hold to log')
   const instructions =
     mode === 'tap'
       ? 'Tap to log. With a keyboard, press Enter.'

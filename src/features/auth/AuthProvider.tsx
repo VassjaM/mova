@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { supabase } from '../../lib/supabase'
+import { clearWorkoutCaches, clearWorkoutData } from '../workouts/localData'
 import { AuthContext, type AuthContextValue, type AuthState } from './useAuth'
 import {
   clearCachedProfile,
@@ -97,6 +98,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) {
         clearCachedProfile()
+        // The session ended by itself: draft and queued workouts stay for the same user, caches go (spec 06 §10.4)
+        if (!manualRef.current) clearWorkoutCaches()
         if (stateRef.current.status !== 'unconfigured') stateRef.current = { status: 'signedOut' }
         setState((s) => {
           if (s.status === 'signedOut' || s.status === 'unconfigured') return s
@@ -145,8 +148,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadProfile])
 
   const logout = useCallback(async () => {
+    const current = stateRef.current
     manualRef.current = true
     clearCachedProfile()
+    // A manual logout deletes this user's local workout data (the Profile sheet asked first)
+    if (current.status === 'signedIn') clearWorkoutData(current.userId)
+    else clearWorkoutCaches()
     stateRef.current = { status: 'signedOut', manual: true }
     setState(stateRef.current)
     try {
