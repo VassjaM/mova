@@ -5,8 +5,9 @@ import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
 import { formatNumber } from '../../lib/format'
 import { usePrefs } from '../../lib/prefs'
+import { removeKey } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
-import { toSetValues } from '../exercises/catalog'
+import { LAST_SETS_KEY, LAST_WORKOUT_KEY, toSetValues } from '../exercises/catalog'
 import type { ExerciseKind, SetValues } from '../exercises/types'
 import { emitWorkoutsChanged } from './outbox'
 import { formatValues } from './suggest'
@@ -83,6 +84,8 @@ function Tile({ label, value }: { label: string; value: string }) {
 }
 
 /** Read-only view of a saved workout with a two-tap delete (spec 06 §4.2). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<string, string | undefined> }) {
   const id = params.id ?? ''
   const { closeSheet } = useShell()
@@ -93,6 +96,8 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
   const [deleteError, setDeleteError] = useState(false)
 
   const load = useCallback(async () => {
+    // A malformed id would come back as a database error; it simply does not exist
+    if (!UUID.test(id)) return setState('missing')
     if (!supabase) return setState('error')
     const { data, error } = await supabase
       .from('workouts')
@@ -119,6 +124,9 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
     setDeleting(false)
     // 0 rows means it is already gone: that is a success too
     if (error) return setDeleteError(true)
+    // "Last time" and "repeat last" may point at the deleted workout: they refetch on next use
+    removeKey(LAST_SETS_KEY)
+    removeKey(LAST_WORKOUT_KEY)
     emitWorkoutsChanged()
     closeSheet()
   }
