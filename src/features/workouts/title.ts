@@ -33,3 +33,14 @@ export function groupKeysBySets(
   const order = (key: string) => groups.find((g) => g.key === key)?.sortOrder ?? Number.MAX_SAFE_INTEGER
   return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)! || order(a) - order(b))
 }
+
+/** The title a workout is saved and listed under: the trimmed own title, else the auto title. */
+export function draftTitle(
+  draft: { title: string; exercises: readonly { name: string; muscleGroup: string | null; sets: readonly unknown[] }[] },
+  groups: MuscleGroup[],
+): string {
+  const own = draft.title.trim()
+  if (own) return own
+  const filled = draft.exercises.filter((e) => e.sets.length > 0)
+  return autoTitle(groupKeysBySets(filled, groups), filled.map((e) => e.name), groups)
+}

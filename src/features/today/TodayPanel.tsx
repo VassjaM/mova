@@ -9,13 +9,16 @@ import { RollingNumber } from '../../components/RollingNumber'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { usePrefs } from '../../lib/prefs'
+import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
 import { useDraft, totalSets } from '../workouts/draft'
 import { discardOutboxItem, flushOutbox, retryItem, useOutbox, type OutboxItem } from '../workouts/outbox'
 import { durationMinutes, formatVolume } from '../workouts/summary'
 import { titleOfRow, useRecentWorkouts, type WorkoutSummaryRow } from '../workouts/useRecentWorkouts'
+import { draftTitle } from '../workouts/title'
+import { useToday } from '../workouts/useToday'
 import { useWeekLock } from '../workouts/useWeekLock'
-import { addDays, deviceTimeZone, isoWeek, localDateIn, relativeDate, weekLabel, weekStartOf, weekdayName } from '../workouts/week'
+import { addDays, isoWeek, relativeDate, weekLabel, weekStartOf, weekdayName } from '../workouts/week'
 
 /** A card that fades and rises in once: the workout that was just saved (F20). */
 function EnterOnce({ enter, children }: { enter: boolean; children: ReactNode }) {
@@ -106,8 +109,7 @@ export function TodayPanel() {
   const recent = useRecentWorkouts(userId)
   const savedId = (location.state as { savedId?: string } | null)?.savedId
 
-  const zone = deviceTimeZone()
-  const today = localDateIn(zone, new Date())
+  const today = useToday()
   const thisWeek = weekStartOf(today)
 
   // Weeks newest first; not-yet-uploaded workouts first inside a week
@@ -123,7 +125,9 @@ export function TodayPanel() {
   const resumeLine = (() => {
     if (!draft) return ''
     const ex = draft.exercises[Math.min(draft.current, draft.exercises.length - 1)]
-    const parts = [ex ? ex.name : 'No exercises yet', `${draft.current + 1} of ${draft.exercises.length}`, `${totalSets(draft)} sets`]
+    const parts = [ex ? ex.name : 'No exercises yet']
+    if (draft.exercises.length > 0) parts.push(`${draft.current + 1} of ${draft.exercises.length}`)
+    parts.push(`${totalSets(draft)} sets`)
     let line = parts.join(' · ')
     if (draft.workoutDate && draft.workoutDate !== today) line = `Started ${weekdayName(draft.workoutDate)} · ${line}`
     if (draft.workoutDate && addDays(weekStartOf(draft.workoutDate), 6) === today) line += ' · Week closes tonight'
@@ -145,7 +149,7 @@ export function TodayPanel() {
     <Card>
       <div className="flex flex-col gap-2">
         <p className="type-label text-text-mid">UNFINISHED WORKOUT</p>
-        <p className="type-title-s text-text-hi">{draft.title.trim() || 'Workout'}</p>
+        <p className="type-title-s text-text-hi">{draftTitle(draft, readCatalogCache(userId)?.groups ?? [])}</p>
         <p className="type-body-s text-text-low">{totalSets(draft)} sets</p>
         <p className="type-body-s text-text-mid">
           {lock === 'tooLate'
@@ -153,7 +157,7 @@ export function TodayPanel() {
             : `${weekLabel(draft.workoutDate ?? today)} is closed. You can save what you logged or discard it.`}
         </p>
         <Button variant="primary" size="l" className="w-full" onClick={() => navigate('/workout/summary', { state: { inApp: true } })}>
-          REVIEW AND SAVE
+          {lock === 'tooLate' ? 'REVIEW' : 'REVIEW AND SAVE'}
         </Button>
       </div>
     </Card>
