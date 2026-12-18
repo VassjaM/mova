@@ -1,4 +1,4 @@
-// Hand-written for phase 3. Replace with `supabase gen types` once the CLI is linked.
+// Hand-written (phases 3-5). Replace with `supabase gen types` once the CLI is linked.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -128,7 +128,8 @@ export type Database = {
           note: string | null
           started_at: string | null
           finished_at: string | null
-          body_weight_kg: number | null
+          body_weight_kg: number | null // phase 4 snapshot, no longer read (spec 07 §7.1)
+          routine_id: string | null
           created_at: string
         }
         // No insert or update grant: save_workout is the only write path
@@ -177,6 +178,51 @@ export type Database = {
         Update: { body_weight_kg?: number | null }
         Relationships: []
       }
+      weekly_goals: {
+        Row: { user_id: string; week_start: string; target: number | null; updated_at: string }
+        // Written only by set_weekly_goal (no write grants)
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      routines: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          rotation_position: number | null
+          created_at: string
+        }
+        Insert: { name: string; rotation_position?: number | null }
+        Update: { name?: string; rotation_position?: number | null }
+        Relationships: []
+      }
+      routine_exercises: {
+        Row: {
+          routine_id: string
+          user_id: string
+          exercise_id: string
+          position: number
+          target_sets: number
+        }
+        Insert: { routine_id: string; exercise_id: string; position: number; target_sets?: number }
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: 'routine_exercises_exercise_id_fkey'
+            columns: ['exercise_id']
+            isOneToOne: false
+            referencedRelation: 'exercises'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      body_weight_log: {
+        Row: { user_id: string; measured_on: string; body_weight_kg: number }
+        Insert: { measured_on: string; body_weight_kg: number }
+        Update: { body_weight_kg?: number }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -220,6 +266,111 @@ export type Database = {
           volume_kg: number
           muscle_groups: string[] | null
           exercise_names: string[] | null
+        }[]
+      }
+      workout_summaries_between: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          id: string
+          workout_date: string
+          week_start: string
+          title: string | null
+          started_at: string | null
+          finished_at: string | null
+          exercise_count: number
+          set_count: number
+          volume_kg: number
+          muscle_groups: string[] | null
+          exercise_names: string[] | null
+          created_at: string
+        }[]
+      }
+      set_weekly_goal: {
+        Args: { p_target: number | null; p_week_start: string }
+        Returns: undefined
+      }
+      save_routines: {
+        Args: { p_routines: Json; p_replace_split?: boolean }
+        Returns: string[]
+      }
+      set_split_order: {
+        Args: { p_routine_ids: string[] }
+        Returns: undefined
+      }
+      save_body_weight: {
+        Args: { p_kg: number; p_date: string; p_old_date?: string | null }
+        Returns: undefined
+      }
+      delete_body_weight: {
+        Args: { p_date: string }
+        Returns: undefined
+      }
+      body_weight_at: {
+        Args: { p_date: string }
+        Returns: number | null
+      }
+      sync_current_body_weight: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      e1rm_kg: {
+        Args: { p_weight: number | null; p_reps: number | null }
+        Returns: number | null
+      }
+      exercise_progress: {
+        Args: { p_exercise_id: string }
+        Returns: {
+          workout_id: string
+          workout_date: string
+          set_count: number
+          top_weight_kg: number | null
+          top_weight_reps: number | null
+          best_e1rm_kg: number | null
+          max_reps: number | null
+          max_added_kg: number | null
+          max_added_reps: number | null
+          max_duration_sec: number | null
+          volume_kg: number
+          pr_weight: boolean
+          pr_e1rm: boolean
+          pr_reps: boolean
+          pr_added: boolean
+          pr_duration: boolean
+        }[]
+      }
+      exercise_records: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          exercise_id: string
+          session_count: number
+          last_date: string
+          best_weight_kg: number | null
+          best_weight_reps: number | null
+          best_e1rm_kg: number | null
+          max_reps: number | null
+          max_added_kg: number | null
+          max_added_reps: number | null
+          max_duration_sec: number | null
+        }[]
+      }
+      training_days: {
+        Args: { p_from: string }
+        Returns: { workout_date: string; workout_count: number; set_count: number; volume_kg: number }[]
+      }
+      muscle_group_sets: {
+        Args: { p_from: string }
+        Returns: { workout_date: string; muscle_group: string | null; set_count: number }[]
+      }
+      recent_records: {
+        Args: { p_since: string }
+        Returns: {
+          exercise_id: string
+          workout_id: string
+          workout_date: string
+          pr_type: string
+          value: number
+          reps: number | null
+          previous: number | null
         }[]
       }
     }
