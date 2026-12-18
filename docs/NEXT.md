@@ -43,13 +43,13 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 Goal (PLAN §14): exercise catalog, log flow, workout list. Done when a workout is logged and saved. Usual flow: `advisor` writes `docs/specs/06-focus-flow.md` → you answer the open questions and approve → `coder` on `feature/focus-flow` → `advisor` review → fixes → `staging` (iPhone) → `main`. New tables come as migrations in `supabase/migrations/` and are run by hand in the SQL Editor.
 
-### Current position (2026-12-18): spec 06 v3 waiting for final approval
+### Current position (2026-12-18): spec 06 approved, coder implementing
 
-- [x] Spec 06 v1 → v2 (18 answers, research §19) → v3 (P1, P3, P4 as recommended; P2: optional owner-only body weight in Me → Profile, snapshot per workout, bodyweight volume = (body weight + added kg) × reps). No code, migration not run.
-- [ ] **You:** final "go" for spec 06 v3.
-- [ ] Main session: set spec status to Approved, apply the PLAN.md / decisions.md edits listed in spec §15, then `coder` starts on `feature/focus-flow`.
+- [x] Spec 06 approved (v3: answers §0, research §19, body weight P2). PLAN.md / decisions.md updated per spec §15.
+- [ ] `coder` implements on `feature/focus-flow` (incl. migration file; **you** run it by hand in the Supabase SQL Editor).
+- [ ] `advisor` review → fixes → `staging` (iPhone) → `main`.
 
-**Note for Claude when resuming:** ask the user (German) for the final go on spec 06 v3; all open points are decided.
+**Note for Claude when resuming:** check `git log feature/focus-flow` and continue with the next unchecked step.
 
 **Later phases:** 5 Progress & goals · 6 Crew dashboard · 7 Wrapped · 8 Polish/PWA (note from spec 04 §8: show the splash word immediately when launched from the home screen).
 

@@ -256,7 +256,7 @@ transitions** (Flip) and close by **swipe down** or a close button.
 **hybrid**: one big focus screen per exercise, swipe between exercises.
 
 ### 7.1 Flow
-1. **Start:** tap "Start workout" → timer runs, choose exercises (search + recently used
+1. **Start:** tap "Start workout" → choose exercises (search + recently used
    at the top) or repeat the last workout.
 2. **Focus screen (one exercise at a time):**
    - Exercise name huge (Bebas Neue)
@@ -264,11 +264,11 @@ transitions** (Flip) and close by **swipe down** or a close button.
    - Weight (kg) and reps **pre-filled** with the last values, changeable via
      big steppers / vertical drag on the number
    - **Hold-to-log button** in the thumb zone → set logged (signature animation)
-   - Rest timer starts automatically after each set (skippable)
+   - Rest timer is optional (off by default, see spec 06 §4.4.5)
 3. **Swipe left/right** = next/previous exercise (or buttons).
 4. **Overview:** swipe up (or button) shows all exercises of the workout as a list
    → reorder by drag, add/remove exercises.
-5. **Finish:** "Finish workout" → summary (volume, duration, new PRs) with a
+5. **Finish:** "Finish workout" → summary (volume, sets; duration only with the times setting; PRs in phase 5) with a
    reward animation → saved.
 
 ### 7.2 Rules
@@ -276,7 +276,7 @@ transitions** (Flip) and close by **swipe down** or a close button.
 - Big touch targets (min. 48px), usable one-handed with sweaty fingers.
 - An in-progress workout is kept locally (localStorage) so a reload doesn't lose it,
   and is written to Supabase on finish.
-- `TODO(spec)`: exact animations, rest-timer defaults, edit/delete after saving.
+- See [spec 06](docs/specs/06-focus-flow.md) for animations, rest timer, edit/delete and the week lock.
 
 ---
 
@@ -304,7 +304,7 @@ function, never other people's raw workouts.
 
 ## 9. Data model (Supabase / Postgres) – draft
 
-> The final schema for `profiles` and `invites` is in [spec 05](docs/specs/05-auth-invites.md) §5: `invites.created_by` is nullable, new `revoked_at`, "used" is decided by `used_at`. The draft below is kept for the later tables.
+> The final schema for `profiles` and `invites` is in [spec 05](docs/specs/05-auth-invites.md) §5: `invites.created_by` is nullable, new `revoked_at`, "used" is decided by `used_at`. The draft below is kept for the later tables. The final schema for `muscle_groups`, `exercises`, `workouts`, `workout_sets` and `profiles_private` is in [spec 06](docs/specs/06-focus-flow.md) §7.
 
 ```sql
 -- Public profile per user (created via trigger on sign-up)
