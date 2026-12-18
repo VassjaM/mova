@@ -17,6 +17,8 @@ import { addMonths, dayState, monthGrid, monthOf, monthTitle, type WeekState } f
 /** Calendar geometry in px (spec 07 §4.11). */
 const CELL_H = 48
 const DISC = 32
+const RING = 38
+const RING_STROKE = 1.5
 const BAND_INSET = 4
 const ANGLE_TAN = Math.tan((AXIS_MAX_ANGLE_DEG * Math.PI) / 180)
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -283,7 +285,10 @@ export function CalendarGrid({ ref, month, first, last, today, counts, weeks, se
                     >
                       {state.count > 0 ? (
                         // 2+ workouts: the same disc in the accent gold (goal ring / PR colour)
-                        <span aria-hidden="true" data-disc className={`absolute rounded-full ${state.count > 1 ? 'bg-accent' : 'bg-primary'}`} style={{ width: DISC, height: DISC }} />
+                        <span aria-hidden="true" data-disc className={`absolute grid place-items-center rounded-full ${state.count > 1 ? 'bg-accent' : 'bg-primary'}`} style={{ width: DISC, height: DISC }}>
+                          {/* Outer ring = non-colour cue for 2+ workouts (spec 01 §3.5) */}
+                          {state.count > 1 ? <span className="absolute rounded-full" style={{ width: RING, height: RING, border: `${RING_STROKE}px solid var(--primary-60)` }} /> : null}
+                        </span>
                       ) : null}
                       <span className={`type-label tabular relative ${state.count > 1 ? 'text-accent-ink' : state.count > 0 ? 'text-primary-ink' : state.isFuture ? 'text-text-low' : 'text-text-mid'}`}>{Number(day.date.slice(8, 10))}</span>
                       {/* Today: the selection ring at reduced strength (the full ring wins when today is selected) */}
