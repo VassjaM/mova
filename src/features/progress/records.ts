@@ -41,7 +41,8 @@ const round2 = (n: number): number => Math.round(n * 100) / 100
 /** Epley estimate from sets of 1-12 reps; must equal the SQL function `e1rm_kg`. */
 export function e1rmKg(weight: number | null, reps: number | null): number | null {
   if (weight === null || reps === null || reps < 1 || reps > 12) return null
-  return reps === 1 ? weight : round2(weight * (1 + reps / 30))
+  // Integer hundredths like SQL numeric (weight is on the 0.25 grid): the division is the only rounding step
+  return reps === 1 ? weight : Math.round((Math.round(weight * 100) * (30 + reps)) / 30) / 100
 }
 
 /** Record types a kind can set (spec 07 §9.2). */

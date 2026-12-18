@@ -62,8 +62,8 @@ export function NewRecords({ rows, full, startAfter }: { rows: RecordRow[]; full
       </h2>
       {rows.map((row) => (
         <div key={row.exerciseId} data-record-row className="flex flex-col gap-1 border-b border-line py-3">
-          <div className="flex items-center gap-2">
-            <h3 className="type-title-s text-text-hi">{row.name}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="type-title-s min-w-0 text-text-hi [overflow-wrap:anywhere]">{row.name}</h3>
             <span data-badge className="type-label-s rounded-xs bg-accent px-2 py-0.5 text-accent-ink">
               NEW PR
             </span>
