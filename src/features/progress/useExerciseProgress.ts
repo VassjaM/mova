@@ -16,10 +16,15 @@ interface ProgressCache {
 export const progressStore = createCacheStore<ProgressCache>(CACHE_KEYS.progress)
 
 /** In memory for the app session; the last 5 opened exercises are also kept in storage (offline). */
+// Keyed by user too: global exercises share ids across accounts
 const memory = new Map<string, ProgressRow[]>()
+const memoryKey = (userId: string, exerciseId: string): string => `${userId}|${exerciseId}`
+
+/** Dropped on logout (clearWorkoutCaches). */
+export const clearProgressMemory = (): void => memory.clear()
 
 function remember(userId: string, exerciseId: string, rows: ProgressRow[]): void {
-  memory.set(exerciseId, rows)
+  memory.set(memoryKey(userId, exerciseId), rows)
   const cache = progressStore.get(userId)
   const order = [exerciseId, ...(cache?.order ?? []).filter((id) => id !== exerciseId)].slice(0, KEEP)
   const byExercise: Record<string, ProgressRow[]> = {}
@@ -31,7 +36,7 @@ export type ProgressStatus = 'loading' | 'ready' | 'error'
 
 /** `exercise_progress` rows of one exercise (oldest first): cache at once, server value replaces it. */
 export function useExerciseProgress(userId: string, exerciseId: string) {
-  const cached = memory.get(exerciseId) ?? progressStore.get(userId)?.byExercise[exerciseId] ?? null
+  const cached = memory.get(memoryKey(userId, exerciseId)) ?? progressStore.get(userId)?.byExercise[exerciseId] ?? null
   const [rows, setRows] = useState<ProgressRow[] | null>(cached)
   const [status, setStatus] = useState<ProgressStatus>(cached ? 'ready' : 'loading')
 

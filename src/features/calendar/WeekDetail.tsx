@@ -2,7 +2,9 @@ import { useShell } from '../../app/ShellContext'
 import { formatVolume } from '../workouts/summary'
 import { titleOfRow } from '../workouts/useRecentWorkouts'
 import type { OutboxItem } from '../workouts/outbox'
-import { isoWeek, longDate } from '../workouts/week'
+import { useToday } from '../workouts/useToday'
+import { isoWeek, longDate, weekStartOf } from '../workouts/week'
+import { pastWeekNote, ringNote } from '../goals/goal'
 import { weekRange, type WeekState } from './calendar'
 import type { CalendarRow } from './useCalendarMonth'
 
@@ -20,13 +22,28 @@ export function WeekDetail({ date, week, rows, pending, search }: Props) {
   const { openSheet } = useShell()
   const day = rows.filter((r) => r.workout_date === date)
   const queued = pending.filter((p) => p.payload.workout_date === date)
-  const goalText = week.goal === null ? '' : ` · GOAL ${week.goal}${week.met ? ' MET' : ''}`
+  const today = useToday()
+  const isCurrent = week.weekStart === weekStartOf(today)
+  const n = `${week.count} ${week.count === 1 ? 'workout' : 'workouts'}`
+  // Past missed weeks show the plain count only, never "2 of 3" (Q3)
+  const line =
+    week.count === 0
+      ? 'No workouts this week.'
+      : isCurrent && week.goal !== null && !week.met
+        ? `${n} so far · goal ${week.goal}`
+        : week.met
+          ? `${n} · goal met`
+          : n
+  const note = isCurrent ? ringNote(week.change) : pastWeekNote(week.change)
   return (
     <section className="flex flex-col gap-3" aria-label="Selected day" aria-live="polite">
       <p className="type-label text-text-mid">
-        WEEK {isoWeek(week.weekStart).week} · {weekRange(week.weekStart)} · {week.count} {week.count === 1 ? 'WORKOUT' : 'WORKOUTS'}
-        {goalText}
+        WEEK {isoWeek(week.weekStart).week} · {weekRange(week.weekStart)}
       </p>
+      <div className="flex flex-col gap-1">
+        <p className="type-body-m text-text-hi">{line}</p>
+        {note ? <p className="type-body-s text-text-low">{note}</p> : null}
+      </div>
       <h2 className="type-display-s text-text-hi">{longDate(date)}</h2>
       {day.length === 0 && queued.length === 0 ? <p className="type-body-m text-text-mid">No workout this day.</p> : null}
       {queued.map((item) => (
@@ -43,7 +60,8 @@ export function WeekDetail({ date, week, rows, pending, search }: Props) {
         >
           <span className="type-title-s text-text-hi">{titleOfRow(row)}</span>
           <span className="type-body-s tabular text-text-low">
-            {row.set_count} {row.set_count === 1 ? 'set' : 'sets'} · {formatVolume(row.volume_kg)} kg
+            {row.set_count} {row.set_count === 1 ? 'set' : 'sets'}
+            {row.volume_kg > 0 ? ` · ${formatVolume(row.volume_kg)} kg` : ''}
           </span>
         </button>
       ))}

@@ -20,10 +20,8 @@ import { formatVolume } from '../workouts/summary'
 import { useToday } from '../workouts/useToday'
 import { addDays, dayMonth, weekStartOf } from '../workouts/week'
 import { average, mergePending, muscleRows, recordRows, rolling, weeklyCounts, WEEKS_SHOWN, type PendingWorkout } from './stats'
+import { markStatsRevealed, statsRevealed } from './reveal'
 import { useStats } from './useStats'
-
-/** D1 plays once per app session (spec 07 §6). */
-let statsRevealed = false
 
 type View = 'week' | 'avg'
 const VIEWS = [
@@ -87,15 +85,15 @@ export function StatsDashboard() {
   const ready = stats.status === 'ready'
   useEffect(() => {
     const root = rootRef.current
-    if (!root || !ready || statsRevealed) return
+    if (!root || !ready || statsRevealed()) return
     let cancelled = false
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return
         io.disconnect()
         void whenSplashLeaving().then(() => {
-          if (cancelled || statsRevealed) return
-          statsRevealed = true
+          if (cancelled || statsRevealed()) return
+          markStatsRevealed()
           setReveal(true)
         })
       },
@@ -123,7 +121,7 @@ export function StatsDashboard() {
   )
 
   // Hide the blocks until D1 starts, so they do not flash in their final state first
-  const hidden = ready && !statsRevealed && !reveal
+  const hidden = ready && !statsRevealed() && !reveal
   const hideStyle = hidden ? { opacity: 0 } : undefined
 
   return (
@@ -272,7 +270,7 @@ function Tile({ label, now, before, unit, reveal }: { label: string; now: number
   return (
     <div className="min-w-0">
       <p className="type-title-m tabular text-text-hi">
-        {reveal || statsRevealed ? <RollingNumber value={Math.round(now)} format={(n) => (unit === 'KG' ? formatVolume(n) : String(n))} /> : fmt(now)}
+        {reveal || statsRevealed() ? <RollingNumber value={Math.round(now)} format={(n) => (unit === 'KG' ? formatVolume(n) : String(n))} /> : fmt(now)}
         {unit ? <span className="type-label text-text-mid"> {unit}</span> : null}
       </p>
       <p className="type-label-s text-text-mid">{label}</p>
