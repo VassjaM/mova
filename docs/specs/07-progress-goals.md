@@ -5,7 +5,7 @@
 > Sources: PLAN.md §2, §4.2, §6.1, §9, §9.1, §10.2, §14 (row 5), §16 · `docs/NEXT.md` · `docs/decisions.md` (all 2026-12-18 entries) · specs 01 (§3.2.2 gold, §3.3 chart rule, §7 motion, §8.5 ProgressRing), 02 (§4 pager gestures, §6.1 sheets: one level, swap), 03, 05, 06 (§4.1, §4.3.1, §4.6.1, §4.9, §7, §8, §9.3–9.4, §10, §19) · `supabase/migrations/20261217000400_focus_flow.sql` · `src/features/workouts/*`, `src/features/today/TodayPanel.tsx`, `src/features/me/MePanel.tsx`, `src/features/exercises/StartFrom.tsx`, `src/features/profile/*`, `src/components/ProgressRing.tsx`, `src/app/sheets.ts`, `src/lib/motion.ts`, `src/styles/tokens.css` · research §19 (v1 + v2: stats dashboards, calendars, streaks, sparse body weight).
 > Builds on spec 06 without changing its rules: week model Mon–Sun local time, week lock, `save_workout` as the only write path, body weight owner-only, volume formula `setVolume` = SQL `case`. **One deliberate change to spec 06:** the body weight used for a workout's volume now comes from the dated body weight log ("last known value at the workout date", §0 Q13, §9.7) instead of the per-workout snapshot.
 >
-> **v3 (2026-12-18, after the iPhone test on staging):** amendments in §0.3. U1–U2 (calendar) are user decisions; A1 (body weight chart styling) and A2 (routines: remove = delete) are advisor recommendations and **need the user's OK before they are built**.
+> **v3 (2026-12-18, after the iPhone test on staging):** amendments in §0.3. U1–U2 (calendar) are user decisions; A1 (body weight chart styling) and A2 (routines: remove = delete) were advisor recommendations, **approved by the user on 2026-12-18**.
 >
 > **v2 (2026-12-18):** applies the user's answers to §0 (now "Answers") incl. four extensions: the goal carries over to all later weeks (Q1), "goal changed" markers and an exact celebration rule (Q2), a training calendar (Q3, §4.11), a personal stats dashboard under Me (Q9, §4.12, research §19.4), a reworked sparse body weight log (Q13, §4.9, §9.7), and the principle that routines stay fully optional (§0.2). New questions: §0.1.
 
@@ -57,9 +57,9 @@ Acceptance criterion 23 checks this.
 | # | Topic | Decision | Status | Sections |
 |---|---|---|---|---|
 | U1 | **Calendar: today** | Today's cell shows the selected-day outline (2 px, radius-s) at **reduced strength** (`--primary-50` instead of `--primary-text`); it replaces the 4 px today dot. When today is the selected day, the full outline shows | User decision | §4.11, §17 8a |
-| U2 | **Calendar: 2+ workouts on a day** | The disc uses the **accent gold** (`--accent`, number `--accent-ink`) instead of the chalk "trained" disc; the 1.5 px ring stays as the non-colour cue (spec 01 §3.5). "Trained" (1 workout) is unchanged. Legend sample updated. This is a deliberate, user-made exception to the calendar's "no gold" rule | User decision | §4.11, §12, §17 8a, 19 |
-| A1 | **Body weight chart: keep steps, softer styling** | Steps stay: MOVA does not know values between sparse entries, and volume really uses the carried value (BW3, BW4), so the chart shows exactly what MOVA computes. A sloped line would invent a gradual change that was never measured; a smoothed trend needs frequent weigh-ins (§19.5), which BW1 rules out. What looked like "bars" are the full-strength vertical risers: they get **demoted** so the eye reads levels, not columns. **Holds** (a value in effect: carry-in, entry to next entry) = 2 px `--primary-60`, round caps; **risers** (the moment of change, not a value) = 1 px `--primary-30`; points on entries unchanged; the stretch since the last entry stays dashed. Dashboard sparkline (§4.12 E) unchanged (too small to matter) | Recommendation, user OK pending | §4.4.2, §4.9 BW7, §4.9.2, §6 B2, §17 17 |
-| A2 | **Routines: "remove from split" becomes "delete"** | Removing a routine no longer parks it under OTHER ROUTINES. In the routines sheet's **EDIT** mode every row has **DELETE** (two taps); the routine is gone, its workouts keep their data and title (`routine_id` set null). A template over an existing split **replaces** it: the old split's routines are deleted ("TAP AGAIN: REPLACE SPLIT"). OTHER ROUTINES only holds routines the user created outside the split on purpose (editor switch "Part of my split" off) and loses its per-row ADD TO SPLIT button (the switch in the editor does it). Recreating a routine or applying a template again is the way back. Still one split; several splits with one marked active stay a later option (Q10, needs a `splits` table). **No SQL, no RLS change** | Recommendation, user OK pending | §4.7, §4.8, §6 S3/S4, §9.5, §12, §13, §17 14–15, §19.2 |
+| U2 | **Calendar: 2+ workouts on a day** | Trained days are marked by a **small dot** (6 px) under the number, not a filled disc (user correction after the first staging test). 1 workout: dot `--primary`; **2+ workouts: the same dot in the accent gold** (`--accent`). Nothing else (no disc, no ring): by user decision colour alone tells 1 from 2+; the day's aria-label still says the count. Legend samples updated. This is a deliberate, user-made exception to the calendar's "no gold" rule | User decision | §4.11, §12, §17 8a, 19 |
+| A1 | **Body weight chart: keep steps, softer styling** | Steps stay: MOVA does not know values between sparse entries, and volume really uses the carried value (BW3, BW4), so the chart shows exactly what MOVA computes. A sloped line would invent a gradual change that was never measured; a smoothed trend needs frequent weigh-ins (§19.5), which BW1 rules out. What looked like "bars" are the full-strength vertical risers: they get **demoted** so the eye reads levels, not columns. **Holds** (a value in effect: carry-in, entry to next entry) = 2 px `--primary-60`, round caps; **risers** (the moment of change, not a value) = 1 px `--primary-30`; points on entries unchanged; the stretch since the last entry stays dashed. Dashboard sparkline (§4.12 E) unchanged (too small to matter) | Recommendation, approved 2026-12-18 | §4.4.2, §4.9 BW7, §4.9.2, §6 B2, §17 17 |
+| A2 | **Routines: "remove from split" becomes "delete"** | Removing a routine no longer parks it under OTHER ROUTINES. In the routines sheet's **EDIT** mode every row has **DELETE** (two taps); the routine is gone, its workouts keep their data and title (`routine_id` set null). A template over an existing split **replaces** it: the old split's routines are deleted ("TAP AGAIN: REPLACE SPLIT"). OTHER ROUTINES only holds routines the user created outside the split on purpose (editor switch "Part of my split" off) and loses its per-row ADD TO SPLIT button (the switch in the editor does it). Recreating a routine or applying a template again is the way back. Still one split; several splits with one marked active stay a later option (Q10, needs a `splits` table). **No SQL, no RLS change** | Recommendation, approved 2026-12-18 | §4.7, §4.8, §6 S3/S4, §9.5, §12, §13, §17 14–15, §19.2 |
 
 ---
 
@@ -129,7 +129,7 @@ Me → EXERCISES → Bench press → detail sheet: RECORDS tiles, chart (STRENGT
 5. No reminders ever. If the last entry is old, the sheet only states it ("since 3 Mar").
 
 ### 2.7 Look at the calendar (Q3)
-Today → **CALENDAR** (next to RECENT) or Me → dashboard CONSISTENCY → **Training calendar** sheet: the current month draws in (trained days as chalk discs, met weeks as a band). The current week is selected below the grid: "WEEK 51 · 14–20 DEC · 3 WORKOUTS · GOAL MET", the goal note if it changed, and the week's workouts as rows (tap → workout detail). Swipe the grid right (or ‹) for November. Tap a day in another week → that week's detail.
+Today → **CALENDAR** (next to RECENT) or Me → dashboard CONSISTENCY → **Training calendar** sheet: the current month draws in (trained days as small chalk dots, met weeks as a band). The current week is selected below the grid: "WEEK 51 · 14–20 DEC · 3 WORKOUTS · GOAL MET", the goal note if it changed, and the week's workouts as rows (tap → workout detail). Swipe the grid right (or ‹) for November. Tap a day in another week → that week's detail.
 
 ### 2.8 Look at the stats (Q9)
 Me opens with the dashboard: CONSISTENCY (12 bars, the dashed goal line), LAST 4 WEEKS tiles, MUSCLE GROUPS bars (THIS WEEK / 4-WEEK AVG), RECENT RECORDS (newest with a gold NEW badge if from the last 7 days), BODY WEIGHT tile (if entries). The first time per app session the blocks build in; later visits are static. Tap a record → exercise detail; tap the body weight tile → body weight sheet; tap CONSISTENCY → calendar.
@@ -384,10 +384,10 @@ Name collisions with existing routines get " 2", " 3" appended.
  ‹   DECEMBER 2026   ›          TODAY      ← header (‹ › 48 px; TODAY only when not on the current month)
  M   T   W   T   F   S   S                 ← label-s --text-low, aria-hidden
              ·   ·   ·   ·   ·   ·         ← blank cells outside the month
- 1  (2)  3  (4)  5   6   7                 ← (n) = trained: 32 px chalk disc, number in --primary-ink
+ 1  (2)  3  (4)  5   6   7                 ← (n) = trained: 6 px chalk dot under the number, number --text-hi
 ╭8   9 (10) 11 (12) 13 (14)╮               ← band = goal met (--primary-20, full row, radius-full)
- 15 ((16)) 17 [18] 19  20  21              ← ((n)) = 2+ workouts (gold disc + ring, v3); [n] = today (faint outline, v3)
- ▭ Goal met   ● Trained   ◎ 2+ workouts    ← legend, body-s --text-low (◎ sample gold, v3)
+ 15 ((16)) 17 [18] 19  20  21              ← ((n)) = 2+ workouts (gold dot, v3); [n] = today (faint outline, v3)
+ ▭ Goal met   • Trained   • 2+ workouts    ← legend, body-s --text-low (second dot gold, v3)
  WEEK 51 · 14–20 DEC                       ← week detail of the selected week
  1 workout so far · goal 3                 ← current week; past met: "3 workouts · goal met"
  Goal changed this week · was 4            ← only if changed
@@ -397,15 +397,15 @@ Name collisions with existing routines get " 2", " 3" appended.
 | Part | Spec |
 |---|---|
 | Header | ‹ / › `ghost` icon buttons 48 px (`aria-label` "Previous month" / "Next month"), month title `display-s` (polite live region on change), **TODAY** (`ghost s`) when another month is shown. › is disabled on the current month, ‹ on the first month (12 months back from the current month; earlier months are simply empty) |
-| Grid | `role="grid"`, Monday first, one row per week touching the month (4–6), 7 columns; cell height 48 px, width = content width ÷ 7 (≈ 47 px at 375 px), so every cell is a ≥ 44 × 48 target. Days outside the month: empty cells, but the row still represents the whole week. **Trained:** 32 px disc `--primary`, number `label` tabular `--primary-ink`. **2+ workouts (v3, U2):** the disc is `--accent` with the number in `--accent-ink`, plus the 1.5 px `--primary-60` ring at r 19 (kept as the non-colour cue). **Not trained:** number `body-s` `--text-mid`. **Future days:** `--text-low`, not focusable. **Today (v3, U1):** the selection outline's shape (2 px, radius-s) in `--primary-50`, static (no K4 fade), replacing the old 4 px dot; when today is selected the normal full outline shows instead. Pending outbox workouts count as trained (like the ring) |
-| Goal band | A week whose count ≥ that week's goal (goal history, §9.1) gets a band behind its cells: `--primary-20`, radius-full, inset 4 px top / bottom, spanning the row's in-month days. Weeks without a goal or missed: no band. The current week gets the band only once met. **No gold on bands** (many met weeks would break the gold budget; gold stays for the live moment on Today). v3 (U2): the only gold in the calendar is the 2+ workouts disc (user decision) |
-| Legend | One line below the grid, `body-s` `--text-low`, small samples: band "Goal met", chalk disc "Trained", **gold disc with ring "2+ workouts"** (v3) |
+| Grid | `role="grid"`, Monday first, one row per week touching the month (4–6), 7 columns; cell height 48 px, width = content width ÷ 7 (≈ 47 px at 375 px), so every cell is a ≥ 44 × 48 target. Days outside the month: empty cells, but the row still represents the whole week. **Trained:** a 6 px dot `--primary` centred below the number (bottom inset 4 px, like the band), number `label` tabular `--text-hi`. **2+ workouts (v3, U2):** the same dot in `--accent`; no ring, no disc (colour alone, by user decision; the aria-label has the count). **Not trained:** number `body-s` `--text-mid`. **Future days:** `--text-low`, not focusable. **Today (v3, U1):** the selection outline's shape (2 px, radius-s) in `--primary-50`, static (no K4 fade), replacing the old 4 px dot; when today is selected the normal full outline shows instead. Pending outbox workouts count as trained (like the ring) |
+| Goal band | A week whose count ≥ that week's goal (goal history, §9.1) gets a band behind its cells: `--primary-20`, radius-full, inset 4 px top / bottom, spanning the row's in-month days. Weeks without a goal or missed: no band. The current week gets the band only once met. **No gold on bands** (many met weeks would break the gold budget; gold stays for the live moment on Today). v3 (U2): the only gold in the calendar is the 2+ workouts dot (user decision) |
+| Legend | One line below the grid, `body-s` `--text-low`, small samples: band "Goal met", chalk dot "Trained", **gold dot "2+ workouts"** (v3) |
 | Selection | Tap a past or today cell → that cell gets a 2 px `--primary-text` outline (radius-s) and the week detail shows its week. Default selection: today (current month) or the 1st (other months) |
 | Week detail | `label` "WEEK 51 · 14–20 DEC". Line `body-m`: current week with goal "1 workout so far · goal 3" (met: "3 workouts · goal met"); past met: "3 workouts · goal met"; past missed or no goal: "2 workouts" (never "of 3", Q3); none: "No workouts this week." Goal note (`body-s` `--text-low`) if the goal changed in that week (Q2): "Goal set to 3" / "Goal changed to 4 (was 3)" / "Goal removed (was 3)". Then the selected day's workouts as compact rows (title or auto title, `body-s` "18 sets · 4250 kg", volume hidden at 0) → swap to `workout/:id` with `state.from = { sheet: 'calendar', month }` |
 | Data | `workout_summaries_between(gridStart, gridEnd)` (§7.6) for the visible grid (Monday of the first row … Sunday of the last), merged with pending outbox items; goals from `mova.weeklyGoal`. Months already loaded are cached for the session (§10) |
-| Loading / offline | The grid's dates render at once; discs and bands appear when the data arrive (K1). Offline without cache: `body-s` "Can't load this month. Check your connection." + TRY AGAIN; the dates stay visible |
+| Loading / offline | The grid's dates render at once; dots and bands appear when the data arrive (K1). Offline without cache: `body-s` "Can't load this month. Check your connection." + TRY AGAIN; the dates stay visible |
 
-**Gold:** only the 2+ workouts discs (v3, U2; a user-made exception to the one-gold-element budget, because the calendar is a look-back screen, not a live moment).
+**Gold:** only the 2+ workouts dots (v3, U2; a user-made exception to the one-gold-element budget, because the calendar is a look-back screen, not a live moment).
 
 ### 4.12 Stats dashboard on Me (`src/features/stats/`) (Q9)
 
@@ -462,9 +462,9 @@ progress: {
   recordDelays: [0, 0.06, 0.1, 0.13, 0.15], // R2: non-uniform; more rows reuse the last value
   recordsAfter: 0.1,        // R2: NEW RECORDS starts this long after the last stat tile starts
   pointFadeAt: 0.7,         // C1: points fade in when the line draw is this far (0..1)
-  discScale: 0.9,           // K1: trained-day disc start scale
+  dotScale: 0.9,            // K1: trained-day dot start scale
   calendarRowDelays: [0, 0.04, 0.07, 0.09, 0.11, 0.12], // K1: per week row, non-uniform
-  bandAfter: 0.06,          // K1: a row's goal band starts this long after its discs
+  bandAfter: 0.06,          // K1: a row's goal band starts this long after its dots
   calendarShift: 16,        // K2: month switch travel in px
   swipeDamping: 0.3,        // K3: drag factor towards a month that does not exist
   blockY: 8,                // D1: dashboard block travel in px
@@ -486,8 +486,8 @@ progress: {
 | G5 | Goal card ⇄ ring | Goal set the first time / removed | block content crossfade (opacity) inside the same card; the ring then plays G1 | `base` | `snappy` | opacity `fast` |
 | G6 | GOAL MET in a week header | A save / upload / delete changes it | text + icon opacity 0 ↔ 1 | `fast` | `snappy` | same |
 | G7 | Goal note appears / changes | Goal saved (sheet closes) | note line opacity 0 → 1 (text swap inside) | `fast` | `snappy` | same |
-| K1 | **Calendar month reveal** | Sheet open, data arrive for a month not shown before in this sheet visit | trained discs opacity 0 → 1 + `scale` `discScale` → 1 (origin: disc center), per week row with `calendarRowDelays`; each goal band `clip-path: inset(0 100% 0 0 round 9999px)` → `inset(0 0 0 0 round 9999px)` starting `bandAfter` after its row's discs; the today outline (v3) is static and not part of the reveal | discs `base`; band `base` | `snappy` | everything opacity 0 → 1 `fast`, no scale, no clip, no stagger |
-| K2 | Month switch by button / key / TODAY | ‹ › TODAY, PageUp / PageDown, arrow crossing a month | outgoing grid opacity → 0 + `x` 0 → ∓`calendarShift`; incoming grid `x` ±`calendarShift` → 0 + opacity 0 → 1 (direction-aware: earlier month comes from the left). Discs of a month seen before in this visit come with the grid (no K1 replay); a month loaded for the first time plays K1 after landing. Title text swaps (not animated) | out `fast`; in `base` | `snappy` | crossfade opacity `fast`, no travel |
+| K1 | **Calendar month reveal** | Sheet open, data arrive for a month not shown before in this sheet visit | trained-day dots opacity 0 → 1 + `scale` `dotScale` → 1 (origin: dot center), per week row with `calendarRowDelays`; each goal band `clip-path: inset(0 100% 0 0 round 9999px)` → `inset(0 0 0 0 round 9999px)` starting `bandAfter` after its row's dots; the today outline (v3) is static and not part of the reveal | dots `base`; band `base` | `snappy` | everything opacity 0 → 1 `fast`, no scale, no clip, no stagger |
+| K2 | Month switch by button / key / TODAY | ‹ › TODAY, PageUp / PageDown, arrow crossing a month | outgoing grid opacity → 0 + `x` 0 → ∓`calendarShift`; incoming grid `x` ±`calendarShift` → 0 + opacity 0 → 1 (direction-aware: earlier month comes from the left). Dots of a month seen before in this visit come with the grid (no K1 replay); a month loaded for the first time plays K1 after landing. Title text swaps (not animated) | out `fast`; in `base` | `snappy` | crossfade opacity `fast`, no travel |
 | K3 | Month swipe | Pointer on the grid (§5) | during the drag the grid follows the finger 1:1 (× `swipeDamping` towards a missing month); commit: the outgoing grid continues to ∓40 % width with opacity → 0, then the incoming grid as K2 "in"; no commit: snap back `x` → 0 | commit out `fast`; snap back `base` | `snappy` | the grid does **not** follow the finger; a committed swipe runs the reduced K2 crossfade |
 | K4 | Day selection, week detail | Tap / Enter on a day | selection outline opacity 0 → 1; week detail content opacity 0 → 1 (instant text swap, no height animation) | `fast` | `snappy` | same |
 | D1 | **Dashboard first reveal** (once per app session) | Me is the active panel, after `whenSplashLeaving()`, the dashboard has data, and it has not revealed yet in this session | blocks A–E opacity 0 → 1 + `y` `blockY` → 0 with `blockDelays` (one entrance for the dashboard container); `barsAfter` later: consistency bars `scaleY` 0 → 1 (origin bottom) with `barStagger`, goal line opacity after the last bar; tile numbers count up (`RollingNumber` as spec 06 F18); muscle bars `scaleX` 0 → 1 (origin left) with `rowStagger`; the NEW badge `scale` `prScale` → 1 + opacity after its row | blocks `base`; bars `base`; goal line `fast`; count-up `emphasis`; badge `base` | blocks / bars `snappy`; badge `bouncy` | blocks opacity `fast`, all at once; bars, numbers and badge appear in their final state |
@@ -513,7 +513,7 @@ progress: {
 
 **Not animated, on purpose:** the records tiles (opened often, information; no count-up), the EXERCISES list and filter, the readout digits, the closed-mode summary records (reduced variant), the START FROM row order, the NEXT tag, the ring on Today when it is already gold at mount (G1 draws, no G3), the dashboard on every Me visit after the first in a session (D3), the calendar's month title and legend.
 
-**Quality gate (0.25× in `/dev/ui` and on device):** G3 starts only after G2 has fully landed (the arc never turns gold while still moving); the pulse scales from the ring's center; R1 never overlaps the hold reset (it starts after `sequence.focus.checkHold`); C1's points appear as the line reaches them, not before; C2 never re-draws; the record point is exactly one per chart and never on VOLUME; K1's band never starts before its row's discs; K2/K3 never show two grids overlapping at full opacity; a K3 commit hands over the finger's velocity without a jump; D1 plays exactly once per session and the bars start at their baseline (no bar "pops" before growing); D2 never re-plays D1.
+**Quality gate (0.25× in `/dev/ui` and on device):** G3 starts only after G2 has fully landed (the arc never turns gold while still moving); the pulse scales from the ring's center; R1 never overlaps the hold reset (it starts after `sequence.focus.checkHold`); C1's points appear as the line reaches them, not before; C2 never re-draws; the record point is exactly one per chart and never on VOLUME; K1's band never starts before its row's dots; K2/K3 never show two grids overlapping at full opacity; a K3 commit hands over the finger's velocity without a jump; D1 plays exactly once per session and the bars start at their baseline (no bar "pops" before growing); D2 never re-plays D1.
 
 ---
 
@@ -1498,7 +1498,7 @@ All are stale-while-revalidate (show cache, refresh when online), checked agains
 - **NEW RECORDS:** a `<h2>`; badge text "New PR" is real text, not only color.
 - **Gold is never the only signal:** "PR", "NEW PR", "GOAL MET", "Goal reached." always accompany it (color-blind safe, spec 01 §3.5).
 - **Routines:** reorder via ↑ / ↓ with "Push moved to position 2" announcements (as spec 06 §12); the NEXT tag is text in the row name ("Push, next"). v3: DELETE buttons name the routine ("Delete Push", armed "Tap again to delete Push"), "Push deleted." is announced and focus moves as §4.7 says.
-- **Calendar 2+ days (v3, U2):** gold is not the only signal: the ring stays, the legend names it, and the day's label says "2 workouts".
+- **Calendar 2+ days (v3, U2):** gold is not the only signal: the legend names the gold dot and the day's label says "2 workouts" (colour alone separates 1 from 2+ visually, user decision).
 - **Body weight:** entry rows are buttons naming value, date and change ("78.5 kilograms on Tuesday 3 December 2026, 0.5 less than before. Edit"); the date field is a native, labelled date input; the step chart's `aria-label` says "Body weight, 6 entries in a year, from 80 to 78.5 kilograms, current 78.5 since 3 December"; the entry list is the full accessible data.
 - **Goal note:** plain text in the card (and inside the card button's `aria-label`: "… Goal changed this week, was 3").
 - **Calendar:** `role="grid"` with `aria-labelledby` = the month title; each in-month day is a `gridcell` button with a roving `tabIndex` and a label like "Tuesday 16 December, 2 workouts" / "Monday 15 December, no workout"; week rows carry `aria-label` "Week 51, 3 workouts, goal met" (or no goal phrase). The legend is real text. Month changes are announced through the title's polite live region. Future days are `aria-disabled`.
@@ -1572,8 +1572,8 @@ All are stale-while-revalidate (show cache, refresh when online), checked agains
 | Migration backfill: snapshots 80, 80, 81, 80 on four dates | Entries 80 (first date), 81, 80: only changes are kept |
 | Calendar: month with 6 week rows | Grid grows to 6 rows; the week detail moves down (no animation of the height) |
 | Calendar: week spanning two months | Shown in both months; the band and the week status count the whole week; out-of-month cells stay blank |
-| Calendar: two workouts on one day | Gold disc + ring (v3, U2); label "2 workouts" |
-| Calendar: today has 2+ workouts and is not selected (v3) | Gold disc + ring + the faint today outline; all three stay readable (outline at the cell edge, ring at r 19) |
+| Calendar: two workouts on one day | Gold dot (v3, U2); label "2 workouts" |
+| Calendar: today has 2+ workouts and is not selected (v3) | Gold dot + the faint today outline; both stay readable (outline at the cell edge, dot under the number) |
 | Calendar: swipe beyond the current month / before the first month | Damped drag, snap back; ‹ / › disabled there |
 | Calendar opened offline, month never loaded | Dates visible, "Can't load this month." + TRY AGAIN; the current month falls back to the recent list cache |
 | Dashboard: new user | Only "Your stats show up after your first workout." |
@@ -1665,7 +1665,7 @@ Commits, e.g.: `feat(db): weekly goals, routines, body weight log, progress and 
 8. [ ] Past weeks: GOAL MET only where count ≥ that week's goal (history), missed weeks unchanged (never "of N").
 
 **Calendar**
-8a. [ ] Calendar from Today (CALENDAR) and from the dashboard: trained days as chalk discs, 2+ workout days as gold discs with ring (v3, U2), today as a faint outline that turns into the full outline when selected (v3, U1), met weeks banded (chalk, no gold), legend with the gold 2+ sample; ‹ / › / TODAY, swipe with damping at the ends, keyboard grid navigation; week detail with count, goal note and workout rows that open the workout detail and return with ‹ CALENDAR; K1–K4 incl. reduced motion.
+8a. [ ] Calendar from Today (CALENDAR) and from the dashboard: trained days as small chalk dots, 2+ workout days as small gold dots (v3, U2), today as a faint outline that turns into the full outline when selected (v3, U1), met weeks banded (chalk, no gold), legend with the gold 2+ sample; ‹ / › / TODAY, swipe with damping at the ends, keyboard grid navigation; week detail with count, goal note and workout rows that open the workout detail and return with ‹ CALENDAR; K1–K4 incl. reduced motion.
 
 **Stats dashboard**
 8b. [ ] Me shows the dashboard first: A (12 bars, goal step line, average, "Goal met in X of the last 12 weeks" only when X ≥ 1), B (rolling 28-day tiles with the 28 days before), C (sets per muscle group, THIS WEEK / 4-WEEK AVG, hidden-groups line, shared scale), D (≤ 5 records, gold NEW only for the newest within 7 days), E (only with entries); empty and few-data states as §4.12; a just-saved (also offline) workout appears at once; D1 once per app session, D2 on changes, nothing on later visits.
@@ -1688,7 +1688,7 @@ Commits, e.g.: `feat(db): weekly goals, routines, body weight log, progress and 
 
 **Quality**
 18. [ ] All animations follow §6 incl. reduced motion; G3 / R1 / R2 / C1 / K1–K3 / D1 pass the quality gate; nothing animates under the splash.
-19. [ ] Only tokens; one primary button per view; gold budget per screen (§4) holds (Me: at most the NEW badge; calendar: only the 2+ workout discs, v3 U2; body weight: none).
+19. [ ] Only tokens; one primary button per view; gold budget per screen (§4) holds (Me: at most the NEW badge; calendar: only the 2+ workout dots, v3 U2; body weight: none).
 20. [ ] Accessibility per §12 (VoiceOver: read a chart via ‹ / ›, set a goal, start a routine, move through the calendar grid, read the dashboard).
 21. [ ] `goal.ts`, `records.ts`, `chartData.ts`, `stats.ts`, `calendar.ts`, `bodyWeight.ts`, `next.ts`, `templates.ts` are pure (unit tests if a runner exists, else the `/dev/ui` checkers).
 22. [ ] `LINKS.md`, `docs/decisions.md` updated.
@@ -1704,7 +1704,7 @@ Commits, e.g.: `feat(db): weekly goals, routines, body weight log, progress and 
 - [ ] DevTools offline: Today ring still shows, starting a routine works, editing a routine / goal shows the offline error.
 - [ ] Keyboard: chart ← / → / Home / End; routines ↑ / ↓; goal stepper.
 - [ ] Reduced-motion emulation: G1–G7, R1–R2, C1–C5, K1–K4, D1–D2, B1–B3, S1–S5 use the reduced column.
-- [ ] Animations panel at 25 %: G3 after G2, R1 after the hold reset, C1 point timing, K1 bands after discs, D1 bars from the baseline.
+- [ ] Animations panel at 25 %: G3 after G2, R1 after the hold reset, C1 point timing, K1 bands after dots, D1 bars from the baseline.
 - [ ] Wide tiers: goal block in the aside; new sheets as side sheets; chart 240 px; dashboard in two columns.
 - [ ] Network: Me sends `training_days`, `muscle_group_sets`, `recent_records` once per open (cache shown first); calendar month switch sends one `workout_summaries_between` per new month.
 - [ ] Body weight: add an entry dated a week ago → the volume of a bodyweight workout from five days ago changes after refresh; one from ten days ago does not.
@@ -1779,7 +1779,7 @@ What the common apps show, and what research says about it:
 - **Broken streaks demotivate:** in Silverman & Barasch (Journal of Consumer Research, 2023) a broken streak lowered further engagement, more so when people blamed themselves, less when the streak could be repaired. [INSEAD summary](https://knowledge.insead.edu/marketing/consumer-streaks-are-motivating-key-keeping-them-alive), [Psychology Today](https://www.psychologytoday.com/us/blog/ulterior-motives/202306/how-broken-streaks-sap-motivation)
 - **Accessible calendar heatmaps:** GitHub's contribution graph became a keyboard-navigable table (arrow keys cell by cell, a per-day summary read out). [GitHub changelog 2023-03-02](https://github.blog/changelog/2023-03-02-accessibility-improvements-for-the-contribution-graph/)
 
-**What MOVA takes:** a month calendar (readable on a phone, unlike a year heatmap at 375 px), training days as discs, goal weeks as a band, missed weeks look neutral (no red, no "broken" marks); a `role="grid"` with arrow keys like GitHub; no streak counter in v1, and if one comes later it counts weeks and forgives (Q4).
+**What MOVA takes:** a month calendar (readable on a phone, unlike a year heatmap at 375 px), training days as small dots, goal weeks as a band, missed weeks look neutral (no red, no "broken" marks); a `role="grid"` with arrow keys like GitHub; no streak counter in v1, and if one comes later it counts weeks and forgives (Q4).
 
 ---
 
