@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { whenSplashLeaving } from '../../app/splash'
 import { Button } from '../../components/Button'
@@ -10,7 +10,7 @@ import { gsap, useGSAP } from '../../lib/gsap'
 import { haptics } from '../../lib/haptics'
 import { duration, ease, sequence } from '../../lib/motion'
 import { goalCaption, ringNote, shouldCelebrate, type CelebratedFlag, type GoalChange } from './goal'
-import type { WorkoutSavedEvent } from './saveEvent'
+import { clearWorkoutSaved, SAVE_EVENT_WINDOW_MS, type WorkoutSavedEvent } from './saveEvent'
 import { celebratedStore } from './useWeeklyGoal'
 
 interface Props {
@@ -27,9 +27,6 @@ interface Props {
   flagStore?: { get(userId: string): CelebratedFlag | null; set(userId: string, flag: CelebratedFlag): void }
 }
 
-/** How long a save event stays valid: a later count change is not "the saved workout" (spec 07 §9.6). */
-const EVENT_WINDOW_MS = 5000
-
 /** Today's goal block (spec 07 §4.1): the "set a goal" card, or the ring with G1-G7. */
 export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onOpen, flagStore = celebratedStore }: Props) {
   const reduced = useReducedMotion()
@@ -43,29 +40,34 @@ export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onO
   const [announce, setAnnounce] = useState('')
   const gold = reached && phase !== 'wait'
 
+  // G3 is done: the flag and the one-shot event are written/consumed only now, so a remount of Today
+  // before this point (the animation never ran) still celebrates instead of silently losing the moment
+  const finish = useCallback(() => {
+    setPhase('played')
+    setAnnounce('Weekly goal reached')
+    if (goal !== null) flagStore.set(userId, { weekStart: thisWeek, target: goal })
+    clearWorkoutSaved()
+  }, [goal, thisWeek, userId, flagStore])
+
   // ---- G3 decision: the exact rule of spec 07 §9.6, made once ----
   const decided = useRef(false)
   useEffect(() => {
     if (!saveEvent || decided.current || goal === null) return
     // The window counts from the save, not from mount
-    if (Date.now() - saveEvent.at > EVENT_WINDOW_MS) return
+    if (Date.now() - saveEvent.at > SAVE_EVENT_WINDOW_MS) return
     const flag = flagStore.get(userId)
     if (!shouldCelebrate({ workoutSaved: true, workoutWeek: saveEvent.week, currentWeek: thisWeek, count, goal, flag: flag ? { weekStart: flag.weekStart, target: flag.target } : null })) return
     decided.current = true
-    flagStore.set(userId, { weekStart: thisWeek, target: goal })
-    if (reduced) {
-      setPhase('played')
-      setAnnounce('Weekly goal reached')
-    } else setPhase('wait')
-  }, [count, goal, saveEvent, thisWeek, userId, reduced, flagStore])
+    if (reduced) finish()
+    else setPhase('wait')
+  }, [count, goal, saveEvent, thisWeek, userId, reduced, flagStore, finish])
 
   // ---- G3 timing: separate from the decision, so an unrelated count change cannot clear the timer ----
   const waiting = phase === 'wait'
   useEffect(() => {
     if (!waiting) return
     if (reduced) {
-      setPhase('played')
-      setAnnounce('Weekly goal reached')
+      finish()
       return
     }
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -74,8 +76,7 @@ export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onO
     void whenSplashLeaving().then(() => {
       if (cancelled) return
       timer = setTimeout(() => {
-        setPhase('played')
-        setAnnounce('Weekly goal reached')
+        finish()
         haptics.success()
       }, (duration.emphasis + sequence.ring.mountDelay) * 1000)
     })
@@ -83,7 +84,7 @@ export function GoalCard({ userId, count, goal, change, thisWeek, saveEvent, onO
       cancelled = true
       clearTimeout(timer)
     }
-  }, [waiting, reduced])
+  }, [waiting, reduced, finish])
 
   // G3 pulse, scaling from the ring's centre
   useGSAP(
