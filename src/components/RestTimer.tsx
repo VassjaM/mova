@@ -56,7 +56,7 @@ export function RestSlot({ rest, onAdjust, onSkip, onEnd }: RestSlotProps) {
   if (!shown) return null
   return (
     <div ref={rowRef} className="w-full">
-      <RestRow rest={shown} active={rest !== null} onAdjust={onAdjust} onSkip={onSkip} onEnd={onEnd} />
+      <RestRow key={shown.endsAt} rest={shown} active={rest !== null} onAdjust={onAdjust} onSkip={onSkip} onEnd={onEnd} />
     </div>
   )
 }
@@ -94,8 +94,6 @@ function RestRow({ rest, active, onAdjust, onSkip, onEnd }: { rest: RestState; a
       }
       if (left > 0) frame = requestAnimationFrame(tick)
     }
-    setOver(false)
-    setAnnounce('')
     tick()
     return () => cancelAnimationFrame(frame)
   }, [rest, active])
