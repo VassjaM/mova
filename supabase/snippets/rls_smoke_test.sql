@@ -377,6 +377,13 @@ rollback;
 select count(*) from information_schema.columns
 where table_schema = 'public' and table_name = 'profiles' and column_name like '%weight%';
 
+-- U1 postgres: needs a throwaway member with one custom exercise used in one saved workout.
+-- Expect "DELETE 1" and no error (the deferred exercise_id FK is checked at SET CONSTRAINTS).
+begin;
+delete from public.profiles where id = '<THROWAWAY_UUID>';
+set constraints all immediate;
+rollback;
+
 -- L1 member: expect "week_locked" (a workout three weeks ago; its upload window is over)
 begin; set local role authenticated;
 set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';

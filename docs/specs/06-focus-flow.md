@@ -560,9 +560,11 @@ create table if not exists public.workout_sets (
   -- The set always belongs to the workout's owner; deleting the workout deletes its sets
   foreign key (workout_id, user_id)
     references public.workouts (id, user_id) on delete cascade,
-  -- "no action" (not "restrict"): when a user is deleted, the cascades remove sets and
-  -- exercises in one statement, and "no action" is checked only at the statement's end
-  exercise_id uuid not null references public.exercises (id),
+  -- Deferred to commit: when a user is deleted, the exercise cascade and the workouts->sets
+  -- cascade run in trigger order, and only a check at commit sees both finished. It still
+  -- blocks deleting an exercise that sets use ("no action", not "cascade").
+  exercise_id uuid not null
+    references public.exercises (id) deferrable initially deferred,
   position smallint not null check (position between 0 and 49),    -- exercise order in the workout
   set_number smallint not null check (set_number between 1 and 50),
   reps int check (reps is null or reps between 1 and 999),
@@ -1182,7 +1184,7 @@ interface OutboxItem {
   userId: string
   payload: SaveWorkoutPayload   // exactly the JSON for save_workout (below)
   title: string                 // own or auto title, for the "NOT UPLOADED" card
-  meta: string
+  meta: string                  // "3 sets · 1 200 kg", no date: the date is composed at render, so "Today" never goes stale
   weekStart: string             // 'YYYY-MM-DD', to sort the card into its week section
   status: 'pending' | 'rejected'
   error?: string                // server error code when rejected
@@ -1369,7 +1371,7 @@ All week logic lives in one pure module `src/features/workouts/week.ts` (unit-te
 | Very long custom name (40 chars, no spaces) | `display-m` + `overflow-wrap: anywhere`, max 2 lines, then ellipsis via `line-clamp: 2` |
 | Custom title of only spaces | Trimmed to empty → auto title |
 | Name or title with emoji or non-Latin characters | Bebas falls back to the system font (accepted, spec 05 §9.5) |
-| User deleted in the dashboard | Cascades delete profile → workouts → sets, and custom exercises (`no action` FK passes at statement end, §7.2) |
+| User deleted in the dashboard | Cascades delete profile → workouts → sets, and custom exercises (`exercise_id` FK is deferred to commit, §7.2) |
 | Staging and production share the database | Test workouts are real; delete them in the app (detail sheet) or via SQL (§16.5) |
 | Landscape rotation mid-swipe | Like the pager (spec 02 §4.7): kill the tween, snap to the current exercise |
 | `prefers-reduced-motion` toggled mid-workout | Read live; the next animation uses the new mode |
@@ -1381,7 +1383,7 @@ All week logic lives in one pure module `src/features/workouts/week.ts` (unit-te
 
 | File | Change |
 |---|---|
-| `supabase/migrations/20261217000400_focus_flow.sql` | New: §7.2 + §7.4 + §8 block + §7.3 seed (in this order; the seed is last so a seed typo does not block the schema) |
+| `supabase/migrations/20261217000400_focus_flow.sql` | New: §7.2 + §7.4 + §8 block + §7.3 seed (in this order; the seed is last. The SQL Editor runs the script as one transaction, so an error anywhere rolls everything back; the file is idempotent, so fix and run again) |
 | `supabase/snippets/rls_smoke_test.sql` | Append Appendix A |
 | `src/lib/database.types.ts` | Five tables (incl. `profiles_private` and `workouts.body_weight_kg`) + three RPCs (§9.1) |
 | `src/lib/motion.ts` | `sequence.focus` (§6) |
@@ -1882,6 +1884,13 @@ rollback;
 -- B8 the crew-readable profiles table has no body weight: expect 0
 select count(*) from information_schema.columns
 where table_schema = 'public' and table_name = 'profiles' and column_name like '%weight%';
+
+-- U1 postgres: needs a throwaway member with one custom exercise used in one saved workout.
+-- Expect "DELETE 1" and no error (the deferred exercise_id FK is checked at SET CONSTRAINTS).
+begin;
+delete from public.profiles where id = '<THROWAWAY_UUID>';
+set constraints all immediate;
+rollback;
 
 -- L1 member: expect "week_locked" (a workout three weeks ago; its upload window is over)
 begin; set local role authenticated;

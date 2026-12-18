@@ -72,9 +72,11 @@ create table if not exists public.workout_sets (
   -- The set always belongs to the workout's owner; deleting the workout deletes its sets
   foreign key (workout_id, user_id)
     references public.workouts (id, user_id) on delete cascade,
-  -- "no action" (not "restrict"): when a user is deleted, the cascades remove sets and
-  -- exercises in one statement, and "no action" is checked only at the statement's end
-  exercise_id uuid not null references public.exercises (id),
+  -- Deferred to commit: when a user is deleted, the exercise cascade and the workouts->sets
+  -- cascade run in trigger order, and only a check at commit sees both finished. It still
+  -- blocks deleting an exercise that sets use ("no action", not "cascade").
+  exercise_id uuid not null
+    references public.exercises (id) deferrable initially deferred,
   position smallint not null check (position between 0 and 49),    -- exercise order in the workout
   set_number smallint not null check (set_number between 1 and 50),
   reps int check (reps is null or reps between 1 and 999),
@@ -461,7 +463,8 @@ revoke all on function public.workout_summaries(date, int) from public, anon;
 grant execute on function public.workout_summaries(date, int) to authenticated;
 revoke all on function public.workout_set_matches_kind() from public, anon, authenticated;
 
--- ---------- Seed (spec 06 §7.3); last, so a seed typo never blocks the schema ----------
+-- ---------- Seed (spec 06 §7.3); last. The SQL Editor runs the script as one transaction, so a seed
+-- error rolls back everything; the file is idempotent, so fix the typo and run it again ----------
 
 -- Muscle groups. Re-runnable: labels and order can be corrected later; keys never change.
 insert into public.muscle_groups (key, label, sort_order) values
