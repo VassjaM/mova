@@ -14,6 +14,7 @@ import {
 import { DevToolbar } from './DevToolbar'
 import { FocusSection } from './FocusSection'
 import { HoldSection } from './HoldSection'
+import { ProgressSection } from './ProgressSection'
 import { MotionSection } from './MotionSection'
 import { SpacingSection } from './SpacingSection'
 import { TierProbe } from './TierProbe'
@@ -46,6 +47,7 @@ export default function StyleguidePage() {
         <LockupSection />
         <HoldSection />
         <FocusSection />
+        <ProgressSection />
       </main>
     </div>
   )

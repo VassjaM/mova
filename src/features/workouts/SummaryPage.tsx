@@ -11,7 +11,11 @@ import { duration, ease, sequence } from '../../lib/motion'
 import { usePrefs } from '../../lib/prefs'
 import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
-import { refreshBodyWeightOnce, useBodyWeight } from '../profile/bodyWeight'
+import { markWorkoutSaved } from '../goals/saveEvent'
+import { entryAt, formatKg, refreshBodyWeightOnce, useBodyWeightLog } from '../profile/bodyWeight'
+import { NewRecords, type RecordRow } from '../progress/NewRecords'
+import { workoutRecords } from '../progress/records'
+import { applyWorkoutToRecords, loadRecords, recordsAreStale, recordsStore } from '../progress/useRecords'
 import { clearDraft, totalSets, updateDraft, useDraft, type WorkoutDraft } from './draft'
 import { buildOutboxItem, buildPayload, discardOutboxItem, readOutbox, retryItem, saveToOutbox, type SendResult } from './outbox'
 import { formatValues } from './suggest'
@@ -27,11 +31,11 @@ import {
 } from './summary'
 import { draftTitle } from './title'
 import { useWeekLock } from './useWeekLock'
-import { shortDate, weekLabel } from './week'
+import { deviceTimeZone, localDateIn, shortDate, weekLabel, weekStartOf } from './week'
 
 const rejectionOf = (id: string): string => readOutbox().find((i) => i.payload.id === id)?.error ?? 'rejected'
 
-type Outcome = { kind: 'idle' } | { kind: 'saved' } | { kind: 'pending' } | { kind: 'unstored' } | { kind: 'rejected'; error: string; id: string }
+type Outcome = { kind: 'idle' } | { kind: 'saved' } | { kind: 'pending'; id: string } | { kind: 'unstored' } | { kind: 'rejected'; error: string; id: string }
 
 function StatTile({ label, unit, value, format, delay, animate, wide }: { label: string; unit: string; value: number; format: (n: number) => string; delay: number; animate: boolean; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -104,8 +108,11 @@ export default function SummaryPage() {
   const location = useLocation()
   const reduced = useReducedMotion()
   const lockSwitch = (location.state as { lockSwitch?: boolean } | null)?.lockSwitch === true
-  const bodyWeight = useBodyWeight(userId)
+  const log = useBodyWeightLog(userId, { refresh: false })
   const [finishedAt] = useState(() => new Date())
+  // All-time bests from before this workout, frozen at mount: SAVE folds the workout into the cache,
+  // and the records would vanish (spec 07 §4.6)
+  const [bests, setBests] = useState(() => recordsStore.get(userId)?.byExercise ?? null)
   const [saving, setSaving] = useState(false)
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
   const headlineRef = useRef<HTMLHeadingElement>(null)
@@ -117,16 +124,22 @@ export default function SummaryPage() {
     refreshBodyWeightOnce(userId)
   }, [userId])
 
+  // A cache older than this app session refreshes once; NEW RECORDS updates in place (spec 07 §4.6)
+  useEffect(() => {
+    if (frozen || !navigator.onLine || (bests !== null && !recordsAreStale(userId))) return
+    let alive = true
+    void loadRecords(userId).then((ok) => {
+      if (alive && ok) setBests(recordsStore.get(userId)?.byExercise ?? null)
+    })
+    return () => {
+      alive = false
+    }
+  }, [userId, frozen]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // The week closed under the focus screen: land on the headline; the notice below is announced
   useEffect(() => {
     if (lockSwitch) headlineRef.current?.focus({ preventScroll: true })
   }, [lockSwitch])
-
-  // The body weight shown here is the one that is saved (snapshot, spec 06 §10.6)
-  useEffect(() => {
-    if (frozen) return
-    updateDraft((d) => (d.bodyWeightKg === bodyWeight ? d : { ...d, bodyWeightKg: bodyWeight }))
-  }, [bodyWeight, frozen])
 
   const closed = lock !== 'open'
   const rewardMotion = !closed && !reduced
@@ -153,22 +166,39 @@ export default function SummaryPage() {
   if (!draft) return <Navigate to="/today" replace />
 
   const sets = totalSets(draft)
-  const volume = workoutVolume(draft, draft.bodyWeightKg)
+  // The body weight in effect at the workout's date counts (spec 07 §9.7); none = only added weight
+  const bodyEntry = entryAt(log.entries, draft.workoutDate ?? localDateIn(draft.timeZone ?? deviceTimeZone(), new Date()))
+  const volume = workoutVolume(draft, bodyEntry?.kg ?? null)
   const times = workoutTimes(draft, prefs.showTimes, finishedAt)
   const minutes = times ? durationMinutes(times.startedAt, times.finishedAt) : null
+  const showDurationTile = prefs.showTimes && minutes !== null
   const groups = readCatalogCache(userId)?.groups ?? []
   const filled = draft.exercises.filter((e) => e.sets.length > 0)
+  const recordRows: RecordRow[] = bests
+    ? filled
+        .map((e) => ({ exerciseId: e.exerciseId, name: e.name, records: workoutRecords(bests[e.exerciseId] ?? { sessionCount: 0, lastDate: null, weightKg: null, weightReps: null, e1rmKg: null, reps: null, addedKg: null, addedReps: null, durationSec: null }, e.sets, e.kind, e.allowsAddedWeight) }))
+        .filter((row) => row.records.length > 0)
+    : []
+  // R2 starts a beat after the last stat tile starts
+  const lastTileDelay = sequence.focus.headlineDelay + sequence.focus.statDelays[showDurationTile ? 3 : 2]
   const auto = draftTitle({ title: '', exercises: draft.exercises }, groups)
   const tooLate = lock === 'tooLate'
   const readOnly = closed || outcome.kind !== 'idle'
   const day = draft.workoutDate ? `${shortDate(draft.workoutDate)} · ${weekLabel(draft.workoutDate)}` : ''
   const week = draft.workoutDate ? weekLabel(draft.workoutDate) : ''
 
+  // Leaves for Today as a saved workout: a queued one counts too (spec 07 §9.6). The one-shot event
+  // replaces router state, which would survive a reload and replay the goal celebration.
+  const goToday = (id: string) => {
+    if (draft.workoutDate) markWorkoutSaved(id, weekStartOf(draft.workoutDate))
+    navigate('/today', { replace: true, state: { savedId: id } })
+  }
+
   const settle = (result: SendResult, id: string, error?: string) => {
     if (result === 'saved') {
       setOutcome({ kind: 'saved' })
-      window.setTimeout(() => navigate('/today', { replace: true, state: { savedId: id } }), sequence.focus.savedHold * 1000)
-    } else if (result === 'pending') setOutcome({ kind: 'pending' })
+      window.setTimeout(() => goToday(id), sequence.focus.savedHold * 1000)
+    } else if (result === 'pending') setOutcome({ kind: 'pending', id })
     else setOutcome({ kind: 'rejected', error: error ?? 'rejected', id })
   }
 
@@ -178,9 +208,15 @@ export default function SummaryPage() {
     setOutcome({ kind: 'idle' })
     setFrozen(draft)
     const payload = buildPayload(draft, { showTimes: prefs.showTimes, finishedAt })
-    const item = buildOutboxItem(draft, payload, draftTitle(draft, groups))
+    const item = buildOutboxItem(draft, payload, draftTitle(draft, groups), bodyEntry?.kg ?? null)
     // Queue first, then delete the draft: a crash in between leaves both, which is harmless (same id).
     // When storage refuses the queue write, the draft stays: the workout would live only in memory.
+    // The next workout compares against this one at once, also when it is only queued (spec 07 §9.2)
+    applyWorkoutToRecords(
+      userId,
+      filled.map((e) => ({ exerciseId: e.exerciseId, sets: e.sets })),
+      draft.workoutDate,
+    )
     const { queued, sending } = saveToOutbox(item)
     if (queued) clearDraft()
     const result = await sending
@@ -215,7 +251,7 @@ export default function SummaryPage() {
     else navigate('/workout', { replace: true, state: { inApp: true } })
   }
 
-  const showDuration = prefs.showTimes && minutes !== null
+  const showDuration = showDurationTile
   const dur = minutes !== null ? formatDurationTile(minutes) : null
 
   return (
@@ -250,9 +286,15 @@ export default function SummaryPage() {
           {prefs.showTimes && minutes === null && draft.workoutDate ? (
             <p className="type-body-s -mt-3 text-text-low">Spread over several days: no duration.</p>
           ) : null}
-          {hasBodyweightSets(draft) && draft.bodyWeightKg === null ? (
-            <p className="type-body-s -mt-3 text-text-low">Bodyweight sets count only extra weight. Add your body weight in Me → Profile to count it.</p>
+          {hasBodyweightSets(draft) ? (
+            <p className="type-body-s -mt-3 text-text-low">
+              {bodyEntry
+                ? `Volume includes your body weight of ${formatKg(bodyEntry.kg)} kg (since ${shortDate(bodyEntry.measuredOn).slice(4)}).`
+                : 'Add your body weight in Me → Body weight to count it in volume.'}
+            </p>
           ) : null}
+
+          <NewRecords rows={recordRows} full={rewardMotion} startAfter={lastTileDelay + sequence.progress.recordsAfter} />
 
           <section aria-label="Exercises" className="flex flex-col">
             {filled.map((e) => {
@@ -318,7 +360,7 @@ export default function SummaryPage() {
             <p className="type-body-m text-text-mid" role="status">
               Saved on this phone. It uploads when you're back online.
             </p>
-            <Button variant="primary" size="l" className="w-full" onClick={() => navigate('/today', { replace: true })}>
+            <Button variant="primary" size="l" className="w-full" onClick={() => goToday(outcome.id)}>
               DONE
             </Button>
           </>

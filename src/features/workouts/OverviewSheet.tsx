@@ -4,7 +4,8 @@ import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
 import { Draggable, Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
-import { useBodyWeight } from '../profile/bodyWeight'
+import { bodyWeightAt, useBodyWeightLog } from '../profile/bodyWeight'
+import { useToday } from './useToday'
 import { MAX_SETS_PER_EXERCISE, moveExercise, removeExercise, setTargetSets, totalSets, updateDraft, type WorkoutDraft } from './draft'
 import { formatLastTime } from './suggest'
 import { formatVolume, workoutVolume } from './summary'
@@ -36,7 +37,10 @@ const ICON = {
 /** Overview of the whole workout (spec 06 §4.5): jump, reorder, add, remove, planned sets, finish, discard. */
 export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscard, clock }: Props) {
   const reduced = useReducedMotion()
-  const bodyWeight = useBodyWeight(userId)
+  // Volume uses the body weight in effect at the workout's date (spec 07 §9.7)
+  const log = useBodyWeightLog(userId, { refresh: false })
+  const today = useToday()
+  const bodyWeight = bodyWeightAt(log.entries, draft.workoutDate ?? today)
   const [editMode, setEditMode] = useState(false)
   const [moved, setMoved] = useState('')
   const listRef = useRef<HTMLUListElement>(null)

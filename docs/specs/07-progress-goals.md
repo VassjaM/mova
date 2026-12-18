@@ -284,7 +284,7 @@ The summary is a celebration screen: several gold badges are allowed here.
 | Block | Content |
 |---|---|
 | Intro (only when there are no routines) | `body-m` `--text-mid`: "Optional. Routines are saved exercise lists you can start with one tap. Put them in a split and MOVA suggests the next one. You can always start a workout without one." (§0.2) |
-| YOUR SPLIT (only if ≥ 1 routine in the split) | `label` "YOUR SPLIT", then rows in rotation order: name `title-s`, meta `body-s` `--text-low` "5 exercises · Chest, shoulders, triceps" (top 3 muscle groups by planned sets), the next one carries `label-s` "NEXT" (chalk outline). Row tap → swap to `routine/:id`. **EDIT ORDER** (`ghost s`, `aria-pressed`) toggles per-row grip handle (drag, §5) + ↑ / ↓ (48 px) + "REMOVE FROM SPLIT" (✕, `aria-label="Remove Push from the split"`, one tap: the routine stays under OTHER ROUTINES) |
+| YOUR SPLIT (only if ≥ 1 routine in the split) | `label` "YOUR SPLIT", then rows in rotation order: name `title-s`, meta `body-s` `--text-low` "5 exercises · Chest, shoulders, triceps" (top 3 muscle groups by planned sets), the next one carries `label-s` "NEXT" (chalk outline). Row tap → swap to `routine/:id`. **EDIT ORDER** (`ghost s`, `aria-pressed`) toggles per-row ↑ / ↓ (48 px; no drag handle, decided after the phase 4 iPhone test: the buttons are the complete path, drag reorder is logged in `docs/NEXT.md`) + "REMOVE FROM SPLIT" (✕, `aria-label="Remove Push from the split"`, one tap: the routine stays under OTHER ROUTINES) |
 | OTHER ROUTINES (only if any) | Same rows, alphabetical, each with **ADD TO SPLIT** (`ghost s`) appending it at the end |
 | Templates | `label` "TEMPLATES" + chips (`secondary s`): **PUSH / PULL / LEGS**, **UPPER / LOWER**, **FULL BODY**. With an existing split the first tap arms: "TAP AGAIN: NEW SPLIT" (3 s, the old split's routines move to OTHER ROUTINES, nothing is deleted). Creates the routines (§9.5) and shows them at once |
 | New | **NEW ROUTINE** (`primary l`, sticky footer like the picker) → swap to `routine/new` |
@@ -326,7 +326,7 @@ Name collisions with existing routines get " 2", " 3" appended.
 | BW2 | **An entry = value + date.** Value 30–300 kg on a 0.1 grid ("78,5" and "78.5" both work). Date defaults to **today**, can be set to an earlier day (forgot to note it), never in the future. **One entry per day**; saving on a day that already has one replaces it (the button says so) |
 | BW3 | **Carry forward.** Between two entries the earlier value holds. The current body weight = the entry with the latest date. Before your first entry: see §0.1 P1 (recommended: the first entry counts backward) |
 | BW4 | **Volume** of a workout uses the **last known value at the workout's date** (entry date ≤ workout date). A new entry today never changes older workouts; a back-dated, edited or deleted entry changes the workouts from its date until the next entry (that is the point of correcting it) (§9.7) |
-| BW5 | **Edit and delete** any entry: tap it → change value and/or date → SAVE CHANGES; DELETE ENTRY with two taps. Moving an entry onto a day that has one asks first ("TAP AGAIN TO REPLACE 3 DEC") |
+| BW5 | **Edit and delete** any entry: tap it → change value and/or date → SAVE CHANGES; DELETE ENTRY with two taps. Moving an entry onto a day that has one asks first ("TAP AGAIN: REPLACE 3 DEC") |
 | BW6 | **History display:** the current value big, with "since <date>"; a list of entries newest first, each with the change to the previous entry ("−0.5 kg"), neutral chalk, no red / green, no arrows |
 | BW7 | **Chart with sparse data:** a **step chart** (flat until the next entry, then a vertical step), never a sloped line between entries (a slope would invent values for days you did not measure). The stretch from the last entry to today is **dashed** ("still counts, no new entry"). Points only on real entries. The y scale spans at least 4 kg so a 0.3 kg change does not look dramatic. No smoothing, no trend line (they need frequent weigh-ins, §19.5) |
 | BW8 | **Privacy:** only you can see it. Not the admin, not the crew (phase 6 must never read it), not in Wrapped unless decided later. Local cache cleared on any logout |
@@ -341,7 +341,7 @@ Name collisions with existing routines get " 2", " 3" appended.
 |---|---|
 | Back (only from Profile) | **‹ PROFILE** (`ghost s`) |
 | Current | `display-l` tabular "78.5 KG" (`RollingNumber`), `body-s` `--text-low` "since Tue 3 Dec" (no entries: `title-s` "No entries yet." + `body-m` `--text-mid` "Add your weight once. It counts until you enter a new one.") Hint `body-s` `--text-low`: "Only you can see it. It counts toward volume on bodyweight exercises." |
-| Form (`label` "NEW ENTRY", edit mode: "EDIT ENTRY · 3 DEC") | **Value:** with entries `Stepper layout="row"` "KG", step **0.5**, min 30, max 300, tap-to-type (0.1 grid, spec 06 parsing), prefilled with the current value; without entries a `TextField` "Body weight · kg", `inputMode="decimal"`, placeholder "e.g. 78.5". **Date:** `TextField type="date"` "Date", default today (local), `max` = today, `min` 2000-01-01; `body-s` `--text-low` "Change it if you weighed yourself earlier." **Button:** **SAVE ENTRY** (`primary m`, the one primary of the sheet); when the date already has an entry (and it is not the one being edited) the label is **REPLACE ENTRY OF 3 DEC** and needs a second tap (`ArmedButton`, 3 s). `loading`; success → `MorphLabel` SAVED; the form resets to "NEW ENTRY" with the new current value. Edit mode adds **DELETE ENTRY** (`danger s`, two-tap "TAP AGAIN TO DELETE", 3 s) and **CANCEL** (`ghost m`) |
+| Form (`label` "NEW ENTRY", edit mode: "EDIT ENTRY · 3 DEC") | **Value:** with entries `Stepper layout="row"` "KG", step **0.5**, min 30, max 300, tap-to-type (0.1 grid, spec 06 parsing), prefilled with the current value; without entries a `TextField` "Body weight · kg", `inputMode="decimal"`, placeholder "e.g. 78.5". **Date:** `TextField type="date"` "Date", default today (local), `max` = today, `min` 2000-01-01; `body-s` `--text-low` "Change it if you weighed yourself earlier." **Button:** **SAVE ENTRY** (`primary m`, the one primary of the sheet); when the date already has an entry (and it is not the one being edited) the label is **REPLACE 3 DEC** and needs a second tap (`ArmedButton`, 3 s). `loading`; success → `MorphLabel` SAVED; the form resets to "NEW ENTRY" with the new current value. Edit mode adds **DELETE ENTRY** (`danger s`, two-tap "TAP AGAIN TO DELETE", 3 s) and **CANCEL** (`ghost m`) |
 | CHART (≥ 1 entry) | `StepChart` (§4.4.2 component family): ranges 3M / 1Y / ALL, opens on **1Y** (entries are sparse); if 1Y holds fewer than 2 entries it opens on ALL. The value in effect at the range start is carried in from the left edge (no point there). Readout "TUE 3 DEC · 78.5 KG", ‹ / › step between entries. With 1 entry: a flat dashed line from the entry to today + `body-s` "One entry so far. It counts until you add a new one." **Chalk only** |
 | ENTRIES | Rows (56 px, full-width buttons) newest first: `title-s` tabular "78.5 kg", `body-s` `--text-low` "Tue 3 Dec 2026 · −0.5 kg" (the oldest: "first entry"); tap → edit mode for that entry (row gets `--surface-2` background, form scrolls into view). `aria-label="78.5 kilograms on Tuesday 3 December 2026, 0.5 less than before. Edit"`. First 30, then SHOW MORE |
 | Offline / error | "Couldn't save. Check your connection." under the button; the form keeps its values. Server `date_in_future` → "The date can't be in the future." |
@@ -389,7 +389,7 @@ Name collisions with existing routines get " 2", " 3" appended.
 | Goal band | A week whose count ≥ that week's goal (goal history, §9.1) gets a band behind its cells: `--primary-20`, radius-full, inset 4 px top / bottom, spanning the row's in-month days. Weeks without a goal or missed: no band. The current week gets the band only once met. **No gold** in the calendar (many met weeks would break the gold budget; gold stays for the live moment on Today) |
 | Legend | One line below the grid, `body-s` `--text-low`, small samples of band, disc and ring |
 | Selection | Tap a past or today cell → that cell gets a 2 px `--primary-text` outline (radius-s) and the week detail shows its week. Default selection: today (current month) or the 1st (other months) |
-| Week detail | `label` "WEEK 51 · 14–20 DEC". Line `body-m`: current week with goal "1 workout so far · goal 3" (met: "3 workouts · goal met"); past met: "3 workouts · goal met"; past missed or no goal: "2 workouts" (never "of 3", Q3); none: "No workouts this week." Goal note (`body-s` `--text-low`) if the goal changed in that week (Q2): "Goal set to 3" / "Goal changed to 4 (was 3)" / "Goal removed (was 3)". Then the week's workouts as compact rows (`Card pressable`, title or auto title, `body-s` "Tue 16 Dec · 18 sets") → swap to `workout/:id` with `state.from = { sheet: 'calendar', month }` |
+| Week detail | `label` "WEEK 51 · 14–20 DEC". Line `body-m`: current week with goal "1 workout so far · goal 3" (met: "3 workouts · goal met"); past met: "3 workouts · goal met"; past missed or no goal: "2 workouts" (never "of 3", Q3); none: "No workouts this week." Goal note (`body-s` `--text-low`) if the goal changed in that week (Q2): "Goal set to 3" / "Goal changed to 4 (was 3)" / "Goal removed (was 3)". Then the selected day's workouts as compact rows (title or auto title, `body-s` "18 sets · 4250 kg", volume hidden at 0) → swap to `workout/:id` with `state.from = { sheet: 'calendar', month }` |
 | Data | `workout_summaries_between(gridStart, gridEnd)` (§7.6) for the visible grid (Monday of the first row … Sunday of the last), merged with pending outbox items; goals from `mova.weeklyGoal`. Months already loaded are cached for the session (§10) |
 | Loading / offline | The grid's dates render at once; discs and bands appear when the data arrive (K1). Offline without cache: `body-s` "Can't load this month. Check your connection." + TRY AGAIN; the dates stay visible |
 
@@ -469,7 +469,7 @@ progress: {
 |---|---|---|---|---|---|---|
 | G1 | Goal ring mount | Today mount (after `whenSplashLeaving()`) | existing `ProgressRing` mount draw 0 → value | `emphasis`, delay `ring.mountDelay` | `snappy` | instant draw (existing) |
 | G2 | Ring value change | Count or goal changes (save, delete, upload, goal saved) | existing arc tween; center "2/3" numerator and denominator are `RollingNumber`s | arc `slow`; digits `fast` | `snappy` | instant arc; digits swap |
-| G3 | **Goal reached** (exact rule §9.6, Q2) | Today renders right after a workout SAVE (spec 06 F20, `location.state.savedWorkoutId`) and the rule of §9.6 says "celebrate". Never on a goal edit, mount, reload, upload, delete or another device's workout | after G2 ends: arc stroke chalk → gold (CSS transition on `stroke`; already gold after a lowered goal → stays), ring `scale` 1 → `ringPulse` → 1, caption `MorphLabel` → "Goal reached." / "Goal reached · 1 extra.", `haptics.success()`, polite live region "Weekly goal reached" | stroke `fast`; pulse `base` total (up `fast`, back rest); morph `fast` | stroke `ease`; pulse up `snappy`, back `bouncy` (rare moment, allowed by spec 01 §7) | gold immediately, no pulse, caption opacity only; the live region still announces |
+| G3 | **Goal reached** (exact rule §9.6, Q2) | Today renders right after a workout SAVE (spec 06 F20; the one-shot save event of §9.6) and the rule of §9.6 says "celebrate". Never on a goal edit, mount, reload, upload, delete or another device's workout | after G2 ends: arc stroke chalk → gold (CSS transition on `stroke`; already gold after a lowered goal → stays), ring `scale` 1 → `ringPulse` → 1, caption `MorphLabel` → "Goal reached." / "Goal reached · 1 extra.", `haptics.success()`, polite live region "Weekly goal reached" | stroke `fast`; pulse `base` total (up `fast`, back rest); morph `fast` | stroke `ease`; pulse up `snappy`, back `bouncy` (rare moment, allowed by spec 01 §7) | gold immediately, no pulse, caption opacity only; the live region still announces |
 | G4 | Ring gold without celebration | A goal edit makes count ≥ goal, or the week was already celebrated at this goal or higher, or the count reaches the goal without a save event (upload, other device) | stroke chalk → gold | `fast` | `ease` | same |
 | G5 | Goal card ⇄ ring | Goal set the first time / removed | block content crossfade (opacity) inside the same card; the ring then plays G1 | `base` | `snappy` | opacity `fast` |
 | G6 | GOAL MET in a week header | A save / upload / delete changes it | text + icon opacity 0 ↔ 1 | `fast` | `snappy` | same |
@@ -847,7 +847,7 @@ end;
 $$;
 ```
 
-**Backfill (last statements of the migration, BW10):** (1) the phase 4 workout snapshots become dated entries, only where the value changed from the previous snapshot (sparse); (2) the current Profile value becomes an entry dated today (UTC) if it differs from the value in effect today. Saved volumes therefore stay as they were, and "latest entry = current" holds from the start. Idempotent: a second run inserts nothing.
+**Backfill (last statements of the migration, BW10):** (1) the phase 4 workout snapshots become dated entries, only where the value changed from the previous snapshot (sparse); (2) the current Profile value becomes an entry dated today (UTC) if it differs from the value in effect today. Saved volumes therefore stay as they were, and "latest entry = current" holds from the start. Idempotent: a second run inserts nothing. Backfill (1) only seeds members who have no log entries yet, so a re-run never brings back entries a member deleted. After `main` is deployed, run backfill (2) once more: it picks up Profile values the old production client wrote between the migration and the deploy.
 ```sql
 -- (1) snapshots -> entries at the workout date, only where the value changed (latest workout per day)
 insert into public.body_weight_log (user_id, measured_on, body_weight_kg)
@@ -863,6 +863,7 @@ from (
   ) d
 ) x
 where x.prev_kg is distinct from x.kg
+  and not exists (select 1 from public.body_weight_log l where l.user_id = x.user_id)
 on conflict (user_id, measured_on) do nothing;
 
 -- (2) the current Profile value, if it is not already the value in effect today
@@ -1399,7 +1400,7 @@ interface Bests {             // all-time bests before the current workout (from
 State per device: `mova.goalCelebrated = { userId, weekStart, target }` = the week and the goal value last celebrated.
 
 `shouldCelebrate({ event, workoutWeek, currentWeek, count, goal, flag })` (pure, `goal.ts`) returns true **only if all hold**:
-1. `event === 'workout-saved'`: Today was reached by the summary's SAVE (`navigate('/today', { state: { savedWorkoutId } })`, spec 06 F20). Mount, reload, upload, delete, a goal edit or data from another device never produce this event.
+1. `event === 'workout-saved'`: a one-shot module-memory event (`markWorkoutSaved(id, week)` in `goals/saveEvent.ts`), set by the summary right before it navigates to Today, after an online save (SAVE) and after an offline save (DONE). Today reads it once on mount; router state (`savedId`) only drives the F20 card entrance, because it survives a reload. Mount, reload, upload, delete, a goal edit or data from another device never produce this event. The 5 s window counts from the save, and a saved workout that is in neither the list nor the outbox yet counts as +1 for the week.
 2. `workoutWeek === currentWeek` (saving a draft of last week, spec 06 §0.1 P1, may add GOAL MET to last week's header via G6 but never celebrates).
 3. `goal !== null && count ≥ goal` after the save (count as §4.1: saved + pending outbox).
 4. `flag.weekStart !== currentWeek || goal > flag.target`: not yet celebrated this week, **or** celebrated at a lower goal.
@@ -1538,6 +1539,7 @@ All are stale-while-revalidate (show cache, refresh when online), checked agains
 | 20 routines | NEW ROUTINE and templates disabled; server `too_many_routines` as backstop |
 | Two devices reorder the split at once | Last write wins (`set_split_order` sets the whole order) |
 | Routine editor closed with unsaved changes | Restored on reopen this session; lost on reload |
+| Phase 4 workout saved today whose snapshot differs from the Profile value | Backfill (2) dates its entry with the UTC day, so that one day takes its volume from the Profile value. At most one day per member; accepted |
 | Body weight saved twice on one day | The second replaces the first (the button said "REPLACE ENTRY OF …" and needed a second tap) |
 | Same value as the current one saved again | Allowed (a confirmation, "±0" in the list); volumes do not change |
 | Back-dated entry (e.g. last Tuesday) | Workouts from Tuesday until the next entry use it (BW4); Today / detail volumes update on the next refresh |
@@ -1587,11 +1589,11 @@ All are stale-while-revalidate (show cache, refresh when online), checked agains
 | `src/features/exercises/StartFrom.tsx` | Routine chips (§4.10) |
 | `src/features/exercises/CreateExerciseForm.tsx` | `edit` mode (§4.4.4) |
 | `src/features/exercises/ExercisePicker.tsx` | `mode="add"` reused in the routine editor (label "IN ROUTINE") |
-| `src/features/workouts/draft.ts`, `outbox.ts`, `StartSheet.tsx` | `DraftSource` routine variant, title pre-fill, `routine_id` in the payload, **no `body_weight_kg` in the payload**, draft / outbox volume via `bodyWeightAt` (§9.7), update `mova.records` / `mova.routines` / `mova.stats` after SAVE, `navigate('/today', { state: { savedWorkoutId } })` (§9.6). Start sheet selection stays empty on open (§0.2) |
+| `src/features/workouts/draft.ts`, `outbox.ts`, `StartSheet.tsx` | `DraftSource` routine variant, title pre-fill, `routine_id` in the payload, **no `body_weight_kg` in the payload**, draft / outbox volume via `bodyWeightAt` (§9.7), update `mova.records` / `mova.routines` / `mova.stats` after SAVE, `markWorkoutSaved` + `navigate('/today', { state: { savedId } })` (§9.6). Start sheet selection stays empty on open (§0.2) |
 | `src/features/workouts/FocusScreen.tsx` (+ `SetChip.tsx`) | Gold PR chip, announcement (§4.5) |
 | `src/features/workouts/SummaryPage.tsx` | NEW RECORDS (§4.6), body weight hint text with the as-of value and date (§4.9.2) |
 | `src/features/workouts/WorkoutDetailSheet.tsx` | Exercise names → swap to `exercise/:id` with `state.from`; ‹ CALENDAR when opened from the calendar |
-| `src/features/today/TodayPanel.tsx` | Goal block incl. goal note, GOAL MET headers + goal-change line, CALENDAR button (§4.1), G3 trigger from `location.state.savedWorkoutId` |
+| `src/features/today/TodayPanel.tsx` | Goal block incl. goal note, GOAL MET headers + goal-change line, CALENDAR button (§4.1), G3 trigger from the one-shot save event (§9.6) |
 | `src/features/me/MePanel.tsx`, `src/features/placeholder/data.ts` | §4.3 (dashboard first), §11 |
 | `src/features/profile/ProfileSheet.tsx`, `bodyWeight.ts` (`bodyWeightAt`, parsing), new `BodyWeightSheet.tsx`, `BodyWeightForm.tsx`, `useBodyWeightLog.ts` | §4.9 |
 | `src/features/auth/AuthProvider.tsx` | Logout cleanup of the new cache keys (§10) |
@@ -2019,9 +2021,10 @@ set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}
 select count(*) from public.exercise_progress('77777777-7777-4777-8777-777777777777');
 rollback;
 
--- P3 e1rm_kg: expect 100, 116.67, 140.00, null, null
+-- P3 e1rm_kg: expect 100, 116.67, 140.00, null, null, 112.48, 78.98 (last two: exact half-cent cases)
 select public.e1rm_kg(100, 1), public.e1rm_kg(100, 5), public.e1rm_kg(100, 12),
-       public.e1rm_kg(100, 13), public.e1rm_kg(null, 5);
+       public.e1rm_kg(100, 13), public.e1rm_kg(null, 5),
+       public.e1rm_kg(102.25, 3), public.e1rm_kg(60.75, 9);
 
 -- U2 postgres: throwaway member with a routine (using a custom exercise) and a workout linked to it.
 -- expect "DELETE 1" and no error at SET CONSTRAINTS (deferred FKs, set-null on deleted rows)

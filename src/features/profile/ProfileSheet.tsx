@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Avatar } from '../../components/Avatar'
@@ -15,7 +16,7 @@ import { PROFILE_COLUMNS, type Profile } from '../auth/profileCache'
 import { useAuth, useSignedIn } from '../auth/useAuth'
 import { useDraft } from '../workouts/draft'
 import { useOutbox } from '../workouts/outbox'
-import { hasBodyWeightCache, parseBodyWeight, refreshBodyWeight, saveBodyWeight, useBodyWeight } from './bodyWeight'
+import { currentEntry, formatKg, useBodyWeightLog } from './bodyWeight'
 
 function LogoutIcon() {
   return (
@@ -42,26 +43,14 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
   const [savingPassword, setSavingPassword] = useState(false)
   const [changed, flashChanged] = useFlash()
 
-  // Body weight (spec 06 §4.9): the cached value shows at once, the server value refreshes it
-  const storedWeight = useBodyWeight(userId)
-  const [weightText, setWeightText] = useState<string | null>(null) // null = untouched, show the stored value
-  const [weightError, setWeightError] = useState<string>()
-  const [savingWeight, setSavingWeight] = useState(false)
-  const [weightSaved, flashWeightSaved] = useFlash()
-  const [weightLoaded, setWeightLoaded] = useState(() => hasBodyWeightCache(userId))
-  const [weightMessage, setWeightMessage] = useState('')
+  // Body weight lives in its own sheet now (spec 07 §4.9); the row only shows the current value
+  const { openSheet } = useShell()
+  const weightLog = useBodyWeightLog(userId)
+  const weightNow = currentEntry(weightLog.entries)
   const prefs = usePrefs()
   const localDraft = useDraft(userId)
   const queued = useOutbox()
   const hasLocalWork = localDraft !== null || queued.some((i) => i.userId === userId)
-
-  useEffect(() => {
-    void refreshBodyWeight(userId).then(() => setWeightLoaded(true))
-  }, [userId])
-
-  const shownWeight = weightText ?? (storedWeight === null ? '' : storedWeight.toFixed(1))
-  const parsedWeight = parseBodyWeight(shownWeight)
-  const weightDirty = !parsedWeight.ok || parsedWeight.kg !== storedWeight
 
   const trimmed = name.trim()
   const nameDirty = trimmed !== (profile.display_name ?? '') && trimmed.length >= 1 && trimmed.length <= 40
@@ -82,20 +71,6 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
     setProfile({ ...data, role: data.role === 'admin' ? 'admin' : 'member' } satisfies Profile)
     setName(trimmed)
     flashSaved()
-  }
-
-  const saveWeight = async (event: FormEvent) => {
-    event.preventDefault()
-    if (savingWeight || !weightDirty) return
-    if (!parsedWeight.ok) return setWeightError('Enter a weight between 30 and 300 kg.')
-    setWeightError(undefined)
-    setSavingWeight(true)
-    const ok = await saveBodyWeight(userId, parsedWeight.kg)
-    setSavingWeight(false)
-    if (!ok) return setWeightError("Couldn't save. Check your connection.")
-    setWeightText(null)
-    setWeightMessage(parsedWeight.kg === null ? 'Body weight removed' : 'Body weight saved')
-    flashWeightSaved()
   }
 
   const changePassword = async (event: FormEvent) => {
@@ -137,27 +112,9 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
         </span>
       </form>
 
-      <form noValidate onSubmit={(e) => void saveWeight(e)} className="flex flex-col gap-3">
-        <TextField
-          label="Body weight · kg"
-          name="body-weight"
-          inputMode="decimal"
-          enterKeyHint="done"
-          autoComplete="off"
-          placeholder={weightLoaded ? 'Not set' : 'Loading…'}
-          disabled={!weightLoaded}
-          hint="Optional. Counts toward volume on bodyweight exercises. Only you can see it."
-          value={shownWeight}
-          onChange={(e) => setWeightText(e.target.value)}
-          error={weightError}
-        />
-        <Button type="submit" variant="secondary" size="m" disabled={!weightDirty && !weightSaved} loading={savingWeight}>
-          <MorphLabel active={weightSaved} idle="SAVE" done="SAVED" />
-        </Button>
-        <span className="sr-only" aria-live="polite">
-          {weightSaved ? weightMessage : ''}
-        </span>
-      </form>
+      <Button variant="secondary" size="m" className="w-full" onClick={() => openSheet('body-weight', undefined, { from: { sheet: 'profile' } })}>
+        Body weight · {weightNow ? `${formatKg(weightNow.kg)} kg` : 'Not set'} ›
+      </Button>
 
       <form method="post" action="#" noValidate onSubmit={(e) => void changePassword(e)} className="flex flex-col gap-3">
         {/* Tells Safari which Keychain entry the new password belongs to */}

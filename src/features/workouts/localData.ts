@@ -1,6 +1,10 @@
-/** Local workout data and caches that belong to the signed-in user (spec 06 §10.4). */
+/** Local workout data and caches that belong to the signed-in user (spec 06 §10.4, spec 07 §10). */
+import { clearCalendarMonths } from '../calendar/useCalendarMonth'
+import { clearProgressMemory } from '../progress/useExerciseProgress'
+import { resetStatsReveal } from '../stats/reveal'
 import { clearBodyWeightCache } from '../profile/bodyWeight'
 import { CATALOG_KEY, LAST_SETS_KEY, LAST_WORKOUT_KEY, REST_SEC_KEY } from '../exercises/catalog'
+import { CACHE_KEYS, clearAllCacheStores } from '../../lib/cacheStore'
 import { removeKey } from '../../lib/storage'
 import { clearDraft, getDraft } from './draft'
 import { clearOutboxOf } from './outbox'
@@ -8,8 +12,13 @@ import { RECENT_KEY } from './useRecentWorkouts'
 
 /** Caches only: also cleared when the session ends by itself (draft and outbox stay for the same user). */
 export function clearWorkoutCaches(): void {
-  for (const key of [CATALOG_KEY, LAST_SETS_KEY, LAST_WORKOUT_KEY, RECENT_KEY, REST_SEC_KEY]) removeKey(key)
+  for (const key of [CATALOG_KEY, LAST_SETS_KEY, LAST_WORKOUT_KEY, RECENT_KEY, REST_SEC_KEY, ...Object.values(CACHE_KEYS)]) removeKey(key)
+  clearAllCacheStores()
   clearBodyWeightCache()
+  // In-memory copies would show the previous member's data after a logout without a reload
+  clearCalendarMonths()
+  clearProgressMemory()
+  resetStatsReveal()
 }
 
 /** Manual logout: the draft and this user's queued workouts go too. Never touches `mova.prefs`. */

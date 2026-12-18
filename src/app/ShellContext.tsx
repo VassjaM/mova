@@ -5,11 +5,25 @@ import type { TabId } from './tabs'
 export type NavSource = 'swipe' | 'tap' | 'key' | 'pop' | 'initial'
 export type CloseIntent = 'slide' | 'drag'
 
+export interface SheetOrigin {
+  sheet: SheetDef['id']
+  param?: string
+  /** Query string of the origin, e.g. '?m=2026-12' (calendar month). */
+  search?: string
+}
+
+export interface OpenSheetOptions {
+  from?: SheetOrigin
+  /** Query string of the target, e.g. '?m=2026-12'. */
+  search?: string
+}
+
 export interface Shell {
   tab: TabId
   index: 0 | 1 | 2
   goToTab(tab: TabId, source: Exclude<NavSource, 'pop' | 'initial'>): void
-  openSheet(id: SheetDef['id'], param?: string): void
+  /** Opens a sheet; from inside a sheet it swaps (spec 02 §6.1). `from` makes the target show a back button. */
+  openSheet(id: SheetDef['id'], param?: string, options?: OpenSheetOptions): void
   closeSheet(intent?: CloseIntent): void
   /** True from open until the exit animation has finished. */
   sheetOpen: boolean

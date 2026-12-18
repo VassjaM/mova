@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '../../components/Button'
+import { startOrder } from '../routines/next'
+import { useRoutines } from '../routines/useRoutines'
 import { fetchLastWorkout, readLastWorkout, type LastWorkoutCache } from './catalog'
 import type { CatalogExercise, MuscleGroup } from './types'
 import { autoTitle, groupKeysBySets } from '../workouts/title'
@@ -20,13 +22,16 @@ interface Props {
   groups: MuscleGroup[]
   /** Fills the selection: exercise ids in order with their planned set counts. */
   onRepeat: (source: LastWorkoutCache, picks: { id: string; sets: number }[]) => void
+  /** Fills the selection from a routine (same behavior as REPEAT LAST).  = archived or missing exercises. */
+  onRoutine: (routine: { id: string; name: string }, picks: { id: string; sets: number }[], skipped: number) => void
 }
 
 /**
  * The "START FROM" row of the start sheet (spec 06 §4.3, §4.3.1). Phase 4 has one chip, REPEAT LAST.
  * Phase 5 adds routine chips here; they behave the same way (fill the selection, START stays the action).
  */
-export function StartFrom({ userId, rows, groups, onRepeat }: Props) {
+export function StartFrom({ userId, rows, groups, onRepeat, onRoutine }: Props) {
+  const { routines, lastDone, next } = useRoutines(userId)
   const [last, setLast] = useState<LastWorkoutCache | null>(() => readLastWorkout(userId))
 
   useEffect(() => {
@@ -39,13 +44,18 @@ export function StartFrom({ userId, rows, groups, onRepeat }: Props) {
     }
   }, [userId])
 
-  if (!last) return null
   // Archived or missing exercises are skipped
-  const picks = last.exercises.filter((e) => rows.some((r) => r.id === e.exerciseId)).map((e) => ({ id: e.exerciseId, sets: e.sets }))
-  if (picks.length === 0) return null
+  const picks = last ? last.exercises.filter((e) => rows.some((r) => r.id === e.exerciseId)).map((e) => ({ id: e.exerciseId, sets: e.sets })) : []
+  const chips = startOrder(routines, lastDone).flatMap((routine) => {
+    const routinePicks = routine.exercises.filter((e) => rows.some((r) => r.id === e.exerciseId)).map((e) => ({ id: e.exerciseId, sets: e.targetSets }))
+    // A routine whose exercises are all gone has no chip
+    return routinePicks.length > 0 ? [{ routine, picks: routinePicks, skipped: routine.exercises.length - routinePicks.length }] : []
+  })
+  if (chips.length === 0 && (!last || picks.length === 0)) return null
 
-  const title =
-    last.title ??
+  const title = !last
+    ? ''
+    : last.title ??
     autoTitle(
       groupKeysBySets(
         last.exercises.map((e) => ({ muscleGroup: rows.find((r) => r.id === e.exerciseId)?.muscleGroup ?? null, sets: Array.from({ length: e.sets }) })),
@@ -54,15 +64,35 @@ export function StartFrom({ userId, rows, groups, onRepeat }: Props) {
       last.exercises.map((e) => rows.find((r) => r.id === e.exerciseId)?.name ?? ''),
       groups,
     )
-  const day = weekdayName(last.workoutDate)
+  const day = last ? weekdayName(last.workoutDate) : ''
 
   return (
     <div className="flex flex-col gap-2">
       <span className="type-label text-text-low">START FROM</span>
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 py-1 medium:mx-0 medium:flex-wrap medium:overflow-visible medium:px-0" data-swipe-ignore>
+        {chips.map(({ routine, picks: routinePicks, skipped }) => {
+          const isNext = next?.id === routine.id
+          const count = routine.exercises.length - skipped
+          return (
+            <Button
+              key={routine.id}
+              variant="secondary"
+              size="s"
+              className="shrink-0 snap-start"
+              aria-label={`Start from ${routine.name}${isNext ? ", next in your split" : ""}, ${count} ${count === 1 ? "exercise" : "exercises"}`}
+              onClick={() => onRoutine({ id: routine.id, name: routine.name }, routinePicks, skipped)}
+            >
+              {routine.name.toUpperCase()}
+              {isNext ? <span className="type-label-s text-text-mid">NEXT</span> : null}
+              <span className="type-body-s text-text-mid">{count}</span>
+            </Button>
+          )
+        })}
+        {last && picks.length > 0 ? (
         <Button
           variant="secondary"
           size="s"
+          className="shrink-0 snap-start"
           icon={<RepeatIcon />}
           aria-label={`Repeat last workout: ${title}, ${day}`}
           onClick={() => onRepeat(last, picks)}
@@ -72,6 +102,7 @@ export function StartFrom({ userId, rows, groups, onRepeat }: Props) {
             {title} · {day}
           </span>
         </Button>
+        ) : null}
       </div>
     </div>
   )

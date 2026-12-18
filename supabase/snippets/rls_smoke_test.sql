@@ -434,3 +434,269 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
 delete from public.workouts where id = '33333333-3333-4333-8333-333333333333';
 rollback;
+
+-- ===== Phase 5: weekly goals, routines, body weight log, progress (spec 07 Appendix A) =====
+
+-- G1 anon: expect "permission denied for table weekly_goals"
+begin; set local role anon;
+select count(*) from public.weekly_goals;
+rollback;
+
+-- G2 member sets this week's goal: expect 1 row with target 3
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.set_weekly_goal(3, (now() at time zone 'UTC')::date - (extract(isodow from (now() at time zone 'UTC')::date)::int - 1));
+select week_start, target from public.weekly_goals;
+rollback;
+
+-- G3 member: expect "invalid_week" (three weeks ago)
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.set_weekly_goal(3, (now() at time zone 'UTC')::date - (extract(isodow from (now() at time zone 'UTC')::date)::int - 1) - 21);
+rollback;
+
+-- G4 member: expect "invalid_target"
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.set_weekly_goal(9, (now() at time zone 'UTC')::date - (extract(isodow from (now() at time zone 'UTC')::date)::int - 1));
+rollback;
+
+-- G5 member: expect "permission denied for table weekly_goals" (no direct writes)
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+insert into public.weekly_goals (week_start, target) values (date '2026-01-05', 1);
+rollback;
+
+-- G6 admin cannot see the member's goal: expect 0
+begin;
+insert into public.weekly_goals (user_id, week_start, target) values ('<MEMBER_UUID>', date '2026-12-14', 3);
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+select count(*) from public.weekly_goals where user_id = '<MEMBER_UUID>';
+rollback;
+
+-- R1 member saves a routine: expect one uuid in the array, then 2 routine_exercises rows and position 0
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_routines(jsonb_build_array(jsonb_build_object(
+  'name', 'Smoke push', 'in_split', true,
+  'exercises', jsonb_build_array(
+    jsonb_build_object('exercise_id', (select id from public.exercises where slug = 'bench-press'), 'target_sets', 4),
+    jsonb_build_object('exercise_id', (select id from public.exercises where slug = 'dip'))))));
+select count(*) from public.routine_exercises;
+select rotation_position from public.routines where name = 'Smoke push';
+rollback;
+
+-- R2 member cannot use the admin's custom exercise: expect "new row violates row-level security policy"
+begin;
+insert into public.exercises (id, user_id, name, kind)
+values ('22222222-2222-4222-8222-222222222222', '<ADMIN_UUID>', 'Admin secret', 'weighted');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_routines(jsonb_build_array(jsonb_build_object(
+  'name', 'Smoke steal',
+  'exercises', jsonb_build_array(jsonb_build_object('exercise_id', '22222222-2222-4222-8222-222222222222')))));
+rollback;
+
+-- R3 admin cannot see the member's routine: expect 0
+begin;
+insert into public.routines (id, user_id, name) values ('55555555-5555-4555-8555-555555555555', '<MEMBER_UUID>', 'Smoke private');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+select count(*) from public.routines where id = '55555555-5555-4555-8555-555555555555';
+rollback;
+
+-- R4 save_workout links an own routine and drops a foreign one: expect the own id, then null
+begin;
+insert into public.routines (id, user_id, name) values
+  ('55555555-5555-4555-8555-555555555555', '<MEMBER_UUID>', 'Smoke own'),
+  ('66666666-6666-4666-8666-666666666666', '<ADMIN_UUID>', 'Smoke foreign');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_workout(jsonb_build_object(
+  'id', '11111111-1111-4111-8111-111111111111', 'routine_id', '55555555-5555-4555-8555-555555555555',
+  'workout_date', (now() at time zone 'UTC')::date, 'time_zone', 'UTC',
+  'exercises', jsonb_build_array(jsonb_build_object(
+    'exercise_id', (select id from public.exercises where slug = 'plank'),
+    'sets', jsonb_build_array(jsonb_build_object('duration_sec', 60, 'logged_at', now())))))));
+select public.save_workout(jsonb_build_object(
+  'id', '44444444-4444-4444-8444-444444444444', 'routine_id', '66666666-6666-4666-8666-666666666666',
+  'workout_date', (now() at time zone 'UTC')::date, 'time_zone', 'UTC',
+  'exercises', jsonb_build_array(jsonb_build_object(
+    'exercise_id', (select id from public.exercises where slug = 'plank'),
+    'sets', jsonb_build_array(jsonb_build_object('duration_sec', 60, 'logged_at', now())))))));
+select id, routine_id from public.workouts
+where id in ('11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444');
+rollback;
+
+-- R5 deleting a routine unlinks its workouts: expect "DELETE 1", then routine_id null
+begin;
+insert into public.routines (id, user_id, name) values ('55555555-5555-4555-8555-555555555555', '<MEMBER_UUID>', 'Smoke own');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_workout(jsonb_build_object(
+  'id', '11111111-1111-4111-8111-111111111111', 'routine_id', '55555555-5555-4555-8555-555555555555',
+  'workout_date', (now() at time zone 'UTC')::date, 'time_zone', 'UTC',
+  'exercises', jsonb_build_array(jsonb_build_object(
+    'exercise_id', (select id from public.exercises where slug = 'plank'),
+    'sets', jsonb_build_array(jsonb_build_object('duration_sec', 60, 'logged_at', now())))))));
+delete from public.routines where id = '55555555-5555-4555-8555-555555555555';
+select routine_id from public.workouts where id = '11111111-1111-4111-8111-111111111111';
+rollback;
+
+-- G7 net no change: last week's goal 3 (written as postgres), member sets 4 then 3 this week.
+-- expect after the 4: one row for this week (target 4); after the 3: no row for this week
+begin;
+insert into public.weekly_goals (user_id, week_start, target)
+values ('<MEMBER_UUID>', (now() at time zone 'UTC')::date - (extract(isodow from (now() at time zone 'UTC')::date)::int - 1) - 7, 3);
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.set_weekly_goal(4, (now() at time zone 'UTC')::date - (extract(isodow from (now() at time zone 'UTC')::date)::int - 1));
+select week_start, target from public.weekly_goals order by week_start;
+select public.set_weekly_goal(3, (now() at time zone 'UTC')::date - (extract(isodow from (now() at time zone 'UTC')::date)::int - 1));
+select week_start, target from public.weekly_goals order by week_start;
+rollback;
+
+-- B1 member adds body weight: expect 78.5 in the log and in profiles_private
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_body_weight(78.46, (now() at time zone 'UTC')::date);
+select body_weight_kg from public.body_weight_log where measured_on = (now() at time zone 'UTC')::date;
+select body_weight_kg from public.profiles_private;
+rollback;
+
+-- B2 deleting the only entry clears the current value: expect null
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_body_weight(80, (now() at time zone 'UTC')::date);
+select public.delete_body_weight((now() at time zone 'UTC')::date);
+select body_weight_kg from public.profiles_private;
+rollback;
+
+-- B3 admin cannot read the member's log: expect 0
+begin;
+insert into public.body_weight_log (user_id, measured_on, body_weight_kg) values ('<MEMBER_UUID>', current_date, 80);
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+select count(*) from public.body_weight_log where user_id = '<MEMBER_UUID>';
+rollback;
+
+-- B4 member: expect "date_in_future"
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_body_weight(80, (now() at time zone 'UTC')::date + 5);
+rollback;
+
+-- B5 volume uses the body weight in effect at the workout date (spec 07 §9.7).
+-- Entries 80 (today - 10) and 90 (today - 3); push-ups 10 reps on today - 5 and today - 12.
+-- expect body_weight_at: 80 (today - 5), 90 (today), 80 (today - 12: before the first entry, B1);
+-- workout_summaries_between: volume 800 for both workouts. After deleting the 80 entry: 900 for both.
+begin;
+insert into public.workouts (id, user_id, workout_date, time_zone) values
+  ('b1111111-1111-4111-8111-111111111111', '<MEMBER_UUID>', (now() at time zone 'UTC')::date - 5,  'UTC'),
+  ('b2222222-2222-4222-8222-222222222222', '<MEMBER_UUID>', (now() at time zone 'UTC')::date - 12, 'UTC');
+insert into public.workout_sets (workout_id, user_id, exercise_id, position, set_number, reps, logged_at) values
+  ('b1111111-1111-4111-8111-111111111111', '<MEMBER_UUID>', (select id from public.exercises where slug = 'push-up'), 0, 1, 10, now() - interval '5 days'),
+  ('b2222222-2222-4222-8222-222222222222', '<MEMBER_UUID>', (select id from public.exercises where slug = 'push-up'), 0, 1, 10, now() - interval '12 days');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_body_weight(80, (now() at time zone 'UTC')::date - 10);
+select public.save_body_weight(90, (now() at time zone 'UTC')::date - 3);
+select public.body_weight_at((now() at time zone 'UTC')::date - 5),
+       public.body_weight_at((now() at time zone 'UTC')::date),
+       public.body_weight_at((now() at time zone 'UTC')::date - 12);
+select id, volume_kg from public.workout_summaries_between((now() at time zone 'UTC')::date - 30, (now() at time zone 'UTC')::date);
+select public.delete_body_weight((now() at time zone 'UTC')::date - 10);
+select id, volume_kg from public.workout_summaries_between((now() at time zone 'UTC')::date - 30, (now() at time zone 'UTC')::date);
+rollback;
+
+-- B6 editing an entry moves it to another date: expect one row dated today - 2 with 81.0
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select public.save_body_weight(80, (now() at time zone 'UTC')::date - 4);
+select public.save_body_weight(81, (now() at time zone 'UTC')::date - 2, (now() at time zone 'UTC')::date - 4);
+select measured_on, body_weight_kg from public.body_weight_log;
+rollback;
+
+-- S1 dashboard / calendar functions as the admin over a member workout on 1 Jan 2001 (a date
+-- on which nobody has real data): expect 0 rows from each of the four selects
+begin;
+insert into public.workouts (id, user_id, workout_date, time_zone)
+values ('c1111111-1111-4111-8111-111111111111', '<MEMBER_UUID>', date '2001-01-01', 'UTC');
+insert into public.workout_sets (workout_id, user_id, exercise_id, position, set_number, duration_sec, logged_at)
+values ('c1111111-1111-4111-8111-111111111111', '<MEMBER_UUID>', (select id from public.exercises where slug = 'plank'), 0, 1, 60, timestamptz '2001-01-01 10:00+00');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+select * from public.workout_summaries_between(date '2001-01-01', date '2001-01-01');
+select * from public.training_days(date '2001-01-01') where workout_date = date '2001-01-01';
+select * from public.muscle_group_sets(date '2001-01-01') where workout_date = date '2001-01-01';
+select * from public.recent_records(date '2001-01-01') where workout_id = 'c1111111-1111-4111-8111-111111111111';
+rollback;
+
+-- S2 anon: expect "permission denied for function training_days"
+begin; set local role anon;
+select * from public.training_days(current_date);
+rollback;
+
+-- S3 the same data as the member: expect training_days 1 workout, 1 set;
+-- muscle_group_sets one row 'core' with 1 set
+begin;
+insert into public.workouts (id, user_id, workout_date, time_zone)
+values ('c1111111-1111-4111-8111-111111111111', '<MEMBER_UUID>', date '2001-01-01', 'UTC');
+insert into public.workout_sets (workout_id, user_id, exercise_id, position, set_number, duration_sec, logged_at)
+values ('c1111111-1111-4111-8111-111111111111', '<MEMBER_UUID>', (select id from public.exercises where slug = 'plank'), 0, 1, 60, timestamptz '2001-01-01 10:00+00');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select workout_count, set_count from public.training_days(date '2001-01-01') where workout_date = date '2001-01-01';
+select muscle_group, set_count from public.muscle_group_sets(date '2001-01-01') where workout_date = date '2001-01-01';
+rollback;
+
+-- P1 records: three sessions of a throwaway custom exercise (100 x 5, 102.5 x 3, 102.5 x 3).
+-- expect: session 1 all false (baseline); session 2 pr_weight true, pr_e1rm false (112.75 < 116.67);
+-- session 3 all false (tie). Then exercise_records: best 102.5, reps 3, e1rm 116.67, 3 sessions.
+begin;
+insert into public.exercises (id, user_id, name, kind)
+values ('77777777-7777-4777-8777-777777777777', '<MEMBER_UUID>', 'Smoke bench', 'weighted');
+insert into public.workouts (id, user_id, workout_date, time_zone, created_at) values
+  ('a1111111-1111-4111-8111-111111111111', '<MEMBER_UUID>', current_date - 21, 'UTC', now() - interval '21 days'),
+  ('a2222222-2222-4222-8222-222222222222', '<MEMBER_UUID>', current_date - 14, 'UTC', now() - interval '14 days'),
+  ('a3333333-3333-4333-8333-333333333333', '<MEMBER_UUID>', current_date - 7,  'UTC', now() - interval '7 days');
+insert into public.workout_sets (workout_id, user_id, exercise_id, position, set_number, reps, weight_kg, logged_at) values
+  ('a1111111-1111-4111-8111-111111111111', '<MEMBER_UUID>', '77777777-7777-4777-8777-777777777777', 0, 1, 5, 100,   now() - interval '21 days'),
+  ('a2222222-2222-4222-8222-222222222222', '<MEMBER_UUID>', '77777777-7777-4777-8777-777777777777', 0, 1, 3, 102.5, now() - interval '14 days'),
+  ('a3333333-3333-4333-8333-333333333333', '<MEMBER_UUID>', '77777777-7777-4777-8777-777777777777', 0, 1, 3, 102.5, now() - interval '7 days');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+select workout_date, top_weight_kg, best_e1rm_kg, pr_weight, pr_e1rm
+from public.exercise_progress('77777777-7777-4777-8777-777777777777');
+select session_count, best_weight_kg, best_weight_reps, best_e1rm_kg
+from public.exercise_records() where exercise_id = '77777777-7777-4777-8777-777777777777';
+-- acceptance 3a: expect exactly one row: session 2, pr_type 'weight', value 102.5, reps 3, previous 100
+select workout_date, pr_type, value, reps, previous
+from public.recent_records(current_date - 30) where exercise_id = '77777777-7777-4777-8777-777777777777';
+rollback;
+
+-- P2 admin cannot read the member's progress: expect 0 rows
+begin;
+insert into public.exercises (id, user_id, name, kind)
+values ('77777777-7777-4777-8777-777777777777', '<MEMBER_UUID>', 'Smoke bench', 'weighted');
+insert into public.workouts (id, user_id, workout_date, time_zone)
+values ('a1111111-1111-4111-8111-111111111111', '<MEMBER_UUID>', current_date - 7, 'UTC');
+insert into public.workout_sets (workout_id, user_id, exercise_id, position, set_number, reps, weight_kg, logged_at)
+values ('a1111111-1111-4111-8111-111111111111', '<MEMBER_UUID>', '77777777-7777-4777-8777-777777777777', 0, 1, 5, 100, now() - interval '7 days');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+select count(*) from public.exercise_progress('77777777-7777-4777-8777-777777777777');
+rollback;
+
+-- P3 e1rm_kg: expect 100, 116.67, 140.00, null, null, 112.48, 78.98 (last two: exact half-cent cases)
+select public.e1rm_kg(100, 1), public.e1rm_kg(100, 5), public.e1rm_kg(100, 12),
+       public.e1rm_kg(100, 13), public.e1rm_kg(null, 5),
+       public.e1rm_kg(102.25, 3), public.e1rm_kg(60.75, 9);
+
+-- U2 postgres: throwaway member with a routine (using a custom exercise) and a workout linked to it.
+-- expect "DELETE 1" and no error at SET CONSTRAINTS (deferred FKs, set-null on deleted rows)
+begin;
+delete from public.profiles where id = '<THROWAWAY_UUID>';
+set constraints all immediate;
+rollback;

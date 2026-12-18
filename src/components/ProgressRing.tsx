@@ -107,7 +107,7 @@ export function ProgressRing({
           fill="none"
           strokeWidth={stroke}
           strokeLinecap="round"
-          className={tone === 'accent' ? 'stroke-accent' : 'stroke-primary-text'}
+          className={`transition-colors ${tone === 'accent' ? 'stroke-accent' : 'stroke-primary-text'}`}
           style={{ visibility: 'hidden' }}
         />
       </svg>

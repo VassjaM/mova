@@ -15,7 +15,10 @@ import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { usePrefs } from '../../lib/prefs'
 import { writeRestSec } from '../exercises/catalog'
+import { useCacheValue } from '../../lib/cacheStore'
 import type { SetValues } from '../exercises/types'
+import { liveRecordSet, prTypeName, spokenRecord, type Bests } from '../progress/records'
+import { recordsStore } from '../progress/useRecords'
 import {
   MAX_SETS_PER_EXERCISE,
   MAX_TOTAL_SETS,
@@ -101,10 +104,14 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
 
   const [editing, setEditing] = useState<number | null>(null)
   const [, setLive] = useState<Live | null>(null) // the ref holds the value; this state only re-renders
+  // The ref merges synchronous patches between renders; the state above only triggers the render
   const liveRef = useRef<Live | null>(null)
   const [busy, setBusy] = useState(false)
   const [announce, setAnnounce] = useState('')
   const [justLogged, setJustLogged] = useState<string | null>(null)
+
+  // All-time bests from before this workout; without them there is no live PR (spec 07 §4.5)
+  const recordsCache = useCacheValue(recordsStore, userId)
 
   const count = draft.exercises.length
   const index = Math.min(draft.current, Math.max(count - 1, 0))
@@ -387,6 +394,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
           exercise={e}
           selected={isCurrent ? editing : null}
           justLogged={justLogged}
+          bests={recordsCache?.byExercise[e.exerciseId]}
           disabled={!isCurrent}
           onEdit={(at) => {
             liveRef.current = null
@@ -505,7 +513,12 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   const nextSet = ex ? ex.sets.length + 1 : 1
   const target = ex ? ex.targetSets : 0
   const holdLabel = ex ? `Log set ${nextSet} of ${Math.max(target, nextSet)}, ${describeValues(normalizeValues(ex.kind, ex.allowsAddedWeight, currentValues()), ex.kind)}` : 'Log set'
-  const holdAnnouncement = ex ? `Set ${nextSet} logged.${prefs.showTimes ? ` Rest ${ex.restSec} seconds.` : ''}` : 'Set logged'
+  // If the set about to be logged is a record, the announcement says so (spec 07 §4.5)
+  const nextValues = ex ? normalizeValues(ex.kind, ex.allowsAddedWeight, currentValues()) : null
+  const nextBests = ex ? recordsCache?.byExercise[ex.exerciseId] : undefined
+  const nextRecord = ex && nextBests && nextValues ? liveRecordSet(nextBests, [...ex.sets, nextValues], ex.kind, ex.allowsAddedWeight) : null
+  const recordNote = ex && nextValues && nextRecord && nextRecord.index === ex.sets.length ? ` New record: ${prTypeName(nextRecord.types[0])}, ${spokenRecord(nextRecord.types[0], nextValues)}.` : ''
+  const holdAnnouncement = ex ? `Set ${nextSet} logged.${recordNote}${prefs.showTimes ? ` Rest ${ex.restSec} seconds.` : ''}` : 'Set logged'
 
   return (
     <main ref={rootRef} className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[var(--column-max)] flex-col gap-2">
@@ -649,12 +662,14 @@ function SetChips({
   exercise,
   selected,
   justLogged,
+  bests,
   disabled,
   onEdit,
 }: {
   exercise: DraftExercise
   selected: number | null
   justLogged: string | null
+  bests: Bests | undefined
   disabled: boolean
   onEdit: (index: number) => void
 }) {
@@ -663,13 +678,16 @@ function SetChips({
     const el = ref.current
     if (el) el.scrollLeft = el.scrollWidth
   }, [exercise.sets.length])
+  // The set that holds this workout's record is gold; edits and deletes recompute it
+  const live = bests ? liveRecordSet(bests, exercise.sets, exercise.kind, exercise.allowsAddedWeight) : null
   return (
     <div ref={ref} data-swipe-ignore className="-mx-1 flex h-10 items-center gap-2 overflow-x-auto px-1">
       {exercise.sets.map((set, i) => (
         <SetChip
           key={`${exercise.exerciseId}-${i}`}
-          text={`${i + 1} · ${formatValues(set, exercise.kind)}`}
-          label={`Set ${i + 1}, ${describeValues(set, exercise.kind)}. Edit.`}
+          text={`${i + 1} · ${formatValues(set, exercise.kind)}${live?.index === i ? ' · PR' : ''}`}
+          label={`Set ${i + 1}, ${describeValues(set, exercise.kind)}${live?.index === i ? ', personal record' : ''}. Edit.`}
+          record={live?.index === i}
           selected={selected === i}
           disabled={disabled}
           enter={justLogged === `${exercise.exerciseId}|${i}`}

@@ -9,6 +9,8 @@ export interface CatalogExercise {
   /** Muscle group key; null = "Other" (custom exercises only). */
   muscleGroup: string | null
   allowsAddedWeight: boolean
+  /** Stable name of a global exercise (templates map to it); missing in older caches. */
+  slug?: string | null
 }
 
 export interface MuscleGroup {
