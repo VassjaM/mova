@@ -57,6 +57,22 @@ export const sequence = {
     tapTwoSteps: 0.36, // spec 02 §4.6: bar tap, Today <-> Me
     // swipe settle uses duration.base .. duration.slow (spec 02 §4.5)
   },
+  focus: {
+    switchTap: 0.3, // F4: prev/next button slide (same feel as a bar tap, spec 02 §4.6)
+    enterY: 16, // F1: workout screen entrance travel in px
+    enterDelays: [0, 0.05, 0.09], // F1: top bar / exercise area / hold+strip
+    checkHold: 0.5, // F8: the check stays this long after completion before reset()
+    chipScale: 0.9, // F10: new set chip start scale
+    restEnterY: 8, // F11: rest row travel in px (times on only)
+    goHold: 2, // F13: "GO" stays this long, then the row empties (times on only)
+    numberLift: 1.04, // F6: value scale while dragging
+    statDelays: [0, 0.06, 0.1, 0.13], // F18: non-uniform count-up delays; 3 tiles use the first three
+    headlineDelay: 0.12, // F18: stats start this long after the headline
+    rowLift: 1.02, // F15: dragged overview row scale
+    savedHold: 0.6, // F20: "SAVED" stays this long before navigating to Today
+    newCardY: 12, // F20: new workout card travel in px
+    rowY: 8, // F16: added overview row travel in px
+  },
   sheet: {
     dismissMin: 0.16, // spec 02 §6.5: fastest drag-dismiss (= duration.fast, own name for the role)
     // dismiss max = duration.exit; snap back = duration.base .. duration.slow
