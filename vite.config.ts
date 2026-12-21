@@ -21,7 +21,7 @@ export default defineConfig({
           groups: [
             { name: 'react', test: /node_modules[\/](react|react-dom|react-router|scheduler)[\/]/ },
             { name: 'supabase', test: /node_modules[\/]@supabase[\/]/ },
-            { name: 'gsap', test: /node_modules[\/](gsap|@gsap)[\/]/ },
+            { name: 'gsap', test: /node_modules[\/](@gsap[\/]|gsap[\/](?!Draggable|MorphSVGPlugin))/ },
           ],
         },
       },

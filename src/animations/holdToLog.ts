@@ -3,9 +3,13 @@
  * Progress lives in a plain `{ value }` object so every phase (hold, release,
  * re-press) continues from the current fill instead of restarting.
  */
+import { MorphSVGPlugin } from 'gsap/MorphSVGPlugin'
 import { gsap } from '../lib/gsap'
 import { duration, ease, sequence } from '../lib/motion'
 import { clearArc, setArc } from './arc'
+
+// Only the hold button morphs the ring into a check: registered here, not in lib/gsap (spec 10 §3.3 step 1)
+gsap.registerPlugin(MorphSVGPlugin)
 
 const seq = sequence.holdToLog
 
