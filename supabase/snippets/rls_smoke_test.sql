@@ -53,7 +53,8 @@ set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}
 update public.invites set used_at = now() where note = 'Admin-Bootstrap';
 rollback;
 
--- D3 admin: expect "permission denied for table invites" (no delete)
+-- D3 admin: expect "DELETE 0" (the bootstrap invite is used by the admin account, so the delete policy of
+-- spec 09 §22.3 filters it out; before that migration: "permission denied for table invites")
 begin; set local role authenticated;
 set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
 delete from public.invites where note = 'Admin-Bootstrap';
@@ -936,4 +937,61 @@ rollback;
 -- W8 B's workouts stay invisible: expect 0 rows
 begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
 select * from public.workouts where user_id = '<B>';
+rollback;
+
+
+-- ===== Invites clear (spec 09 §22) =====
+-- Placeholders: <ADMIN_UUID> as above, <MEMBER_UUID> a member. Codes must match the code check (no I, O, 0, 1). Test invites are created as postgres inside
+-- each transaction (columns: note, created_by, used_at, used_by, revoked_at, expires_at) and rolled back.
+-- Blocks that expect an error each have their own transaction.
+
+-- IC1 admin removes an invite of a deleted account (used_at set, used_by null): expect "DELETE 1"
+begin;
+insert into public.invites (code, note, created_by, used_at, used_by) values ('ZZTESTA2', 'ic1', '<ADMIN_UUID>', now(), null);
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+delete from public.invites where code = 'ZZTESTA2';
+rollback;
+
+-- IC2 admin removes a revoked and an expired invite: expect "DELETE 2"
+begin;
+insert into public.invites (code, note, created_by, revoked_at) values ('ZZTESTA3', 'ic2a', '<ADMIN_UUID>', now());
+insert into public.invites (code, note, created_by, expires_at) values ('ZZTESTA4', 'ic2b', '<ADMIN_UUID>', now() - interval '1 day');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+delete from public.invites where code in ('ZZTESTA3', 'ZZTESTA4');
+rollback;
+
+-- IC3 admin tries to remove an open invite: expect "DELETE 0"
+begin;
+insert into public.invites (code, note, created_by) values ('ZZTESTA5', 'ic3', '<ADMIN_UUID>');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+delete from public.invites where code = 'ZZTESTA5';
+rollback;
+
+-- IC4 admin tries to remove the bootstrap invite (used by the admin): expect "DELETE 0" (same as D3)
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+delete from public.invites where note = 'Admin-Bootstrap';
+rollback;
+
+-- IC5 a member tries to remove a revoked invite: expect "DELETE 0"
+begin;
+insert into public.invites (code, note, created_by, revoked_at) values ('ZZTESTA6', 'ic5', '<ADMIN_UUID>', now());
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+delete from public.invites where code = 'ZZTESTA6';
+rollback;
+
+-- IC6 anon: expect "permission denied for table invites"
+begin; set local role anon;
+delete from public.invites where code = 'ZZTESTA2';
+rollback;
+
+-- IC7 a cleared code is unknown (run as postgres): expect 'unknown'
+begin;
+insert into public.invites (code, note, created_by, used_at, used_by) values ('ZZTESTA7', 'ic7', '<ADMIN_UUID>', now(), null);
+delete from public.invites where code = 'ZZTESTA7';
+select public.invite_status('ZZTESTA7');
 rollback;
