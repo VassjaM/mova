@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Avatar } from '../../components/Avatar'
 import { Card } from '../../components/Card'
 import { EmptyValue } from '../../components/EmptyValue'
@@ -33,13 +33,25 @@ export function CrewRow({ row, today, tag, showCounts, ringReady, animate, onOpe
   const tagRef = useRef<HTMLSpanElement>(null)
   const previousTag = useRef(tag)
 
-  // CW3: a new tag fades in place (the width snaps)
+  // CW3: old and new tag crossfade in one grid cell; the cell width snaps to the new tag (spec 10 §7.2).
+  // `ghostTag` keeps the old tag mounted until its fade has finished. Opacity only, so reduced motion is identical.
+  const [lastTag, setLastTag] = useState(tag)
+  const [ghostTag, setGhostTag] = useState<CrewTag | null>(null)
+  if (tag !== lastTag) {
+    setLastTag(tag)
+    setGhostTag(animate && showCounts ? lastTag : null)
+  }
+
   useGSAP(
     () => {
       const changed = previousTag.current !== tag
       previousTag.current = tag
-      if (!changed || !animate || !tag || !tagRef.current) return
-      gsap.fromTo(tagRef.current, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy })
+      if (!changed || !animate) return
+      const cell = tagRef.current
+      const incoming = cell?.querySelector<HTMLElement>('[data-tag="new"]')
+      const outgoing = cell?.querySelector<HTMLElement>('[data-tag="old"]')
+      if (incoming) gsap.fromTo(incoming, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
+      if (outgoing) gsap.to(outgoing, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: () => setGhostTag(null) })
     },
     { dependencies: [tag, animate], revertOnUpdate: false },
   )
@@ -58,9 +70,18 @@ export function CrewRow({ row, today, tag, showCounts, ringReady, animate, onOpe
             {showCounts && sub.goalMet ? ' · Goal met' : ''}
           </span>
         </span>
-        {showCounts && tag ? (
-          <span ref={tagRef} className="shrink-0">
-            <TagChip tag={tag} />
+        {showCounts && (tag || ghostTag) ? (
+          <span ref={tagRef} className="grid shrink-0">
+            {ghostTag ? (
+              <span data-tag="old" aria-hidden="true" className="col-start-1 row-start-1">
+                <TagChip tag={ghostTag} />
+              </span>
+            ) : null}
+            {tag ? (
+              <span data-tag="new" className="col-start-1 row-start-1">
+                <TagChip tag={tag} />
+              </span>
+            ) : null}
           </span>
         ) : null}
         {showCounts ? (
