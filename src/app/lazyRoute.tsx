@@ -8,12 +8,15 @@ interface BoundaryProps {
   onRetry: () => void
 }
 
-/** Catches only a failed chunk import; shows a calm inline state instead of the crash screen (spec 10 §3.4). */
-class ChunkBoundary extends Component<BoundaryProps, { failed: boolean }> {
-  state = { failed: false }
+/** Marks a failed import, so the boundary can tell it from a real render bug. */
+class ChunkLoadError extends Error {}
 
-  static getDerivedStateFromError() {
-    return { failed: true }
+/** Catches only a failed chunk import; every other error goes on to the crash screen (spec 10 §3.4). */
+class ChunkBoundary extends Component<BoundaryProps, { error: Error | null }> {
+  state: { error: Error | null } = { error: null }
+
+  static getDerivedStateFromError(error: Error) {
+    return { error }
   }
 
   componentDidCatch(error: Error) {
@@ -21,7 +24,10 @@ class ChunkBoundary extends Component<BoundaryProps, { failed: boolean }> {
   }
 
   render() {
-    if (!this.state.failed) return this.props.children
+    const { error } = this.state
+    if (!error) return this.props.children
+    // A real bug in the page: let the outer ErrorBoundary show its own screen
+    if (!(error instanceof ChunkLoadError)) throw error
     return (
       <main className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[var(--column-max)] flex-col justify-center bg-bg">
         <ChunkError onRetry={this.props.onRetry} />
@@ -35,11 +41,15 @@ class ChunkBoundary extends Component<BoundaryProps, { failed: boolean }> {
  * so TRY AGAIN builds a fresh lazy component and remounts the boundary.
  */
 export function lazyRoute(load: Loader): ComponentType {
-  let Inner = lazy(load)
+  const guarded: Loader = () =>
+    load().catch((cause: unknown) => {
+      throw new ChunkLoadError('chunk failed to load', { cause })
+    })
+  let Inner = lazy(guarded)
   return function LazyRoute() {
     const [attempt, setAttempt] = useState(0)
     const retry = () => {
-      Inner = lazy(load)
+      Inner = lazy(guarded)
       setAttempt((n) => n + 1)
     }
     return (

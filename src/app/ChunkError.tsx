@@ -1,10 +1,14 @@
+import { useEffect } from 'react'
 import { Button } from '../components/Button'
+import { markAppReady } from './splash'
 
 /**
  * Calm inline state for a failed chunk import, in place of a route or sheet body (spec 10 §3.4).
  * Online: the hashed file is gone (new deploy). Offline: it was never fetched.
  */
 export function ChunkError({ onRetry }: { onRetry: () => void }) {
+  // On a cold deep link no real page runs markAppReady: lift the splash so this state is visible
+  useEffect(() => markAppReady(), [])
   const online = navigator.onLine
   return (
     <div role="alert" className="flex flex-col items-start gap-4">
