@@ -11,9 +11,10 @@ create policy "admin deletes finished invites" on public.invites
   for delete to authenticated
   using (
     (select public.is_admin())
+    and used_by is null  -- never the record of an existing member
     and (
       revoked_at is not null
-      or (used_at is not null and used_by is null)
-      or (used_at is null and expires_at is not null and expires_at <= now())
+      or used_at is not null
+      or (expires_at is not null and expires_at <= now())
     )
   );

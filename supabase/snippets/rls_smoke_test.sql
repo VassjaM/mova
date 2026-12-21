@@ -840,7 +840,7 @@ rollback;
 -- correctly returns wrapped_closed (W2b). Placeholders: <A> = a sharing member with 2026 workouts incl. a
 -- bodyweight-only workout and a body weight entry, <B> = a sharing member with 2026 workouts, <C> = a member
 -- with show_on_dashboard = false, <D> = a sharing member with 2026 workouts (only needed for W3),
--- <NOPROFILE> = a valid user id without a profiles row. Remove test members and rows afterwards.
+-- <NOPROFILE> = use 00000000-0000-4000-8000-000000000000 (no profile row, as in C12b). Remove test members and rows afterwards.
 -- Blocks that expect an error each have their own transaction.
 
 -- W1 anon cannot call either function: expect "permission denied for function" twice (run separately)
@@ -882,7 +882,7 @@ select public.wrapped_crew_stats(2026),
 -- C's workouts are not included
 rollback;
 
--- W3b only A and B trained (D's 2026 workouts removed inside the transaction): expect null (< 3 members)
+-- W3b only A and B trained (and no other sharing member trained in 2026: the admin and real members count too) (D's 2026 workouts removed inside the transaction): expect null (< 3 members)
 begin;
 delete from public.workouts where user_id = '<D>' and workout_date between '2026-01-01' and '2026-12-31';
 set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
@@ -914,13 +914,14 @@ select round(coalesce(sum(coalesce(s.weight_kg, s.added_weight_kg, 0) * coalesce
 from public.workout_sets s join public.workouts w on w.id = s.workout_id
 where w.user_id = '<A>' and w.workout_date between '2026-01-01' and '2026-12-31';
 
--- W7 computed at read time: a workout saved and deleted inside the transaction leaves no trace.
+-- W7 runs in December only (save_workout refuses other dates; in January a new workout is dated in the
+-- next year and does not change the reviewed year). Computed at read time: a workout saved and deleted inside the transaction leaves no trace.
 -- Needs an exercise id <EX> and a fresh workout id <W>. Expect: 0 rows from each EXCEPT.
 begin;
 set local request.jwt.claims = '{"sub":"<A>"}';
 create temp table wrapped_before on commit drop as select public.get_wrapped_stats(2026) as j;
 select public.save_workout(jsonb_build_object(
-  'id', '<W>', 'workout_date', '2026-12-21', 'time_zone', 'UTC',
+  'id', '<W>', 'workout_date', (now() at time zone 'UTC')::date, 'time_zone', 'UTC',
   'exercises', jsonb_build_array(jsonb_build_object(
     'exercise_id', '<EX>',
     'sets', jsonb_build_array(jsonb_build_object(
@@ -987,6 +988,14 @@ rollback;
 -- IC6 anon: expect "permission denied for table invites"
 begin; set local role anon;
 delete from public.invites where code = 'ZZTESTA2';
+rollback;
+
+-- IC8 an invite of an existing member stays undeletable even if revoked: expect "DELETE 0"
+begin;
+insert into public.invites (code, note, created_by, used_at, used_by, revoked_at) values ('ZZTESTA8', 'ic8', '<ADMIN_UUID>', now(), '<MEMBER_UUID>', now());
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+delete from public.invites where code = 'ZZTESTA8';
 rollback;
 
 -- IC7 a cleared code is unknown (run as postgres): expect 'unknown'

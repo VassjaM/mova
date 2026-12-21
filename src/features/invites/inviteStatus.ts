@@ -38,7 +38,8 @@ export function shortDate(iso: string): string {
  * stays the authority; this only decides which buttons to show.
  */
 export function isClearable(invite: InviteRow, now = Date.now()): boolean {
-  if (invite.revoked_at) return true
-  if (invite.used_at) return invite.used_by === null
+  // An existing member's invite is never clearable, whatever else is set
+  if (invite.used_by) return false
+  if (invite.revoked_at || invite.used_at) return true
   return invite.expires_at !== null && new Date(invite.expires_at).getTime() <= now
 }

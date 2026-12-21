@@ -112,7 +112,7 @@ begin
   heaviest as (
     select s.exercise_name, s.weight_kg, coalesce(s.reps, 0) as reps, s.workout_date
     from ys s
-    where s.weight_kg is not null
+    where s.weight_kg is not null and s.weight_kg > 0
     order by s.weight_kg desc, s.reps desc nulls last, s.workout_date
     limit 1
   ),
