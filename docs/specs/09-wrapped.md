@@ -598,6 +598,7 @@ Nothing else: no ids, names, per-member values, dates or weeks.
 ---
 
 ## 11. Client integration & caching (`src/features/wrapped/`)
+> PWA dropped (decision 2026-12-22): the note on service worker caching is obsolete.
 
 | Piece | Behaviour |
 |---|---|
