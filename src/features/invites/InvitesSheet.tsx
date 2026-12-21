@@ -31,7 +31,8 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
   const [revoking, setRevoking] = useState<string | null>(null)
   const [revokeError, setRevokeError] = useState<{ code: string; text: string } | null>(null)
   const [clearing, setClearing] = useState(false)
-  const [clearError, setClearError] = useState<string>()
+  // The error sits under the block the failed action came from
+  const [clearError, setClearError] = useState<{ section: 'used' | 'history'; text: string }>()
 
   const listRef = useRef<HTMLDivElement>(null)
   const flipState = useRef<Flip.FlipState | null>(null)
@@ -157,7 +158,7 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
   }
 
   // Removes finished invites (spec 09 §22.4). The server decides; fewer rows back than asked = show the truth
-  const clear = (codes: string[], headings: string[]) => {
+  const clear = (section: 'used' | 'history', codes: string[], headings: string[]) => {
     if (!supabase || clearing || codes.length === 0) return
     setClearing(true)
     setClearError(undefined)
@@ -166,7 +167,7 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
       if (error) {
         console.error(error)
         setClearing(false)
-        setClearError("Couldn't remove. Try again.")
+        setClearError({ section, text: "Couldn't remove. Try again." })
         return
       }
       const removed = new Set((data ?? []).map((row) => row.code))
@@ -298,7 +299,7 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
                       armedLabel="TAP AGAIN TO REMOVE"
                       ariaLabel={`Remove invite ${formatCode(invite.code)} of a deleted account`}
                       disabled={clearing}
-                      onConfirm={() => clear([invite.code], deletedAccounts.length === used.length ? ['h-used'] : [])}
+                      onConfirm={() => clear('used', [invite.code], deletedAccounts.length === used.length ? ['h-used'] : [])}
                     />
                   ) : null}
                 </div>
@@ -310,9 +311,14 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
                     label={`REMOVE ALL DELETED ACCOUNTS (${deletedAccounts.length})`}
                     armedLabel={`TAP AGAIN TO REMOVE ${deletedAccounts.length}`}
                     disabled={clearing}
-                    onConfirm={() => clear(deletedAccounts.map((i) => i.code), deletedAccounts.length === used.length ? ['h-used', 'used-clear-all'] : [])}
+                    onConfirm={() => clear('used', deletedAccounts.map((i) => i.code), deletedAccounts.length === used.length ? ['h-used', 'used-clear-all'] : [])}
                   />
                 </div>
+              ) : null}
+              {clearError?.section === 'used' ? (
+                <p role="status" className="type-body-s text-text-mid">
+                  {clearError.text}
+                </p>
               ) : null}
             </section>
           ) : null}
@@ -337,13 +343,13 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
                     label="CLEAR HISTORY"
                     armedLabel={`TAP AGAIN TO CLEAR ${clearableHistory.length}`}
                     disabled={clearing}
-                    onConfirm={() => clear(clearableHistory.map((i) => i.code), clearableHistory.length === history.length ? ['h-history', 'history-toggle'] : [])}
+                    onConfirm={() => clear('history', clearableHistory.map((i) => i.code), clearableHistory.length === history.length ? ['h-history', 'history-toggle'] : [])}
                   />
                 ) : null}
               </div>
-              {clearError ? (
+              {clearError?.section === 'history' ? (
                 <p role="status" className="type-body-s text-text-mid">
-                  {clearError}
+                  {clearError.text}
                 </p>
               ) : null}
               {showHistory
