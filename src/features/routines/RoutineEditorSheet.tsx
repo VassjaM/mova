@@ -216,7 +216,7 @@ export function RoutineEditorSheet({ params }: { tab: TabId; params: Record<stri
         </div>
       ) : null}
 
-      <div className="sticky bottom-0 -mx-5 border-t border-line bg-surface-1 px-5 pb-1 pt-3">
+      <div className="sticky bottom-0 -mx-(--page-x) border-t border-line bg-surface-1 px-(--page-x) pb-1 pt-3">
         <Button variant="primary" size="l" className="w-full" disabled={!canSave && state !== 'saved'} loading={state === 'saving'} onClick={() => void save()}>
           <MorphLabel active={state === 'saved'} idle="SAVE ROUTINE" done="SAVED" />
         </Button>

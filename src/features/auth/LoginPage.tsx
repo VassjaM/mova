@@ -39,6 +39,8 @@ export default function LoginPage() {
   const [forgot, setForgot] = useState(false)
   // True once signInWithPassword succeeded: then this page runs A9 itself instead of the plain redirect
   const [submitted, setSubmitted] = useState(false)
+  // Captured on mount: after LOG IN the state leaves signedOut, but the notice must stay so the layout does not jump (R05-N8)
+  const [notice] = useState(() => (state.status === 'signedOut' ? state.notice : undefined))
 
   useAuthEntrance(mainRef)
   useFieldErrorFeedback(fieldsRef, tick)
@@ -88,7 +90,6 @@ export default function LoginPage() {
     setSubmitted(true) // keep the button loading until the page fades out
   }
 
-  const notice = state.status === 'signedOut' ? state.notice : undefined
 
   return (
     <AuthPage title="Log in" ref={mainRef}>

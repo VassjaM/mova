@@ -183,7 +183,9 @@ export function subline(row: CrewRow, today: string): Subline {
   }
   // "Tue 8 Dec" -> "8 Dec"
   const text = `Trained ${shortDate(last).slice(4)}`
-  return { trained: { text, spoken: text.toLowerCase() }, goalMet: met }
+  // Spoken form uses the full month so VoiceOver does not spell out "dec" (R08-N4)
+  const spokenDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${last}T00:00:00Z`))
+  return { trained: { text, spoken: `trained ${spokenDate}` }, goalMet: met }
 }
 
 /** Spoken name of a row (spec 08 §4.1.1 aria-label). */
