@@ -1,38 +1,309 @@
-import { useShell } from '../../app/ShellContext'
-import { Avatar } from '../../components/Avatar'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useReducedMotion } from '../../animations/useReducedMotion'
+import { getProgress } from '../../app/pagerProgress'
+import { usePanelActive, useShell } from '../../app/ShellContext'
+import { whenSplashLeaving } from '../../app/splash'
+import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
-import { CREW } from '../placeholder/data'
-import { Filler } from '../placeholder/Filler'
+import { useCacheValue } from '../../lib/cacheStore'
+import { Flip, gsap, useGSAP } from '../../lib/gsap'
+import { duration, ease, sequence } from '../../lib/motion'
+import { useSignedIn } from '../auth/useAuth'
+import { useToday } from '../workouts/useToday'
+import { isoWeek, weekdayName, weekStartOf } from '../workouts/week'
+import { CrewBreakGroup } from './CrewBreakGroup'
+import { CrewIntroCard } from './CrewIntroCard'
+import { CrewNamesOnly } from './CrewNamesOnly'
+import { CrewRow } from './CrewRow'
+import { CrewTotals, type CrewMoment } from './CrewTotals'
+import { PrivateLine } from './PrivateLine'
+import { crewTotals, everyoneMet, sortMembers, sortNamesOnly, tagFor, viewerShares, weekRangeLabel, withOwnPending } from './crew'
+import { breakGroupOpen, crewRevealed, markCrewRevealed, setBreakGroupOpen } from './reveal'
+import { crewIntroStore, crewMomentStore, isNetworkFresh, useCrew, useOwnPendingDates } from './useCrew'
 
-/** Placeholder content of the Crew panel (spec 02 §7.2). Alphabetical, no ranking. */
+/** Last update shown as "10:24", with the weekday when it was not today (spec 08 §4.1 status line). */
+function updatedText(at: number, today: string): string {
+  const date = new Date(at)
+  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+  return day === today ? time : `${weekdayName(day)} ${time}`
+}
+
+/** How long the gold line stays in its "play" state before it is plain static text (spec 08 CW6). */
+const MOMENT_PLAY_MS = 4000
+const STATUS_STALE_MS = 10 * 60_000
+
+/** Crew dashboard (spec 08 §4.1): totals, everyone's progress toward their own goal, no ranking. */
 export function CrewPanel() {
+  const { userId, profile } = useSignedIn()
   const { openSheet } = useShell()
+  const active = usePanelActive('crew')
+  const reduced = useReducedMotion()
+  const today = useToday()
+  const weekStart = weekStartOf(today)
+  const crew = useCrew(userId, weekStart, active)
+  const introCache = useCacheValue(crewIntroStore, userId)
+  const momentCache = useCacheValue(crewMomentStore, userId)
+  const [breakOpen, setBreakOpen] = useState(breakGroupOpen)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const introRef = useRef<HTMLDivElement>(null)
+
+  const rawRows = crew.rows
+  const hasData = rawRows !== null
+  const sharing = rawRows ? viewerShares(rawRows) : profile.show_on_dashboard
+  const showCounts = !crew.staleWeek
+
+  // Your own pending (offline) workouts count in your row, exactly like Today's ring
+  const pendingDates = useOwnPendingDates(userId, weekStart, crew.at)
+  const rows = useMemo(() => (rawRows ? withOwnPending(rawRows, pendingDates) : null), [rawRows, pendingDates])
+  const sorted = useMemo(() => (rows && sharing ? sortMembers(rows, today, weekStart) : null), [rows, sharing, today, weekStart])
+  const namesOnly = useMemo(() => (rows && !sharing ? sortNamesOnly(rows) : null), [rows, sharing])
+
+  // Totals and the crew moment come from the server rows only (a pending workout is not in them)
+  const othersShare = !!rawRows?.some((r) => !r.is_me && r.shares === true)
+  const totals = useMemo(() => (rawRows ? crewTotals(rawRows) : null), [rawRows])
+  const showTotals = sharing && showCounts && othersShare && totals !== null
+  const met = showTotals && rawRows ? everyoneMet(rawRows) : false
+
+  // ---------- CW1: the first reveal of the app session ----------
+  const [reveal, setReveal] = useState(false)
+  const [entranceDone, setEntranceDone] = useState(crewRevealed)
+  useEffect(() => {
+    if (!active || !hasData || crewRevealed()) return
+    let cancelled = false
+    void whenSplashLeaving().then(() => {
+      if (cancelled || crewRevealed()) return
+      markCrewRevealed()
+      setReveal(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [active, hasData])
+  // Hide the blocks until CW1 starts, so they do not flash in their final state first
+  const hidden = hasData && !crewRevealed() && !reveal
+  const hideStyle = hidden ? { opacity: 0 } : undefined
+  const counted = crewRevealed() || reveal
+
+  const played = useRef(false)
+  const { contextSafe } = useGSAP(
+    () => {
+      const root = rootRef.current
+      if (!root || !reveal || played.current) return
+      played.current = true
+      const totalsEl = root.querySelector<HTMLElement>('[data-reveal="totals"]')
+      const rowEls = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal="row"]'))
+      const afterEls = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal="after"]'))
+      const everything = [totalsEl, ...rowEls, ...afterEls].filter((el): el is HTMLElement => el !== null)
+      const done = () => setEntranceDone(true)
+      // Reduced motion and the names-only list: opacity only, all at once
+      if (reduced || !sharing) {
+        gsap.fromTo(everything, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity', onComplete: done })
+        return
+      }
+      const { rowY, rowDelays, totalsAfter } = sequence.crew
+      const lastDelay = rowDelays[rowDelays.length - 1] ?? 0
+      const enter = (el: HTMLElement, delay: number) =>
+        gsap.fromTo(el, { opacity: 0, y: rowY }, { opacity: 1, y: 0, duration: duration.base, delay, ease: ease.snappy, clearProps: 'opacity,transform' })
+      if (totalsEl) enter(totalsEl, 0)
+      const start = totalsEl ? totalsAfter : 0
+      rowEls.forEach((el, i) => enter(el, start + (rowDelays[Math.min(i, rowDelays.length - 1)] ?? 0)))
+      afterEls.forEach((el) => enter(el, start + lastDelay))
+      // Everything else (CW6) waits until the entrance has ended
+      gsap.delayedCall(start + lastDelay + duration.base, done)
+    },
+    { dependencies: [reveal, reduced], scope: rootRef },
+  )
+
+  // ---------- CW2 / CW5: Flip when the order changes while Crew is visible ----------
+  const orderIds = sorted ? [...sorted.active, ...sorted.resting].map((r) => r.user_id) : []
+  const orderKey = orderIds.join('|')
+  const committedIds = useRef<string[]>([])
+  const flipState = useRef<Flip.FlipState | null>(null)
+  const canAnimate = active && crewRevealed() && !hidden
+  const orderChanged = orderKey !== committedIds.current.join('|') && committedIds.current.length > 0
+  // Read the old positions now: during render the DOM still shows the previous order
+  if (orderChanged && canAnimate && !flipState.current && rootRef.current) {
+    flipState.current = Flip.getState(rootRef.current.querySelectorAll('[data-flip-id]'))
+  }
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const state = flipState.current
+    const before = committedIds.current
+    flipState.current = null
+    committedIds.current = orderIds
+    // Never while the pager is between two panels: the data is simply applied (CW2b)
+    if (!root || !state || !Number.isInteger(getProgress())) return
+    if (reduced) {
+      // Moved rows crossfade instead of travelling
+      const moved = orderIds.filter((id, i) => before.indexOf(id) !== i)
+      const els = moved.map((id) => root.querySelector<HTMLElement>(`[data-flip-id="${id}"]`)).filter((el): el is HTMLElement => el !== null)
+      if (els.length) gsap.fromTo(els, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
+      return
+    }
+    Flip.from(state, {
+      targets: root.querySelectorAll('[data-flip-id]'),
+      duration: duration.base,
+      ease: ease.soft,
+      onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: sequence.crew.rowY }, { opacity: 1, y: 0, duration: duration.base, ease: ease.snappy, clearProps: 'opacity,transform' }),
+    })
+  })
+
+  // ---------- CW6 / CW6b: the crew moment ----------
+  const [playing, setPlaying] = useState(false)
+  const storedThisWeek = momentCache?.weekStart === weekStart
+  const fresh = isNetworkFresh(crew.at)
+  useEffect(() => {
+    if (!hasData || crew.staleWeek || !fresh) return
+    if (met) {
+      // Fresh data, Crew visible, entrance finished, not shown this week yet
+      if (active && entranceDone && !storedThisWeek) {
+        crewMomentStore.set(userId, { weekStart })
+        setPlaying(true)
+      }
+    } else if (storedThisWeek) {
+      // It no longer holds: forget it, so reaching it again this week plays it again (spec 08 N4)
+      crewMomentStore.clear()
+      setPlaying(false)
+    }
+  }, [hasData, crew.staleWeek, fresh, met, active, entranceDone, storedThisWeek, userId, weekStart])
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setTimeout(() => setPlaying(false), MOMENT_PLAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [playing])
+  const moment: CrewMoment = met && storedThisWeek ? (playing ? 'play' : 'static') : 'off'
+
+  // ---------- intro card (CW5) ----------
+  const showIntro = sharing && hasData && introCache === null
+  const dismissIntro = contextSafe(() => {
+    const finish = () => {
+      if (canAnimate && rootRef.current) flipState.current = Flip.getState(rootRef.current.querySelectorAll('[data-flip-id]'))
+      crewIntroStore.set(userId, { dismissed: true })
+    }
+    const card = introRef.current
+    if (!card) return finish()
+    gsap.to(card, { opacity: 0, scale: reduced ? 1 : 0.98, duration: duration.fast, ease: ease.snappy, onComplete: finish })
+  })
+
+  const toggleBreak = () => {
+    setBreakGroupOpen(!breakOpen)
+    setBreakOpen(!breakOpen)
+  }
+  const openMember = (username: string) => openSheet('member', username)
+
+  const statusLine =
+    crew.at !== null && (crew.offline || Date.now() - crew.at > STATUS_STALE_MS)
+      ? `${crew.offline ? 'Offline · updated' : 'Updated'} ${updatedText(crew.at, today)}`
+      : null
+
+  const { week } = isoWeek(weekStart)
+  const alone = rows !== null && rows.length === 1
 
   return (
-    <div className="px-safe pt-safe">
+    <div ref={rootRef} className="px-safe pt-safe">
       <div className="panel-frame flex flex-col gap-[var(--stack-gap)]">
         <header>
+          <p className="type-label text-text-mid">
+            WEEK {week} · {weekRangeLabel(weekStart)}
+          </p>
           <h1 id="title-crew" tabIndex={-1} className="type-display-title text-text-hi">
             CREW
           </h1>
-          <p className="type-body-m text-text-mid">Placeholder. The dashboard comes in phase 6.</p>
         </header>
 
-        <div className="card-grid">
-          {CREW.map((member) => (
-            <Card key={member.username} pressable compact onClick={() => openSheet('demo', member.username)}>
-              <span className="flex items-center gap-4">
-                <Avatar username={member.username} size="m" />
-                <span className="flex flex-col">
-                  <span className="type-title-s text-text-hi">{member.displayName}</span>
-                  <span className="type-label text-text-mid">3 WORKOUTS THIS WEEK</span>
-                </span>
-              </span>
-            </Card>
-          ))}
-        </div>
-        <Filler count={8} />
+        {crew.status === 'loading' ? (
+          <div className="flex flex-col gap-[var(--stack-gap)]" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-18 rounded-l bg-surface-1" />
+            ))}
+          </div>
+        ) : null}
+        {crew.status === 'offline' || crew.status === 'invalidWeek' ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="type-body-m text-text-mid">{crew.status === 'invalidWeek' ? "Couldn't load your crew. Check your phone's date." : "Can't load your crew. Check your connection."}</p>
+            <Button variant="secondary" size="m" onClick={crew.retry}>
+              TRY AGAIN
+            </Button>
+          </div>
+        ) : null}
+
+        {rows && !sharing && namesOnly ? (
+          <div data-reveal="after" style={hideStyle} className="flex flex-col gap-[var(--stack-gap)]">
+            <CrewNamesOnly rows={namesOnly} onOpenSelf={() => openMember(profile.username)} onSettings={() => openSheet('profile')} />
+            {alone ? <AloneCard admin={profile.role === 'admin'} onInvite={() => openSheet('invites')} /> : null}
+          </div>
+        ) : null}
+
+        {rows && sharing && sorted ? (
+          <>
+            {showIntro ? (
+              <div ref={introRef}>
+                <CrewIntroCard onDismiss={dismissIntro} onSettings={() => openSheet('profile')} />
+              </div>
+            ) : null}
+
+            {showTotals && totals ? (
+              <div data-reveal="totals" style={hideStyle}>
+                <CrewTotals totals={totals} moment={moment} counted={counted} animate={canAnimate} />
+              </div>
+            ) : null}
+
+            <ul className="card-grid">
+              {sorted.active.map((row) => (
+                <li key={row.user_id} data-flip-id={row.user_id} data-reveal="row" style={hideStyle}>
+                  <CrewRow
+                    row={row}
+                    today={today}
+                    tag={showCounts ? tagFor(row, today, weekStart) : null}
+                    showCounts={showCounts}
+                    ringReady={!hidden}
+                    animate={canAnimate}
+                    onOpen={() => openMember(row.username)}
+                  />
+                </li>
+              ))}
+            </ul>
+
+            {alone ? (
+              <div data-flip-id="alone" data-reveal="after" style={hideStyle}>
+                <AloneCard admin={profile.role === 'admin'} onInvite={() => openSheet('invites')} />
+              </div>
+            ) : null}
+
+            {sorted.resting.length > 0 ? (
+              <div data-flip-id="break" data-reveal="after" style={hideStyle}>
+                <CrewBreakGroup rows={sorted.resting} open={breakOpen} onToggle={toggleBreak} onOpenMember={openMember} />
+              </div>
+            ) : null}
+
+            {sorted.hidden.length > 0 ? (
+              <div data-flip-id="private" data-reveal="after" style={hideStyle}>
+                <PrivateLine rows={sorted.hidden} />
+              </div>
+            ) : null}
+          </>
+        ) : null}
+
+        {statusLine ? <p className="type-body-s text-text-low">{statusLine}</p> : null}
       </div>
     </div>
+  )
+}
+
+function AloneCard({ admin, onInvite }: { admin: boolean; onInvite: () => void }) {
+  return (
+    <Card>
+      <div className="flex flex-col items-start gap-3">
+        <p className="type-body-m text-text-hi">It's just you so far.</p>
+        {admin ? (
+          <Button variant="secondary" size="m" onClick={onInvite}>
+            INVITE A FRIEND
+          </Button>
+        ) : (
+          <p className="type-body-s text-text-mid">Invites come from the admin.</p>
+        )}
+      </div>
+    </Card>
   )
 }
