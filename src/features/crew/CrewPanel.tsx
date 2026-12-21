@@ -17,7 +17,7 @@ import { CrewNamesOnly } from './CrewNamesOnly'
 import { CrewRow } from './CrewRow'
 import { CrewTotals, type CrewMoment } from './CrewTotals'
 import { PrivateLine } from './PrivateLine'
-import { crewTotals, everyoneMet, sortMembers, sortNamesOnly, tagFor, viewerShares, weekRangeLabel, withOwnPending } from './crew'
+import { crewTotals, everyoneMet, sortMembers, sortNamesOnly, tagFor, viewerShares, weekRangeLabel, withOwnPending, type CrewRow as Member } from './crew'
 import { breakGroupOpen, crewRevealed, markCrewRevealed, setBreakGroupOpen } from './reveal'
 import { crewIntroStore, crewMomentStore, isNetworkFresh, useCrew, useOwnPendingDates } from './useCrew'
 
@@ -122,8 +122,55 @@ export function CrewPanel() {
   const flipState = useRef<Flip.FlipState | null>(null)
   const canAnimate = active && crewRevealed() && !hidden
   const orderChanged = orderKey !== committedIds.current.join('|') && committedIds.current.length > 0
+
+  // ---------- CW2: a row that leaves the main list fades out first (spec 10 §7.1) ----------
+  // While it leaves, the old list stays on screen; the new data (and one Flip of everything) follow after the fade.
+  const activeRows = sorted?.active ?? null
+  const activeKey = activeRows ? activeRows.map((r) => r.user_id).join('|') : ''
+  const [prevActive, setPrevActive] = useState<Member[] | null>(activeRows)
+  const [leaving, setLeaving] = useState<{ frozen: Member[]; goneIds: string[]; key: string } | null>(null)
+  let leavingNow = leaving
+  if (activeRows !== prevActive) {
+    setPrevActive(activeRows)
+    if (leaving && leaving.key !== activeKey) {
+      // A newer refresh lands during a leave: finish it instantly, then show the new data
+      leavingNow = null
+      setLeaving(null)
+    } else if (!leaving && prevActive && activeRows && canAnimate && Number.isInteger(getProgress())) {
+      const goneIds = prevActive.filter((r) => !activeRows.some((x) => x.user_id === r.user_id)).map((r) => r.user_id)
+      if (goneIds.length > 0) {
+        leavingNow = { frozen: prevActive, goneIds, key: activeKey }
+        setLeaving(leavingNow)
+      }
+    }
+  }
+  const listRows = leavingNow ? leavingNow.frozen : (activeRows ?? [])
+  const leavingKey = leaving?.key
+  useGSAP(
+    () => {
+      const root = rootRef.current
+      if (!leaving || !root) return
+      const els = leaving.goneIds.map((id) => root.querySelector<HTMLElement>(`[data-flip-id="${id}"]`)).filter((el): el is HTMLElement => el !== null)
+      if (els.length === 0) {
+        queueMicrotask(() => setLeaving(null))
+        return
+      }
+      gsap.to(els, {
+        opacity: 0,
+        duration: duration.fast,
+        ease: ease.snappy,
+        onComplete: () => {
+          // One Flip for the whole refresh: old positions now, new data in the next commit
+          flipState.current = Flip.getState(root.querySelectorAll('[data-flip-id]'))
+          committedIds.current = leaving.frozen.map((r) => r.user_id)
+          setLeaving(null)
+        },
+      })
+    },
+    { dependencies: [leavingKey], scope: rootRef, revertOnUpdate: true },
+  )
   // Read the old positions now: during render the DOM still shows the previous order
-  if (orderChanged && canAnimate && !flipState.current && rootRef.current) {
+  if (orderChanged && canAnimate && !flipState.current && !leavingNow && rootRef.current) {
     flipState.current = Flip.getState(rootRef.current.querySelectorAll('[data-flip-id]'))
   }
   useLayoutEffect(() => {
@@ -250,7 +297,7 @@ export function CrewPanel() {
             ) : null}
 
             <ul className="card-grid">
-              {sorted.active.map((row) => (
+              {listRows.map((row) => (
                 <li key={row.user_id} data-flip-id={row.user_id} data-reveal="row" style={hideStyle}>
                   <CrewRow
                     row={row}
