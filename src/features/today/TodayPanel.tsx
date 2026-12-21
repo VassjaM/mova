@@ -16,7 +16,8 @@ import { goalChange, goalMet, pastWeekNote } from '../goals/goal'
 import { peekWorkoutSaved } from '../goals/saveEvent'
 import { useWeeklyGoal } from '../goals/useWeeklyGoal'
 import { useDraft, totalSets } from '../workouts/draft'
-import { discardOutboxItem, flushOutbox, retryItem, useOutbox, type OutboxItem } from '../workouts/outbox'
+import { discardOutboxItem, flushOutbox, recentUploads, retryItem, useOutbox, type OutboxItem } from '../workouts/outbox'
+import { ownExtraWorkouts } from '../workouts/ownPending'
 import { durationMinutes, formatVolume } from '../workouts/summary'
 import { titleOfRow, useRecentWorkouts, type WorkoutSummaryRow } from '../workouts/useRecentWorkouts'
 import { draftTitle } from '../workouts/title'
@@ -158,9 +159,9 @@ export function TodayPanel() {
   }
   const sections = [...weeks.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1))
   // The ring counts saved + queued workouts of this week; the open draft does not count (spec 07 §4.1)
-  // Right after a save the outbox item is gone before the list refetch lands: count that workout explicitly
-  const saveUnseen = saveEvent !== null && saveEvent.week === thisWeek && !uploaded.has(saveEvent.id) && !outbox.some((i) => i.payload.id === saveEvent.id)
-  const weekCount = (weeks.get(thisWeek)?.length ?? 0) + (saveUnseen ? 1 : 0)
+  // Same rule as the Crew row (spec 08 S1): saved + queued + just uploaded, never twice
+  const extras = ownExtraWorkouts({ outbox, uploads: recentUploads(), userId, weekStart: thisWeek, serverIds: uploaded, serverAt: recent.fetchedAt })
+  const weekCount = recent.rows.filter((r) => r.week_start === thisWeek).length + extras.length
 
   const resumeLine = (() => {
     if (!draft) return ''

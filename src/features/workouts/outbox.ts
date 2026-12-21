@@ -162,6 +162,22 @@ export function useOutbox(): OutboxItem[] {
 
 // ---------- sending ----------
 
+/** A workout this session uploaded; lets Today and Crew bridge the round trip until their lists refresh. */
+export interface UploadedWorkout {
+  id: string
+  userId: string
+  weekStart: string
+  date: string
+  at: number
+}
+const UPLOADS_KEPT = 20
+let uploads: UploadedWorkout[] = []
+export const recentUploads = (): readonly UploadedWorkout[] => uploads
+/** A deleted workout must stop counting at once, not linger until the lists refresh. */
+export const forgetUpload = (id: string): void => {
+  uploads = uploads.filter((u) => u.id !== id)
+}
+
 export type SendResult = 'saved' | 'pending' | 'rejected'
 
 /** Keeps "last time" and "repeat last" right without a refetch (spec 06 §10.3). */
@@ -200,6 +216,8 @@ async function sendOne(item: OutboxItem): Promise<SendResult> {
       .rpc('save_workout', { p_workout: item.payload as unknown as Json })
       .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS))
     if (!error) {
+      // Logged first, so a render triggered by the discard already sees the upload
+      uploads = [...uploads, { id: item.payload.id, userId: item.userId, weekStart: item.weekStart, date: item.payload.workout_date, at: Date.now() }].slice(-UPLOADS_KEPT)
       discardOutboxItem(item.payload.id)
       updateCaches(item.userId, item.payload)
       savedListeners.forEach((l) => l())

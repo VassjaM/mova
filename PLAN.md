@@ -280,7 +280,7 @@ transitions** (Flip) and close by **swipe down** or a close button.
 
 ---
 
-## 8. Crew dashboard – to be planned with the advisor
+## 8. Crew dashboard – specified in `docs/specs/08-crew-dashboard.md` (released 2026-12-21)
 
 The dashboard is **not specified yet**. The advisor writes `docs/specs/xx-crew-dashboard.md`
 and answers at least these questions with me:
@@ -367,7 +367,7 @@ weekly_goals (
 - `profiles`: everyone logged in can read; you can only edit your own;
   **`role` cannot be changed by users** (only via SQL/dashboard).
 - `invites`: only `role = 'admin'` can create, read and revoke.
-- Dashboard: Postgres function `get_crew_stats()` (`security definer`) returns
+- Dashboard: Postgres functions `crew_overview()` / `crew_member()` (`security definer`, spec 08) return
   **only aggregates** for profiles with `show_on_dashboard = true`.
 - Stats/Wrapped via SQL functions (`exercise_progress`, `exercise_records` + dashboard functions, spec 07 §7.6, `get_wrapped_stats(year)`).
 - All SQL lives as files in `supabase/migrations/`.
@@ -534,7 +534,7 @@ looks different every year/for every person.
 | 3 – Auth & invites | Admin role, invites table, auth hook, sign-up via invite, profile + Blobatar, RLS | Friend can only sign up with my invite |
 | 4 – Focus Flow | Exercise catalog, log flow, workout list | Workout is logged and saved |
 | 5 – Progress & goals | Exercise detail, chart, PRs, weekly goal ring (x workouts per Mon–Sun week), optional splits/routines (e.g. PPL, upper/lower, full body) in the start sheet | Progress + goal visible and animated |
-| 6 – Crew dashboard | Advisor spec (§8), `get_crew_stats()`, UI | Friends visible with fair stats |
+| 6 – Crew dashboard | Advisor spec (§8), `crew_overview()` / `crew_member()`, UI | Friends visible with fair stats |
 | 7 – Wrapped | Engine, JSON, layouts, preview page | Wrapped with fake data runs |
 | 8 – Polish | Reduced motion, a11y, performance, PWA | Feels great on the iPhone |
 
@@ -631,7 +631,7 @@ Then create `.claude/agents/advisor.md`, `.claude/agents/coder.md`,
 - [ ] Add reference images to `docs/design/references/` → design spec (phase 1)
 - [x] Final primary + accent color: palette F – chalk + medal gold on warm near-black (gold may be tuned later)
 - [x] Final text font: Plus Jakarta Sans
-- [ ] Crew dashboard rules (advisor spec, §8)
+- [x] Crew dashboard rules → spec 08 (approved and released 2026-12-21): no ranking, own-goal fairness, positive tags only, sharing is reciprocal (private members see only names)
 - [x] Rest-timer defaults and editing workouts afterwards → spec 06 §0 Q1, Q2: rest timer off by default (device setting "Times and rest timer"); saved workouts can be deleted in v1, editing comes later and respects the week lock
 - [ ] Cardio (running, stair stepper, cycling): out of v1. Needs its own planning before any spec: distance, pace, machines, how to operate it sensibly (spec 06 §0 Q13)
 - [x] Weekly frequency goal (x workouts per Mon–Sun week) and optional splits/routines: phase 5; spec 06 keeps `week_start` and the start sheet's "START FROM" row open for them. Spec 07 §0 answered (goal carries over to later weeks, visible goal changes, calendar, stats dashboard on Me, sparse body weight log); routines stay fully optional, a spontaneous workout stays the default path (spec 07 §0.2). Spec 07 approved 2026-12-18.

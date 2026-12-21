@@ -42,6 +42,9 @@ export function cachedWorkoutTitle(id: string): string | null {
   }
 }
 
+/** Ids of the cached first page, for callers that only need to know what the server has. */
+export const readRecentIds = (userId: string): Set<string> => new Set((readUserCache<Cache>(RECENT_KEY, userId)?.rows ?? []).map((r) => r.id))
+
 /**
  * Today's list (spec 06 §4.1): whole weeks, 4 per page, newest first. The first page is cached and
  * shown at once (stale-while-revalidate); it reloads after a save, an upload or a delete.
@@ -54,6 +57,8 @@ export function useRecentWorkouts(userId: string) {
   const [stale, setStale] = useState(false)
   // True once the list came from the network in this session (the cache alone may lag behind)
   const [fresh, setFresh] = useState(false)
+  // When the last successful first-page request started: uploads finished before it are inside the rows
+  const [fetchedAt, setFetchedAt] = useState<number | undefined>(undefined)
   const rowsRef = useRef(rows)
   useEffect(() => {
     rowsRef.current = rows
@@ -61,6 +66,7 @@ export function useRecentWorkouts(userId: string) {
 
   const loadFirst = useCallback(async () => {
     if (!supabase) return
+    const startedAt = Date.now()
     const { data, error } = await supabase.rpc('workout_summaries', { p_weeks: WEEKS_PER_PAGE })
     if (error) {
       setStatus((s) => (s === 'loading' ? 'error' : s))
@@ -71,6 +77,7 @@ export function useRecentWorkouts(userId: string) {
     setStatus('ready')
     setStale(false)
     setFresh(true)
+    setFetchedAt(startedAt)
     setHasMore(new Set(data.map((r) => r.week_start)).size >= WEEKS_PER_PAGE)
     writeJson(RECENT_KEY, { userId, rows: data } satisfies Cache)
   }, [userId])
@@ -96,6 +103,7 @@ export function useRecentWorkouts(userId: string) {
     status,
     stale,
     fresh,
+    fetchedAt,
     hasMore,
     loadingMore,
     loadMore: () => void loadMore(),
