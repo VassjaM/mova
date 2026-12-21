@@ -700,3 +700,130 @@ begin;
 delete from public.profiles where id = '<THROWAWAY_UUID>';
 set constraints all immediate;
 rollback;
+
+-- ===== Phase 6: crew (spec 08 Appendix A) =====
+-- Placeholders: <A> = a sharing member (use the admin), <B> = a second sharing member with a bodyweight
+-- workout, a body weight entry and a custom-exercise record, <C> = a member with show_on_dashboard = false,
+-- <monday> = the current local Monday as 'YYYY-MM-DD'. Test members and their rows must be removed afterwards.
+-- Blocks that expect an error each have their own transaction.
+
+-- C1 anon cannot call the crew RPCs: expect "permission denied for function crew_overview"
+begin; set local role anon;
+select * from public.crew_overview('<monday>');
+rollback;
+
+-- C2 private helpers are unreachable for members: expect "permission denied for schema private"
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select * from private.member_records('<B>', '<monday>');
+rollback;
+
+-- C3 as A: B shares (stats present), C is private (stats null), A sees own stats
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select username, shares, week_counts is not null as has_stats
+from public.crew_overview('<monday>') order by username;
+-- expect: a → true/true, b → true/true, c → false/false
+rollback;
+
+-- C4 as C (private): own stats present
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<C>"}';
+select username, week_counts is not null as has_stats
+from public.crew_overview('<monday>') where is_me;
+-- expect: c → true
+rollback;
+
+-- C5 crew_member: private → {"shares": false}; unknown → null; B's custom record has no name
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.crew_member('c', '<monday>');            -- expect {"shares": false}
+select public.crew_member('nobody_here', '<monday>');  -- expect null
+select r ->> 'exercise_name' from jsonb_array_elements(public.crew_member('b', '<monday>') -> 'records') r;
+-- expect: null for the custom exercise's record, a name for global ones
+rollback;
+
+-- C6 no body weight or owner-only volume in the crew functions' source: expect 0 rows
+select p.proname
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where (n.nspname, p.proname) in (('public', 'crew_overview'), ('public', 'crew_member'),
+                                 ('private', 'assert_crew_call'), ('private', 'member_records'))
+  and p.prosrc ~* '(body_weight|profiles_private|workout_summaries|training_days|exercise_progress|exercise_records|recent_records|\.title|\.note|started_at|finished_at|logged_at|time_zone)';
+
+-- C7 lifted kg ignores body weight: B's week_lifted_kg equals the lifted-only sum
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select week_lifted_kg from public.crew_overview('<monday>') where username = 'b';
+rollback;
+-- expect: equals (run as postgres)
+select coalesce(sum(coalesce(s.weight_kg, s.added_weight_kg, 0) * coalesce(s.reps, 0)), 0)
+from public.workout_sets s join public.workouts w on w.id = s.workout_id
+where w.user_id = '<B>' and w.week_start = '<monday>';
+
+-- C8 invalid week: expect "invalid_week"
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select * from public.crew_overview('2020-01-06');
+rollback;
+
+
+-- C9 member_records = recent_records for the same member (acceptance 4): expect 0 rows.
+-- Runs as postgres with B's claims, so auth.uid() inside recent_records is B (both directions, EXCEPT).
+begin;
+set local request.jwt.claims = '{"sub":"<B>"}';
+(select exercise_id, workout_id, pr_type, value, reps, previous
+   from public.recent_records('<monday>'::date - 28)
+ except
+ select exercise_id, workout_id, pr_type, value, reps, previous
+   from private.member_records('<B>', '<monday>'::date - 28))
+union all
+(select exercise_id, workout_id, pr_type, value, reps, previous
+   from private.member_records('<B>', '<monday>'::date - 28)
+ except
+ select exercise_id, workout_id, pr_type, value, reps, previous
+   from public.recent_records('<monday>'::date - 28));
+rollback;
+
+-- C10 direct reads of others' rows stay blocked: expect 0
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select count(*) from public.workouts where user_id = '<B>';
+select count(*) from public.weekly_goals where user_id = '<B>';
+select count(*) from public.body_weight_log where user_id = '<B>';
+rollback;
+
+-- C11 reciprocity: as C (not sharing), others have no shares flag and no stats; own row complete
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<C>"}';
+select username, is_me, shares, week_counts is not null as has_stats, last_workout_date
+from public.crew_overview('<monday>') order by username;
+-- expect: a → false/null/false/null, b → false/null/false/null, c → true/false/true/<date or null>
+rollback;
+
+-- C12 reciprocity: as C, crew_member of anyone else is locked; own is complete
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<C>"}';
+select public.crew_member('b', '<monday>');   -- expect {"locked": true}
+select public.crew_member('c', '<monday>') ? 'days';   -- expect true
+rollback;
+
+
+-- C13 log-then-delete leaves crew_overview unchanged (spec 08 §13.1).
+-- Runs as postgres in one transaction. Needs an exercise id <EX> that exists for B (a global one is fine)
+-- and a fresh workout id <W>. Expect: 0 rows from each EXCEPT.
+begin;
+set local request.jwt.claims = '{"sub":"<A>"}';
+create temp table snap_before on commit drop as
+  select * from public.crew_overview('<monday>') where username = 'b';
+set local request.jwt.claims = '{"sub":"<B>"}';
+select public.save_workout(jsonb_build_object(
+  'id', '<W>', 'workout_date', '<monday>', 'time_zone', 'UTC',
+  'exercises', jsonb_build_array(jsonb_build_object(
+    'exercise_id', '<EX>',
+    'sets', jsonb_build_array(jsonb_build_object(
+      'reps', 5, 'weight_kg', 60, 'added_weight_kg', null, 'duration_sec', null, 'logged_at', now()))))));
+set local request.jwt.claims = '{"sub":"<A>"}';
+create temp table snap_during on commit drop as
+  select * from public.crew_overview('<monday>') where username = 'b';
+-- sanity: the workout is visible in the aggregates (expect 1 row)
+select 1 from snap_before b, snap_during d where d.week_counts[1] = b.week_counts[1] + 1;
+-- delete it as B
+set local request.jwt.claims = '{"sub":"<B>"}';
+delete from public.workouts where id = '<W>';
+set local request.jwt.claims = '{"sub":"<A>"}';
+create temp table snap_after on commit drop as
+  select * from public.crew_overview('<monday>') where username = 'b';
+select * from snap_before except select * from snap_after;
+select * from snap_after except select * from snap_before;
+rollback;
