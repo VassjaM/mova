@@ -798,6 +798,11 @@ select public.crew_member('b', '<monday>');   -- expect {"locked": true}
 select public.crew_member('c', '<monday>') ? 'days';   -- expect true
 rollback;
 
+-- C12b a valid JWT without a profile row is treated as not sharing (fail closed): expect {"locked": true}
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000000"}';
+select public.crew_member('b', '<monday>');
+rollback;
+
 
 -- C13 log-then-delete leaves crew_overview unchanged (spec 08 §13.1).
 -- Runs as postgres in one transaction. Needs an exercise id <EX> that exists for B (a global one is fine)

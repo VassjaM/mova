@@ -511,8 +511,10 @@ declare
 begin
   perform private.assert_crew_call(p_week_start);
 
-  select coalesce(p.show_on_dashboard, false) into v_caller_shares
+  select p.show_on_dashboard into v_caller_shares
   from public.profiles p where p.id = v_uid;
+  -- no profile row = not sharing (fail closed): a null here would make the checks below pass
+  v_caller_shares := coalesce(v_caller_shares, false);
 
   return query
   with members as (
@@ -611,8 +613,10 @@ declare
 begin
   perform private.assert_crew_call(p_week_start);
 
-  select coalesce(p.show_on_dashboard, false) into v_caller_shares
+  select p.show_on_dashboard into v_caller_shares
   from public.profiles p where p.id = v_uid;
+  -- no profile row = not sharing (fail closed): a null here would make the checks below pass
+  v_caller_shares := coalesce(v_caller_shares, false);
 
   select p.id, p.show_on_dashboard
     into v_id, v_shares
@@ -1153,6 +1157,11 @@ rollback;
 begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<C>"}';
 select public.crew_member('b', '<monday>');   -- expect {"locked": true}
 select public.crew_member('c', '<monday>') ? 'days';   -- expect true
+rollback;
+
+-- C12b a valid JWT without a profile row is treated as not sharing (fail closed): expect {"locked": true}
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000000"}';
+select public.crew_member('b', '<monday>');
 rollback;
 
 -- C13 log-then-delete leaves crew_overview unchanged (as postgres, inside one transaction):
