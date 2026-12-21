@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useReducedMotion } from '../../animations/useReducedMotion'
 import { Button } from '../../components/Button'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
@@ -105,28 +106,55 @@ export function CrewSection() {
   const [sharing, setSharing] = useState(true)
   const listRef = useRef<HTMLUListElement>(null)
   const flipState = useRef<Flip.FlipState | null>(null)
+  // Reduced motion: ids of rows that moved; they crossfade instead of travelling
+  const movedIds = useRef<string[]>([])
+  const reduced = useReducedMotion()
+  const [tagOverride, setTagOverride] = useState<CrewTag | null>(null)
 
   const sorted = useMemo(() => sortMembers(rows, TODAY, WEEK), [rows])
   const results = useMemo(checks, [])
   const totals = useMemo(() => crewTotals(rows), [rows])
 
-  // CW2 replay: new random dates and counts; the rows Flip to their new places
-  const shuffle = () => {
-    flipState.current = Flip.getState('[data-dev-flip]')
-    setRows((current) =>
-      current.map((r) => {
-        if (r.shares !== true) return r
-        const day = Math.floor(Math.random() * 7)
-        const counts = [...(r.week_counts ?? [])]
-        counts[0] = Math.floor(Math.random() * 5)
-        return { ...r, last_workout_date: addDays(WEEK, -day), week_counts: counts }
-      }),
-    )
+  // Record the current positions, apply the change, and let the layout effect below play it (one Flip per change)
+  const applyWithFlip = (change: () => void) => {
+    const items = gsap.utils.toArray<HTMLElement>('[data-dev-flip]', listRef.current ?? undefined)
+    flipState.current = Flip.getState(items)
+    movedIds.current = items.map((el) => el.dataset.flipId ?? '')
+    change()
   }
+
+  // CW2 replay: new random dates and counts; the rows Flip to their new places
+  const shuffle = () =>
+    applyWithFlip(() =>
+      setRows((current) =>
+        current.map((r) => {
+          if (r.shares !== true) return r
+          const day = Math.floor(Math.random() * 7)
+          const counts = [...(r.week_counts ?? [])]
+          counts[0] = Math.floor(Math.random() * 5)
+          return { ...r, last_workout_date: addDays(WEEK, -day), week_counts: counts }
+        }),
+      ),
+    )
+
+  // CW2 refined: a row that leaves fades out in place first, then the rest Flips (or jumps, reduced)
+  const removeRow = () => {
+    const victim = sorted.active.find((r) => !r.is_me)
+    const el = victim ? listRef.current?.querySelector<HTMLElement>(`[data-flip-id="${victim.user_id}"]`) : null
+    if (!victim || !el) return
+    gsap.to(el, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: () => applyWithFlip(() => setRows((current) => current.filter((r) => r.user_id !== victim.user_id))) })
+  }
+
   useLayoutEffect(() => {
     const state = flipState.current
     flipState.current = null
-    if (state) Flip.from(state, { duration: duration.base, ease: ease.soft, targets: '[data-dev-flip]' })
+    if (!state) return
+    if (reduced) {
+      const els = gsap.utils.toArray<HTMLElement>('[data-dev-flip]', listRef.current ?? undefined).filter((el) => movedIds.current.indexOf(el.dataset.flipId ?? '') !== gsap.utils.toArray('[data-dev-flip]', listRef.current ?? undefined).indexOf(el))
+      if (els.length) gsap.fromTo(els, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
+      return
+    }
+    Flip.from(state, { duration: duration.base, ease: ease.soft, targets: '[data-dev-flip]' })
   })
 
   // CW1 replay: the same entrance values as the panel
@@ -134,11 +162,13 @@ export function CrewSection() {
     () => {
       const items = gsap.utils.toArray<HTMLElement>('[data-dev-flip]', listRef.current ?? undefined)
       const { rowY, rowDelays, totalsAfter } = sequence.crew
+      // Reduced motion: opacity only (spec 08 CW1)
+      if (reduced) return void gsap.fromTo(items, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
       items.forEach((el, i) =>
         gsap.fromTo(el, { opacity: 0, y: rowY }, { opacity: 1, y: 0, duration: duration.base, delay: totalsAfter + (rowDelays[Math.min(i, rowDelays.length - 1)] ?? 0), ease: ease.snappy, clearProps: 'opacity,transform' }),
       )
     },
-    { dependencies: [replay], scope: listRef, revertOnUpdate: false },
+    { dependencies: [replay, reduced], scope: listRef, revertOnUpdate: false },
   )
 
   return (
@@ -164,14 +194,20 @@ export function CrewSection() {
         <Button variant="secondary" size="s" onClick={shuffle}>
           SHUFFLE (CW2)
         </Button>
-        <Button variant="ghost" size="s" onClick={() => setRows(FAKE_ROWS)}>
+        <Button variant="secondary" size="s" onClick={removeRow}>
+          REMOVE ROW (CW2)
+        </Button>
+        <Button variant="secondary" size="s" onClick={() => setTagOverride((t) => (t === null ? 'PR' : t === 'PR' ? 'NEW' : null))}>
+          CHANGE TAG (CW3)
+        </Button>
+        <Button variant="ghost" size="s" onClick={() => { setRows(FAKE_ROWS); setTagOverride(null) }}>
           RESET
         </Button>
       </div>
       <ul ref={listRef} key={replay} className="card-grid">
         {sorted.active.map((row) => (
           <li key={row.user_id} data-dev-flip data-flip-id={row.user_id}>
-            <CrewRow row={row} today={TODAY} tag={tagFor(row, TODAY, WEEK)} showCounts ringReady animate onOpen={() => undefined} />
+            <CrewRow row={row} today={TODAY} tag={row.username === 'chris' ? tagOverride : tagFor(row, TODAY, WEEK)} showCounts ringReady animate onOpen={() => undefined} />
           </li>
         ))}
       </ul>
@@ -186,8 +222,10 @@ export function CrewSection() {
           variant="secondary"
           size="s"
           onClick={() => {
-            setMoment('play')
+            // Fresh instance starts "off", then flips to "play": the goals line and the gold line crossfade
+            setMoment('off')
             setMomentKey((k) => k + 1)
+            window.setTimeout(() => setMoment('play'), 60)
           }}
         >
           PLAY CW6
