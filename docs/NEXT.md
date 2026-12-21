@@ -52,7 +52,7 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Small open items (from phase 5)
 
-- [ ] After the `main` deploy: run backfill (2) of `20261218000500_progress_goals.sql` once more in the SQL Editor (picks up body weights the old production client wrote between migration and deploy; harmless if none).
+- [x] After the `main` deploy: backfill (2) of `20261218000500_progress_goals.sql` checked (2026-12-21): profile and latest log entry match for every user, nothing to backfill.
 - [ ] Skipped nice-to-haves from review 07: N2 (TODAY in the calendar header), N3, N8–N12 (see `reviews/07-…`).
 - [ ] Multiple splits with one active: needs a new table; only if really wanted (spec 07 §0.3 A2).
 - [ ] Remaining oxlint warnings (render-time `Date.now()` in GoalCard/SummaryPage, ref reads in FocusScreen).
