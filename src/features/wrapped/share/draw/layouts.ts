@@ -8,8 +8,11 @@ import {
   PAD,
   SCALE,
   WIDTH,
+  drawLine,
   drawText,
+  ellipsize,
   fitStyle,
+  fitToWidth,
   gap,
   roundRect,
   typeStyle,
@@ -56,7 +59,7 @@ function intro({ ctx, slide, theme, palette, cursor }: DrawArgs): void {
   const prefix = at === -1 ? '' : slide.title.slice(0, at)
   const last = at === -1 ? slide.title : slide.title.slice(at + 1)
   if (prefix) drawText(ctx, cursor, prefix, typeStyle('type-display-m'), palette.hi, align)
-  drawText(ctx, cursor, last, fitStyle(last.length), palette.hi, align)
+  drawLine(ctx, cursor, last, fitStyle(last.length), palette.hi, align)
   if (slide.subtitle) {
     gap(cursor, 24)
     drawText(ctx, cursor, slide.subtitle, typeStyle('type-body-l'), palette.mid, align)
@@ -67,7 +70,7 @@ function bigNumber(a: DrawArgs): void {
   const { ctx, slide, theme, palette, cursor } = a
   const align = alignOf(theme)
   if (slide.value) {
-    drawText(ctx, cursor, slide.value.text, fitStyle(slide.value.text.length), goldOr(slide, palette, palette.hi), align)
+    drawLine(ctx, cursor, slide.value.text, fitStyle(slide.value.text.length), goldOr(slide, palette, palette.hi), align)
     if (slide.unit) {
       gap(cursor, 12)
       drawText(ctx, cursor, slide.unit, typeStyle('type-label'), palette.mid, align)
@@ -95,7 +98,11 @@ function ranking(a: DrawArgs): void {
     ctx.textAlign = 'left'
     ctx.fillText(String(i + 1), PAD, top + name.lineHeight)
     ctx.fillStyle = palette.hi
-    ctx.fillText(row.name, PAD + indent, top + name.lineHeight)
+    // The name gets what the value leaves; a longer one is cut with an ellipsis, as on screen
+    ctx.font = value.font
+    const valueWidth = ctx.measureText(row.valueText).width
+    ctx.font = name.font
+    ctx.fillText(ellipsize(ctx, row.name, WIDTH - PAD - indent - PAD - valueWidth - 16 * SCALE), PAD + indent, top + name.lineHeight)
     ctx.font = value.font
     ctx.textAlign = 'right'
     ctx.fillText(row.valueText, WIDTH - PAD, top + name.lineHeight)
@@ -162,7 +169,8 @@ function badge(a: DrawArgs): void {
   ctx.arc(cx, cy, size / 2 - 2 * SCALE, 0, Math.PI * 2)
   ctx.stroke()
   const text = slide.badge ?? ''
-  const num = typeStyle(text.length > 4 ? 'type-display-m' : 'type-display-l')
+  // The number must fit inside the ring
+  const num = fitToWidth(ctx, text, typeStyle(text.length > 4 ? 'type-display-m' : 'type-display-l'), size * 0.7)
   const unit = typeStyle('type-label-s')
   const shift = slide.unit ? unit.lineHeight / 2 : 0
   ctx.textAlign = 'center'
@@ -185,7 +193,8 @@ function outro({ ctx, slide, theme, palette, cursor }: DrawArgs): void {
   gap(cursor, 32)
   const tiles = slide.tiles ?? []
   const cell = (WIDTH - PAD * 2 - 12 * SCALE) / 2
-  const num = typeStyle('type-display-m')
+  const base = typeStyle('type-display-m')
+  const num = base
   const label = typeStyle('type-label-s')
   const tileH = 16 * SCALE * 2 + num.lineHeight + label.lineHeight
   tiles.forEach((tile, i) => {
@@ -195,7 +204,9 @@ function outro({ ctx, slide, theme, palette, cursor }: DrawArgs): void {
     roundRect(ctx, x, y, cell, tileH, 16 * SCALE)
     ctx.fill()
     ctx.textAlign = 'left'
-    ctx.font = num.font
+    // Long numbers step down to the tile width instead of running out of it
+    const fitted = fitToWidth(ctx, tile.text, base, cell - 32 * SCALE)
+    ctx.font = fitted.font
     ctx.fillStyle = palette.hi
     ctx.fillText(tile.text, x + 16 * SCALE, y + 16 * SCALE + num.lineHeight * 0.85)
     ctx.font = label.font

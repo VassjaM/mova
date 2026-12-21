@@ -26,6 +26,8 @@ export interface Palette {
 
 export interface TypeStyle {
   font: string
+  weight: string
+  family: string
   size: number
   lineHeight: number
   letterSpacing: number
@@ -57,17 +59,24 @@ export function readPalette(): Palette {
   }
 }
 
+/** Compact values of the viewport-stepped display tokens. Mirrors tokens.css (:root, compact tier). */
+const COMPACT_TOKENS = { '--fs-display-hero': '9rem', '--fs-display-title': '4rem' } as const
+
 /** Reads a type utility class (e.g. `type-display-m`) off a probe element and scales it up. */
 export function typeStyle(className: string): TypeStyle {
   const probe = document.createElement('span')
   probe.className = className
   probe.textContent = 'M'
+  // The image is identical on every device: the stepped tokens are read at their compact values
+  for (const [name, value] of Object.entries(COMPACT_TOKENS)) probe.style.setProperty(name, value)
   document.body.append(probe)
   const s = getComputedStyle(probe)
   const px = (v: string, fallback: number) => (Number.isFinite(parseFloat(v)) ? parseFloat(v) : fallback)
   const size = px(s.fontSize, 16)
   const style: TypeStyle = {
     font: `${s.fontWeight} ${size * SCALE}px ${s.fontFamily}`,
+    weight: s.fontWeight,
+    family: s.fontFamily,
     size: size * SCALE,
     lineHeight: px(s.lineHeight, size) * SCALE,
     letterSpacing: px(s.letterSpacing, 0) * SCALE,
@@ -100,7 +109,8 @@ export function wrapLines(ctx: CanvasRenderingContext2D, text: string, style: Ty
   apply(ctx, style, '#000')
   const lines: string[] = []
   let line = ''
-  for (const word of source.split(/\s+/)) {
+  // Split on plain spaces only: the thin space inside a number keeps it in one piece
+  for (const word of source.split(/ +/)) {
     const next = line ? `${line} ${word}` : word
     if (line && ctx.measureText(next).width > maxWidth) {
       lines.push(line)
@@ -152,4 +162,38 @@ export function gap(cursor: Cursor, amount: number): void {
 export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   ctx.beginPath()
   ctx.roundRect(x, y, w, h, r)
+}
+
+/** A line that never wraps: the size steps down until the text fits the canvas width (numbers, years). */
+export function drawLine(
+  ctx: CanvasRenderingContext2D,
+  cursor: Cursor,
+  text: string,
+  style: TypeStyle,
+  color: string,
+  align: Align,
+  maxWidth = WIDTH - PAD * 2,
+): void {
+  const shown = style.upper ? text.toUpperCase() : text
+  drawText(ctx, cursor, shown, fitToWidth(ctx, shown, style, maxWidth), color, align, Number.MAX_SAFE_INTEGER)
+}
+
+/** The style with the size stepped down until `text` fits `maxWidth` on one line. */
+export function fitToWidth(ctx: CanvasRenderingContext2D, text: string, style: TypeStyle, maxWidth: number): TypeStyle {
+  let fitted = style
+  for (let step = 0; step < 24; step++) {
+    apply(ctx, fitted, '#000')
+    if (ctx.measureText(text).width <= maxWidth) break
+    const size = fitted.size * 0.94
+    fitted = { ...fitted, size, lineHeight: fitted.lineHeight * 0.94, letterSpacing: fitted.letterSpacing * 0.94, font: `${fitted.weight} ${size}px ${fitted.family}` }
+  }
+  return fitted
+}
+
+/** Cuts a text with an ellipsis so it fits `maxWidth` (the screen truncates long names the same way). */
+export function ellipsize(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text
+  let cut = text
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1)
+  return `${cut.trimEnd()}…`
 }
