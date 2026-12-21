@@ -23,6 +23,8 @@ export interface ProgressRingProps {
   children?: ReactNode
   /** Spoken description, e.g. "2 of 3 workouts this week". */
   valueText?: string
+  /** Draw at once, no tween (e.g. the panel is off screen). */
+  snap?: boolean
 }
 
 export function ProgressRing({
@@ -31,6 +33,7 @@ export function ProgressRing({
   tone = 'primary',
   children,
   valueText,
+  snap = false,
 }: ProgressRingProps) {
   const { diameter, stroke, label } = geometry[size]
   const radius = (diameter - stroke) / 2
@@ -58,8 +61,8 @@ export function ProgressRing({
       }
 
       gsap.killTweensOf(state)
-      if (reduced) {
-        // Reduced: draw instantly, no travel
+      if (reduced || snap) {
+        // Reduced or snap: draw instantly, no travel
         state.f = target
         render()
         return forget
@@ -81,7 +84,7 @@ export function ProgressRing({
       else draw()
       return forget
     },
-    { dependencies: [target, reduced], revertOnUpdate: false },
+    { dependencies: [target, reduced, snap], revertOnUpdate: false },
   )
 
   const centerContent = children ?? (size === 's' ? null : `${Math.round(value * 100)}%`)

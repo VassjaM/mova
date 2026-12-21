@@ -59,7 +59,7 @@ export function TextField({ label, hint, error, prefix, leading, trailing, passw
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
           // The wrapper draws the ring, so the input itself shows none
-          className="text-input type-body-l h-full min-w-0 flex-1 bg-transparent text-text-hi placeholder:text-text-low"
+          className="text-input type-body-l h-full min-w-0 flex-1 appearance-none bg-transparent text-text-hi placeholder:text-text-low"
         />
         {trailing}
       </div>

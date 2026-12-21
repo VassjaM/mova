@@ -18,6 +18,7 @@ import { CrewSection } from './CrewSection'
 import { ProgressSection } from './ProgressSection'
 import { MotionSection } from './MotionSection'
 import { SpacingSection } from './SpacingSection'
+import { versionLabel } from '../../lib/version'
 import { TierProbe } from './TierProbe'
 import { TypographySection } from './TypographySection'
 
@@ -33,6 +34,7 @@ export default function StyleguidePage() {
     <div className="mx-auto min-h-dvh max-w-[var(--column-max)]">
       <DevToolbar onTokensChange={() => setTokensVersion((v) => v + 1)} />
       <TierProbe />
+      <p className="type-body-s px-safe pt-2 text-text-low">{versionLabel()}</p>
       <main className="px-safe pb-safe">
         <ColorsSection version={tokensVersion} />
         <TypographySection />

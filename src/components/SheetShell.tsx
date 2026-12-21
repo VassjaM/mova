@@ -230,7 +230,7 @@ export function SheetShell({
             <Button variant="ghost" size="icon" aria-label="Close" icon={<CloseIcon />} onClick={() => onClose('slide')} />
           </header>
         </div>
-        <div ref={bodyRef} className="sheet-body pb-safe overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-2">
+        <div ref={bodyRef} className="sheet-body pb-safe overflow-x-hidden overflow-y-auto overscroll-contain px-(--page-x) pt-2">
           {children}
         </div>
       </div>

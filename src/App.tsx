@@ -1,17 +1,21 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './app/AppShell'
+import { FocusFlowPrefetch } from './app/FocusFlowPrefetch'
+import { lazyRoute } from './app/lazyRoute'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { ConfigGate } from './features/auth/GateScreens'
-import LoginPage from './features/auth/LoginPage'
 import { RequireAuth } from './features/auth/RequireAuth'
-import SignupPage from './features/auth/SignupPage'
 import { OutboxSync } from './features/workouts/OutboxSync'
 import { WrappedPurge } from './features/wrapped/WrappedPurge'
-import SummaryPage from './features/workouts/SummaryPage'
-import WorkoutPage from './features/workouts/WorkoutPage'
 
 // Separate chunk: the styleguide never grows the main bundle
+// Focus Flow (workout + summary) and the signed-out pages: one chunk each, see spec 10 §3.3
+const WorkoutPage = lazyRoute(() => import('./features/workouts/focusFlow').then((m) => ({ default: m.WorkoutPage })))
+const SummaryPage = lazyRoute(() => import('./features/workouts/focusFlow').then((m) => ({ default: m.SummaryPage })))
+const LoginPage = lazyRoute(() => import('./features/auth/authPages').then((m) => ({ default: m.LoginPage })))
+const SignupPage = lazyRoute(() => import('./features/auth/authPages').then((m) => ({ default: m.SignupPage })))
+
 const StyleguidePage = lazy(() => import('./features/dev-ui/StyleguidePage'))
 // Wrapped never grows the main bundle (spec 09 §3)
 const WrappedPreviewPage = lazy(() => import('./features/wrapped/WrappedPreviewPage'))
@@ -26,6 +30,7 @@ function App() {
         <div className="grain" aria-hidden="true" />
         <OutboxSync />
         <WrappedPurge />
+        <FocusFlowPrefetch />
         <Routes>
           <Route
             path="/dev/ui"

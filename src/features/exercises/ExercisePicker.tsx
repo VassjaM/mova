@@ -213,7 +213,7 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
         />
       ) : null}
 
-      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1 medium:mx-0 medium:flex-wrap medium:overflow-visible medium:px-0" data-swipe-ignore>
+      <div className="-mx-(--page-x) flex gap-2 overflow-x-auto px-(--page-x) py-1 medium:mx-0 medium:flex-wrap medium:overflow-visible medium:px-0" data-swipe-ignore>
         <Button variant="secondary" size="s" aria-pressed={filter === null} className={filter === null ? 'bg-surface-3' : ''} onClick={() => setFilter(null)}>
           ALL
         </Button>
@@ -276,7 +276,7 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
       )}
 
       {/* Sticky footer with the one primary action */}
-      <div className="sticky bottom-0 -mx-5 flex flex-col gap-1 border-t border-line bg-surface-1 px-5 pb-1 pt-3">
+      <div className="sticky bottom-0 -mx-(--page-x) flex flex-col gap-1 border-t border-line bg-surface-1 px-(--page-x) pb-1 pt-3">
         <Button variant="primary" size="l" className="w-full" disabled={selected.length === 0 || tooMany} onClick={submit}>
           {mode === 'start' ? (
             <span className="inline-flex items-center gap-2">
