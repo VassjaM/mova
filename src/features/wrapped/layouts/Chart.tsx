@@ -32,6 +32,7 @@ export function Chart(props: LayoutProps) {
                 ) : (
                   <span
                     data-bar
+                    data-scale={value / max}
                     data-highlight={highlighted || undefined}
                     className={`absolute inset-0 origin-bottom rounded-t-xs ${tone}`}
                     style={{ transform: `scaleY(${value / max})` }}
