@@ -42,7 +42,7 @@ animation, but information stays quick to take in.
 - Admin area: create/revoke invites
 
 ### Later
-- Wrapped (December, data-driven, see §10)
+- Wrapped (1 Dec – 31 Jan, data-driven, see §11 and spec 09)
 - Streaks, badges/achievements
 - Live updates on the dashboard (Supabase Realtime) as a bonus
 - PWA (install to home screen)
@@ -417,15 +417,16 @@ named eases like `snappy`, `soft`, `bouncy`).
 
 ---
 
-## 11. Wrapped engine (data-driven)
+## 11. Wrapped engine (data-driven) – specified in `docs/specs/09-wrapped.md` (approved 2026-12-21)
 
 **Goal:** I only maintain JSON + variables; the Wrapped builds itself from them and
 looks different every year/for every person.
 
 ### 11.1 How it works
 1. **Compute stats:** `get_wrapped_stats(year)` returns a stats object
-   (total workouts, favorite exercise, longest streak, strongest month,
-   heaviest lift in kg, total volume in kg, earliest workout, …).
+   (total workouts, favorite exercise, longest weekly streak, strongest month,
+   favorite weekday, heaviest lift in kg, total kg lifted, …). No time-of-day stats
+   (spec 09 Q5).
 2. **Choose slides:** the engine walks through `wrapped/slides.json`. Each slide has
    `conditions` (e.g. `totalWorkouts >= 50`). Only matching slides make it in.
 3. **Pick variants:** each slide has several text/layout variants. Choice by
@@ -434,7 +435,14 @@ looks different every year/for every person.
 5. **Theme:** animation preset + gold/chalk emphasis from `wrapped/themes.json` via seed
    (stays within the MOVA color system).
 6. **Render:** each layout type (`big-number`, `ranking`, `chart`, `quote`,
-   `badge`) is a React component with its own GSAP timeline. Navigate by tap/swipe like a story.
+   `badge`) is a React component with its own GSAP timeline. Navigate by tap/swipe like a story
+   (always with ‹ › buttons, no autoplay).
+7. **Availability:** only from **1 December to 31 January** for the year that is ending,
+   opened from a card on **Today**. Outside that window the card is gone, `/wrapped` says
+   "not available", the stats functions refuse, and nothing is kept (no past years).
+   Below 3 workouts a clearly marked demo with sample data plays.
+8. **Share:** every slide can be shared as an image (PNG via the share sheet); each image
+   shows "MOVA" and the reviewed year. Full details: `docs/specs/09-wrapped.md`.
 
 ### 11.2 Example `wrapped/slides.json`
 ```json
@@ -460,11 +468,13 @@ looks different every year/for every person.
       "value": "totalVolumeKg"
     },
     {
-      "id": "early-bird",
-      "layout": "quote",
-      "conditions": { "earliestWorkoutHour": { "lte": 7 } },
+      "id": "weekday",
+      "layout": "chart",
+      "conditions": { "favoriteWeekday": { "exists": true } },
+      "series": "weekdayWorkouts",
+      "highlight": "favoriteWeekday.isodow",
       "variants": [
-        { "title": "Earliest workout: {{earliestWorkoutTime}}.", "subtitle": "Who does that?" }
+        { "title": "Your day: {{favoriteWeekday.isodow}}." }
       ]
     }
   ],
@@ -475,7 +485,7 @@ looks different every year/for every person.
 ### 11.3 Maintenance
 - New slide = new JSON entry (+ new stat in the SQL function if needed).
 - New layout type = new component (rare).
-- Test page `/wrapped/preview` with fake data and a "new seed" button.
+- Test page `/wrapped/preview` with fake data and a "new seed" button (works all year, unlisted).
 
 ---
 
