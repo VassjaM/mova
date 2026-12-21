@@ -11,6 +11,8 @@ interface RollingNumberProps {
   /** Display text of a value, e.g. "0:45". Non-digit characters sit in their own slot and do not roll. */
   format?: (value: number) => string
   className?: string
+  /** Change at once, no roll (e.g. the panel is off screen). */
+  snap?: boolean
 }
 
 interface Slot {
@@ -41,7 +43,7 @@ function slotsOf(text: string): Slot[] {
  * Number whose changed digits roll. Each digit sits in a fixed slot (exactly 1ch wide),
  * so nothing shifts sideways while rolling.
  */
-export function RollingNumber({ value, format, className = '' }: RollingNumberProps) {
+export function RollingNumber({ value, format, className = '', snap = false }: RollingNumberProps) {
   const text = format ? format(value) : formatNumber(value)
   const rootRef = useRef<HTMLSpanElement>(null)
   const previous = useRef({ text, value })
@@ -56,7 +58,7 @@ export function RollingNumber({ value, format, className = '' }: RollingNumberPr
 
       // Interrupt: finish any running roll first so rapid taps never lag behind
       root.querySelectorAll<HTMLElement>('[data-slot]').forEach((slot) => rolls.get(slot)?.progress(1))
-      if (reduced) return
+      if (reduced || snap) return
 
       const oldChars = new Map(slotsOf(oldText).map(({ key, char }) => [key, char]))
       // Moving up when the value grows, down when it shrinks
@@ -90,7 +92,7 @@ export function RollingNumber({ value, format, className = '' }: RollingNumberPr
         rolls.set(slot, roll)
       })
     },
-    { dependencies: [text, reduced], scope: rootRef, revertOnUpdate: false },
+    { dependencies: [text, reduced, snap], scope: rootRef, revertOnUpdate: false },
   )
 
   return (

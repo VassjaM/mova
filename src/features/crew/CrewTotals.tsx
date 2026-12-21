@@ -20,11 +20,11 @@ interface Props {
   animate: boolean
 }
 
-function Tile({ label, value, format, counted }: { label: string; value: number; format?: (n: number) => string; counted: boolean }) {
+function Tile({ label, value, format, counted, animate }: { label: string; value: number; format?: (n: number) => string; counted: boolean; animate: boolean }) {
   return (
     <div className="min-w-0">
       <p className="type-display-m tabular text-text-hi">
-        {value > 0 ? <RollingNumber value={counted ? value : 0} format={format} /> : <EmptyValue />}
+        {value > 0 ? <RollingNumber value={counted ? value : 0} format={format} snap={!animate} /> : <EmptyValue />}
       </p>
       <p className="type-label-s text-text-mid">{label}</p>
     </div>
@@ -78,9 +78,9 @@ export function CrewTotals({ totals, moment, counted, animate }: Props) {
           </h2>
           {monday && recap ? <p className="type-body-m text-text-mid">{recap}</p> : null}
           <div className="grid grid-cols-3 gap-3">
-            <Tile label="WORKOUTS" value={totals.workouts} counted={counted} />
-            <Tile label="SETS" value={totals.sets} counted={counted} />
-            <Tile label="KG LIFTED" value={Math.round(totals.liftedKg)} format={formatVolume} counted={counted} />
+            <Tile label="WORKOUTS" value={totals.workouts} counted={counted} animate={animate} />
+            <Tile label="SETS" value={totals.sets} counted={counted} animate={animate} />
+            <Tile label="KG LIFTED" value={Math.round(totals.liftedKg)} format={formatVolume} counted={counted} animate={animate} />
           </div>
           {moment !== 'off' ? (
             <p ref={momentRef} className="type-display-s text-accent">

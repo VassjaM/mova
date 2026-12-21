@@ -66,9 +66,9 @@ export function CrewRow({ row, today, tag, showCounts, ringReady, animate, onOpe
         {showCounts ? (
           goal !== null ? (
             <span className="flex shrink-0 items-center gap-2" aria-hidden="true">
-              {ringReady ? <ProgressRing size="s" value={count / goal} /> : <span className="size-10" />}
+              {ringReady ? <ProgressRing size="s" value={count / goal} snap={!animate} /> : <span className="size-10" />}
               <span className="type-display-xs tabular text-text-hi">
-                <RollingNumber value={count} />/{goal}
+                <RollingNumber value={count} snap={!animate} />/{goal}
               </span>
             </span>
           ) : (
@@ -76,7 +76,7 @@ export function CrewRow({ row, today, tag, showCounts, ringReady, animate, onOpe
               {count > 0 ? (
                 <>
                   <span className="type-display-xs tabular text-text-hi">
-                    <RollingNumber value={count} />
+                    <RollingNumber value={count} snap={!animate} />
                   </span>
                   <span className="type-label-s text-text-mid">{count === 1 ? 'WORKOUT' : 'WORKOUTS'}</span>
                 </>
