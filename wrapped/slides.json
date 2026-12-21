@@ -182,10 +182,11 @@
       "variants": [{ "title": "Where it started: {{firstWorkout.exerciseName}}." }]
     },
     {
-      "id": "crew",
+      "id": "crew-kg",
       "layout": "big-number",
       "priority": 2,
-      "conditions": { "crew.workouts": { "exists": true } },
+      "group": "crew",
+      "conditions": { "crew.workouts": { "gte": 10 }, "crew.liftedKg": { "gte": 1000 } },
       "value": "crew.workouts",
       "unit": "CREW WORKOUTS",
       "footnote": "Crew members who share. Rounded down.",
@@ -193,6 +194,22 @@
         {
           "title": "Together.",
           "subtitle": "The crew trained more than {{crew.workouts}} times and lifted more than {{crew.liftedKg}} kg."
+        }
+      ]
+    },
+    {
+      "id": "crew",
+      "layout": "big-number",
+      "priority": 1,
+      "group": "crew",
+      "conditions": { "crew.workouts": { "gte": 10 } },
+      "value": "crew.workouts",
+      "unit": "CREW WORKOUTS",
+      "footnote": "Crew members who share. Rounded down.",
+      "variants": [
+        {
+          "title": "Together.",
+          "subtitle": "The crew trained more than {{crew.workouts}} times."
         }
       ]
     },
