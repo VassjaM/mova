@@ -127,11 +127,16 @@ export function CrewPanel() {
   // While it leaves, the old list stays on screen; the new data (and one Flip of everything) follow after the fade.
   const activeRows = sorted?.active ?? null
   const activeKey = activeRows ? activeRows.map((r) => r.user_id).join('|') : ''
+  // The whole derived view is frozen during a leave (not only the list), so nobody shows in two places
+  const currentView = { sorted, totals: showTotals ? totals : null, alone: rows !== null && rows.length === 1 }
+  type View = typeof currentView
   const [prevActive, setPrevActive] = useState<Member[] | null>(activeRows)
-  const [leaving, setLeaving] = useState<{ frozen: Member[]; goneIds: string[]; key: string } | null>(null)
+  const [prevView, setPrevView] = useState<View>(currentView)
+  const [leaving, setLeaving] = useState<{ frozen: Member[]; view: View; goneIds: string[]; key: string } | null>(null)
   let leavingNow = leaving
   if (activeRows !== prevActive) {
     setPrevActive(activeRows)
+    setPrevView(currentView)
     if (leaving && leaving.key !== activeKey) {
       // A newer refresh lands during a leave: finish it instantly, then show the new data
       leavingNow = null
@@ -139,12 +144,13 @@ export function CrewPanel() {
     } else if (!leaving && prevActive && activeRows && canAnimate && Number.isInteger(getProgress())) {
       const goneIds = prevActive.filter((r) => !activeRows.some((x) => x.user_id === r.user_id)).map((r) => r.user_id)
       if (goneIds.length > 0) {
-        leavingNow = { frozen: prevActive, goneIds, key: activeKey }
+        leavingNow = { frozen: prevActive, view: prevView, goneIds, key: activeKey }
         setLeaving(leavingNow)
       }
     }
   }
   const listRows = leavingNow ? leavingNow.frozen : (activeRows ?? [])
+  const view = leavingNow ? leavingNow.view : currentView
   const leavingKey = leaving?.key
   useGSAP(
     () => {
@@ -290,9 +296,9 @@ export function CrewPanel() {
               </div>
             ) : null}
 
-            {showTotals && totals ? (
+            {view.totals ? (
               <div data-reveal="totals" style={hideStyle}>
-                <CrewTotals totals={totals} moment={moment} counted={counted} animate={canAnimate} />
+                <CrewTotals totals={view.totals} moment={moment} counted={counted} animate={canAnimate} />
               </div>
             ) : null}
 
@@ -312,21 +318,21 @@ export function CrewPanel() {
               ))}
             </ul>
 
-            {alone ? (
+            {view.alone ? (
               <div data-flip-id="alone" data-reveal="after" style={hideStyle}>
                 <AloneCard admin={profile.role === 'admin'} onInvite={() => openSheet('invites')} />
               </div>
             ) : null}
 
-            {sorted.resting.length > 0 ? (
+            {view.sorted && view.sorted.resting.length > 0 ? (
               <div data-flip-id="break" data-reveal="after" style={hideStyle}>
-                <CrewBreakGroup rows={sorted.resting} open={breakOpen} onToggle={toggleBreak} onOpenMember={openMember} />
+                <CrewBreakGroup rows={view.sorted.resting} open={breakOpen} onToggle={toggleBreak} onOpenMember={openMember} />
               </div>
             ) : null}
 
-            {sorted.hidden.length > 0 ? (
+            {view.sorted && view.sorted.hidden.length > 0 ? (
               <div data-flip-id="private" data-reveal="after" style={hideStyle}>
-                <PrivateLine rows={sorted.hidden} />
+                <PrivateLine rows={view.sorted.hidden} />
               </div>
             ) : null}
           </>
