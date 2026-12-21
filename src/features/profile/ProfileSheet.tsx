@@ -14,6 +14,8 @@ import { authMessage } from '../auth/authErrors'
 import { VisibilityToggle } from '../auth/AuthPage'
 import { PROFILE_COLUMNS, type Profile } from '../auth/profileCache'
 import { useAuth, useSignedIn } from '../auth/useAuth'
+import { NEVER_SHARED, SHARED_ITEMS } from '../crew/crew'
+import { reloadCrew } from '../crew/useCrew'
 import { useDraft } from '../workouts/draft'
 import { useOutbox } from '../workouts/outbox'
 import { currentEntry, formatKg, useBodyWeightLog } from './bodyWeight'
@@ -51,6 +53,30 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
   const localDraft = useDraft(userId)
   const queued = useOutbox()
   const hasLocalWork = localDraft !== null || queued.some((i) => i.userId === userId)
+
+  // Sharing switch (spec 08 §4.4): optimistic, flips back when the save fails
+  const [pendingShare, setPendingShare] = useState<boolean | null>(null)
+  const [shareError, setShareError] = useState<string>()
+  const [shareNote, setShareNote] = useState('')
+  const sharing = pendingShare ?? profile.show_on_dashboard
+
+  const saveSharing = async (next: boolean) => {
+    if (!supabase || pendingShare !== null) return
+    setShareError(undefined)
+    setPendingShare(next)
+    const failed = () => {
+      setPendingShare(null)
+      setShareError("Couldn't save. Check your connection.")
+    }
+    if (!navigator.onLine) return failed()
+    const { data, error } = await supabase.from('profiles').update({ show_on_dashboard: next }).eq('id', userId).select(PROFILE_COLUMNS).single()
+    if (error) return failed()
+    setProfile({ ...data, role: data.role === 'admin' ? 'admin' : 'member' } satisfies Profile)
+    setPendingShare(null)
+    setShareNote(next ? 'Sharing on' : 'Sharing off')
+    // The crew cache may hold stats the server now withholds (or lacks some it now sends)
+    void reloadCrew(userId)
+  }
 
   const trimmed = name.trim()
   const nameDirty = trimmed !== (profile.display_name ?? '') && trimmed.length >= 1 && trimmed.length <= 40
@@ -115,6 +141,28 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
       <Button variant="secondary" size="m" className="w-full" onClick={() => openSheet('body-weight', undefined, { from: { sheet: 'profile' } })}>
         Body weight · {weightNow ? `${formatKg(weightNow.kg)} kg` : 'Not set'} ›
       </Button>
+
+      <div className="flex flex-col gap-2">
+        <Switch label="Share my training with the crew" checked={sharing} onChange={(v) => void saveSharing(v)} />
+        <ul className="type-body-s flex flex-col gap-0.5 text-text-mid">
+          {SHARED_ITEMS.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <p className="type-body-s text-text-low">{NEVER_SHARED}</p>
+        <p className="type-body-s text-text-low">If you stop sharing, you also stop seeing the crew's training. Your name and avatar stay visible.</p>
+        {shareError ? (
+          <p role="alert" className="type-body-s text-danger">
+            {shareError}
+          </p>
+        ) : null}
+        <span className="sr-only" aria-live="polite">
+          {shareNote}
+        </span>
+        <Button variant="secondary" size="m" className="w-full" onClick={() => openSheet('member', profile.username, { from: { sheet: 'profile' } })}>
+          SEE WHAT THEY SEE ›
+        </Button>
+      </div>
 
       <form method="post" action="#" noValidate onSubmit={(e) => void changePassword(e)} className="flex flex-col gap-3">
         {/* Tells Safari which Keychain entry the new password belongs to */}
