@@ -26,3 +26,13 @@ Entry chunk plus its static imports for a signed-in `/today` cold load, gzip lev
 
 Chunks after: react 257 kB / 79 gz, supabase 219 / 55, gsap 143 / 53, entry ~126 / 38, focusFlow ~35 / 11, authPages ~18 / 6, each sheet its own small chunk.
 P2 (-20 %) is **not** reached: vendors alone are 187 kB gzip. Remaining app code in the static set is about 63 kB gzip.
+
+## After review fixes M1 and S2 (same method)
+
+MorphSVGPlugin registered again in `holdToLog.ts`; the gsap vendor group excludes Draggable and MorphSVGPlugin, so both live in the Focus Flow chunk (now 64.7 kB / 23.5 kB gzip).
+
+| | Baseline | After |
+|---|---|---|
+| JS needed for `/today` (gzip) | 294.9 kB | 242.8 kB (-17.7 %) |
+
+P2 accepted by the advisor at this level (spec 10 §3.2). P3 (iPhone boot timings before/after): _to be filled in by the user (§17)_.

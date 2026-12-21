@@ -191,8 +191,15 @@ export function TodayPanel() {
   const flipStateRef = useRef<ReturnType<typeof Flip.getState> | null>(null)
   const insertRef = useRef<string | null>(null)
   // Until its entrance starts, the saved card is not rendered (no flash at its final place)
-  const [pendingInsert, setPendingInsert] = useState<string | null>(() => (savedId && !playedInserts.has(savedId) ? savedId : null))
+  const [pendingInsert, setPendingInsert] = useState<string | null>(() => (savedId && !playedInserts.has(savedId) && !outbox.some((i) => i.payload.id === savedId) ? savedId : null))
   const insertPresent = pendingInsert !== null && recent.rows.some((r) => r.id === pendingInsert)
+  // Bumped whenever a Flip or entrance is prepared, so the play effect below runs (useGSAP without dependencies runs only once)
+  const [flipTick, setFlipTick] = useState(0)
+  // A workout saved offline is already on screen as a queued card; its upload later swaps in place (F21b), never F20
+  if (pendingInsert && !insertPresent && outbox.some((i) => i.payload.id === pendingInsert)) {
+    playedInserts.add(pendingInsert)
+    setPendingInsert(null)
+  }
   useEffect(() => {
     if (!pendingInsert || !insertPresent) return
     let raf2 = 0
@@ -209,6 +216,7 @@ export function TodayPanel() {
           if (!reduced) flipStateRef.current = Flip.getState(root.querySelectorAll('[data-flip-id]'))
         }
         setPendingInsert(null)
+        setFlipTick((n) => n + 1)
       })
     })
     return () => {
@@ -248,13 +256,14 @@ export function TodayPanel() {
         onComplete: () => {
           if (!reduced) flipStateRef.current = Flip.getState(root.querySelectorAll('[data-flip-id]'))
           setLeaving(null)
+          setFlipTick((n) => n + 1)
         },
       })
     },
     { dependencies: [leavingId, sheetOpen], scope: listRef },
   )
 
-  // After every commit: play what the steps above prepared (entrance of the new card, Flip of the others)
+  // After the commit that follows flipTick: play what the steps above prepared (entrance of the new card, Flip of the others)
   useGSAP(
     () => {
       const root = listRef.current
@@ -275,11 +284,12 @@ export function TodayPanel() {
           if (header) gsap.fromTo(header, { opacity: 0 }, { opacity: 1, duration: duration.base, ease: ease.snappy, clearProps: 'opacity' })
         }
       }
-      if (state && !reduced) {
+      // Never while the pager is between two panels (spec 10 §6.3)
+      if (state && !reduced && Number.isInteger(getProgress())) {
         Flip.from(state, { targets: root.querySelectorAll('[data-flip-id]'), duration: duration.base, ease: ease.soft })
       }
     },
-    { scope: listRef },
+    { dependencies: [flipTick], scope: listRef },
   )
 
   const today = useToday()
