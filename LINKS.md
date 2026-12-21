@@ -17,14 +17,14 @@ Current status and next steps: [docs/NEXT.md](docs/NEXT.md).
 | Page | Production | Staging | What it is |
 |---|---|---|---|
 | Today | [/today](https://mova-vm.vercel.app/today) | [/today](https://mova-vm-staging.vercel.app/today) | Main area 1: weekly goal ring, start or resume a workout, recent workouts by week, calendar. `/` redirects here |
-| Crew | [/crew](https://mova-vm.vercel.app/crew) | [/crew](https://mova-vm-staging.vercel.app/crew) | Main area 2 (placeholder until phase 6) |
+| Crew | [/crew](https://mova-vm.vercel.app/crew) | [/crew](https://mova-vm-staging.vercel.app/crew) | Main area 2: crew totals for the week, everyone's progress toward their own goal, records, who is taking a break. No ranking |
 | Me | [/me](https://mova-vm.vercel.app/me) | [/me](https://mova-vm-staging.vercel.app/me) | Main area 3: stats dashboard, profile, weekly goal, routines, body weight, exercises with progress, invites for the admin |
 | Start workout | [/today/start](https://mova-vm.vercel.app/today/start) | [/today/start](https://mova-vm-staging.vercel.app/today/start) | Sheet: pick exercises (or repeat the last workout) and start. Redirects to `/workout` while a workout is open |
 | Workout | [/workout](https://mova-vm.vercel.app/workout) | [/workout](https://mova-vm-staging.vercel.app/workout) | Full-screen focus screen, only while a workout runs; otherwise redirects to Today |
 | Workout overview | [/workout/overview](https://mova-vm.vercel.app/workout/overview) | [/workout/overview](https://mova-vm-staging.vercel.app/workout/overview) | Sheet over the workout: jump, reorder, add, remove, finish, discard (also `/workout/add`) |
 | Summary | [/workout/summary](https://mova-vm.vercel.app/workout/summary) | [/workout/summary](https://mova-vm-staging.vercel.app/workout/summary) | Numbers, title, note and SAVE; only while a workout runs |
 | Workout detail | `/today/workout/<id>` | `/today/workout/<id>` | Sheet: a saved workout, read-only, with delete (opened from a Today card) |
-| Demo sheet | [/crew/demo](https://mova-vm.vercel.app/crew/demo) | [/crew/demo](https://mova-vm-staging.vercel.app/crew/demo) | Phase-2 test sheet. Still used by Crew until phase 6 |
+| Member | `/crew/member/<username>` | `/crew/member/<username>` | Sheet: one crew member's week, 12 weeks of bars, muscle groups, recent records (aggregates only). Your own username shows what the crew sees |
 | Weekly goal | `/today/goal` | `/today/goal` | Sheet: set, change or remove the weekly workout goal (also from Me) |
 | Training calendar | `/today/calendar` | `/today/calendar` | Sheet: month grid with trained days and goal weeks; also `/me/calendar`; `?m=2026-12` opens a month |
 | Exercise detail | `/me/exercise/<id>` | `/me/exercise/<id>` | Sheet: records, progress chart and history of one exercise; own exercises can be edited and archived |
@@ -33,7 +33,7 @@ Current status and next steps: [docs/NEXT.md](docs/NEXT.md).
 | Body weight | `/me/body-weight` | `/me/body-weight` | Sheet: optional dated body weight log with a step chart |
 | Login | [/login](https://mova-vm.vercel.app/login) | [/login](https://mova-vm-staging.vercel.app/login) | Email + password. Signed-out visitors of any other page land here (`/login?next=…`) |
 | Sign up | `/signup?invite=CODE` | `/signup?invite=CODE` | Invite link; without a code it asks for one. Invite-only |
-| Profile sheet | [/me/profile](https://mova-vm.vercel.app/me/profile) | [/me/profile](https://mova-vm-staging.vercel.app/me/profile) | Display name, a row to the body weight sheet, password, tap-to-log and times toggles, log out (also `/today/profile`, `/crew/profile`) |
+| Profile sheet | [/me/profile](https://mova-vm.vercel.app/me/profile) | [/me/profile](https://mova-vm-staging.vercel.app/me/profile) | Display name, a row to the body weight sheet, share-with-crew switch, password, tap-to-log and times toggles, log out (also `/today/profile`, `/crew/profile`) |
 | Invites sheet | [/me/invites](https://mova-vm.vercel.app/me/invites) | [/me/invites](https://mova-vm-staging.vercel.app/me/invites) | Admin only: create, share, revoke invites |
 | Styleguide | [/dev/ui](https://mova-vm.vercel.app/dev/ui) | [/dev/ui](https://mova-vm-staging.vercel.app/dev/ui) | All tokens + components, hold-to-log, dev toolbar (palette, grain, gold tuner, slow-mo). Unlisted, not linked in the app. |
 
