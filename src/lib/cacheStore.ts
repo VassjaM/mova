@@ -77,4 +77,6 @@ export const CACHE_KEYS = {
   crew: 'mova.crew', // other members' aggregates (spec 08 §10)
   crewIntro: 'mova.crewIntro',
   crewMoment: 'mova.crewMoment',
+  wrapped: 'mova.wrapped', // own year stats, only inside the 1 Dec - 31 Jan window (spec 09 §11)
+  wrappedSeen: 'mova.wrappedSeen',
 } as const

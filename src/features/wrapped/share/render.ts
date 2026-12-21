@@ -23,7 +23,7 @@ function newCanvas(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D
 }
 
 /** Renders the slide's final state as a 1080 x 1920 PNG (spec 09 §6.7). Rejects if a font is missing. */
-export async function renderShareImage(slide: ResolvedSlide, theme: ThemeDef, year: number): Promise<Blob> {
+export async function renderShareImage(slide: ResolvedSlide, theme: ThemeDef, year: number, preview = false): Promise<Blob> {
   if (!(await fontsReady())) throw new Error('Fonts not available')
   const palette = readPalette()
   const draw = DRAWERS[slide.layout]
@@ -39,7 +39,7 @@ export async function renderShareImage(slide: ResolvedSlide, theme: ThemeDef, ye
   const room = HEIGHT - BRAND_BAND - PAD
   const cursor = { y: Math.max(PAD, (room - measure.y) / 2) }
   draw({ ctx, slide, theme, palette, cursor })
-  drawBrand(ctx, year, palette)
+  drawBrand(ctx, year, palette, preview)
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not encode the image'))), 'image/png')

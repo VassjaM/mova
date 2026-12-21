@@ -11,13 +11,15 @@ interface Options {
   year: number
   /** The slide's entrance has ended: only then the image is prepared (never during a running entrance). */
   settledId: string | null
+  /** Preview page: the image carries a PREVIEW line. */
+  preview?: boolean
 }
 
 /**
  * Share-as-image state for the open player (spec 09 §6.7). Images are prepared in memory once a slide
  * has settled, so the tap can call the share API synchronously. Nothing is stored anywhere.
  */
-export function useShareImage({ enabled, slide, theme, year, settledId }: Options) {
+export function useShareImage({ enabled, slide, theme, year, settledId, preview = false }: Options) {
   const [files, setFiles] = useState<Record<string, File>>({})
   const [failed, setFailed] = useState<Record<string, true>>({})
   const [wantedId, setWantedId] = useState<string | null>(null)
@@ -32,7 +34,7 @@ export function useShareImage({ enabled, slide, theme, year, settledId }: Option
   useEffect(() => {
     if (!enabled || settledId !== id || file || hasFailed) return
     let cancelled = false
-    renderShareImage(slide, theme, year).then(
+    renderShareImage(slide, theme, year, preview).then(
       (blob) => {
         if (cancelled) return
         setFiles((current) => ({ ...current, [id]: toFile(blob, year, id) }))
@@ -46,7 +48,7 @@ export function useShareImage({ enabled, slide, theme, year, settledId }: Option
     return () => {
       cancelled = true
     }
-  }, [enabled, settledId, id, file, hasFailed, slide, theme, year, flashError])
+  }, [enabled, settledId, id, file, hasFailed, slide, theme, year, preview, flashError])
 
   // A tap that came before the image was ready: announce it, the next tap shares
   const armed = wantedId === id && Boolean(file)

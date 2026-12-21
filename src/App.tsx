@@ -7,6 +7,7 @@ import LoginPage from './features/auth/LoginPage'
 import { RequireAuth } from './features/auth/RequireAuth'
 import SignupPage from './features/auth/SignupPage'
 import { OutboxSync } from './features/workouts/OutboxSync'
+import { WrappedPurge } from './features/wrapped/WrappedPurge'
 import SummaryPage from './features/workouts/SummaryPage'
 import WorkoutPage from './features/workouts/WorkoutPage'
 
@@ -14,6 +15,7 @@ import WorkoutPage from './features/workouts/WorkoutPage'
 const StyleguidePage = lazy(() => import('./features/dev-ui/StyleguidePage'))
 // Wrapped never grows the main bundle (spec 09 §3)
 const WrappedPreviewPage = lazy(() => import('./features/wrapped/WrappedPreviewPage'))
+const WrappedPage = lazy(() => import('./features/wrapped/WrappedPage'))
 
 /** Routes (spec 02 §2.1, spec 05 §4.1). /login, /signup and /dev/ui live outside the shell: no pager, no bar. */
 function App() {
@@ -23,6 +25,7 @@ function App() {
         {/* One static grain layer over everything (the sheet adds its own, see SheetShell) */}
         <div className="grain" aria-hidden="true" />
         <OutboxSync />
+        <WrappedPurge />
         <Routes>
           <Route
             path="/dev/ui"
@@ -41,6 +44,18 @@ function App() {
               </Suspense>
             }
           />
+          {/* The real Wrapped: no year in the URL, any other /wrapped/... goes back here (spec 09 §3) */}
+          <Route
+            path="/wrapped"
+            element={
+              <RequireAuth>
+                <Suspense fallback={null}>
+                  <WrappedPage />
+                </Suspense>
+              </RequireAuth>
+            }
+          />
+          <Route path="/wrapped/*" element={<Navigate to="/wrapped" replace />} />
           <Route
             path="/login"
             element={

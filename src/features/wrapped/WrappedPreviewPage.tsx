@@ -103,6 +103,7 @@ export default function WrappedPreviewPage() {
         reducedMotion={reduced ? true : undefined}
         keyboard={!panel}
         showMissing={mode === 'all'}
+        sharePreview
         headerStart={
           <Button
             variant="ghost"

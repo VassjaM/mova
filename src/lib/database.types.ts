@@ -254,6 +254,14 @@ export type Database = {
           prev_workout_date: string | null
         }[]
       }
+      get_wrapped_stats: {
+        Args: { p_year: number }
+        Returns: Json
+      }
+      wrapped_crew_stats: {
+        Args: { p_year: number }
+        Returns: Json
+      }
       crew_member: {
         Args: { p_username: string; p_week_start: string }
         Returns: Json

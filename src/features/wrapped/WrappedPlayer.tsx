@@ -31,6 +31,8 @@ export interface WrappedPlayerProps {
   /** Preview: keyboard handling off while a panel owns the keys. */
   keyboard?: boolean
   showMissing?: boolean
+  /** Preview page: shared images carry a PREVIEW line. */
+  sharePreview?: boolean
 }
 
 /** Keys that belong to the focused control, not to the story. */
@@ -53,6 +55,7 @@ export function WrappedPlayer({
   headerStart,
   keyboard = true,
   showMissing = false,
+  sharePreview = false,
 }: WrappedPlayerProps) {
   const osReduced = useReducedMotion()
   const reduced = reducedMotion ?? osReduced
@@ -102,7 +105,7 @@ export function WrappedPlayer({
   const onSettled = useCallback(() => {}, [])
   // The share image waits for the entrance to end (spec 09 §6.7)
   const [settledId, setSettledId] = useState<string | null>(null)
-  const share = useShareImage({ enabled: !story.demo, slide, theme: story.theme, year: story.year, settledId })
+  const share = useShareImage({ enabled: !story.demo, slide, theme: story.theme, year: story.year, settledId, preview: sharePreview })
   const last = index === count - 1
   const first = index === 0
 
