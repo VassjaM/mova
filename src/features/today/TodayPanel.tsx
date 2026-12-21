@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useReducedMotion } from '../../animations/useReducedMotion'
-import { useShell } from '../../app/ShellContext'
+import { getProgress } from '../../app/pagerProgress'
+import { usePanelActive, useShell } from '../../app/ShellContext'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { RollingNumber } from '../../components/RollingNumber'
-import { gsap, useGSAP } from '../../lib/gsap'
+import { Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { usePrefs } from '../../lib/prefs'
 import { readCatalogCache } from '../exercises/catalog'
@@ -26,22 +27,62 @@ import { useWeekLock } from '../workouts/useWeekLock'
 import { WrappedCard } from '../wrapped/WrappedCard'
 import { addDays, isoWeek, relativeDate, weekLabel, weekStartOf, weekdayName } from '../workouts/week'
 
-/** A card that fades and rises in once: the workout that was just saved (F20). */
-function EnterOnce({ enter, children }: { enter: boolean; children: ReactNode }) {
+/**
+ * One workout card of the recent list. A queued card ("NOT UPLOADED") that turns into a saved one keeps its place:
+ * the old and the new content crossfade in one grid cell, so the card never jumps (F21b).
+ * The wrapper carries the Flip id and stays mounted across the change (same key).
+ */
+function EntryCard({ entry, today, showTimes, animate, onOpen }: { entry: Entry; today: string; showTimes: boolean; animate: boolean; onOpen: (id: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const reduced = useReducedMotion()
+  const [prev, setPrev] = useState(entry)
+  const [ghost, setGhost] = useState<Entry | null>(null)
+  // Adjust state while rendering: remember the old content only when the kind really changed
+  if (entry.kind !== prev.kind) {
+    setGhost(animate ? prev : null)
+    setPrev(entry)
+  }
+
   useGSAP(
     () => {
-      if (!enter || !ref.current) return
-      gsap.fromTo(
-        ref.current,
-        reduced ? { opacity: 0 } : { opacity: 0, y: sequence.focus.newCardY },
-        { opacity: 1, y: 0, duration: reduced ? duration.fast : duration.base, ease: ease.snappy, clearProps: 'transform,opacity' },
-      )
+      const ghostEl = ref.current?.querySelector<HTMLElement>('[data-layer="old"]')
+      const nowEl = ref.current?.querySelector<HTMLElement>('[data-layer="new"]')
+      if (!ghost || !ghostEl || !nowEl) return
+      // Opacity only, so it is identical with reduced motion (spec 10 §10, F21b)
+      gsap.fromTo(nowEl, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
+      gsap.to(ghostEl, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: () => setGhost(null) })
     },
-    { dependencies: [], scope: ref },
+    { dependencies: [ghost], scope: ref },
   )
-  return <div ref={ref}>{children}</div>
+
+  const body = (e: Entry) =>
+    e.kind === 'queued' ? (
+      <Card>
+        <span className="type-title-s block text-text-hi">{e.item.title}</span>
+        <span className="type-body-s block text-text-low">
+          {relativeDate(e.item.payload.workout_date, today)} · {e.item.meta}
+        </span>
+        <span className="type-label-s mt-1 block text-text-mid">NOT UPLOADED</span>
+      </Card>
+    ) : (
+      <Card pressable onClick={() => onOpen(e.row.id)}>
+        <span className="type-title-s block text-text-hi">{titleOfRow(e.row)}</span>
+        <span className="type-body-s block text-text-low">{cardMeta(e.row, today, showTimes)}</span>
+      </Card>
+    )
+
+  const id = entry.kind === 'queued' ? entry.item.payload.id : entry.row.id
+  return (
+    <div ref={ref} data-flip-id={id} data-card className="grid">
+      {ghost ? (
+        <div data-layer="old" aria-hidden="true" inert className="pointer-events-none col-start-1 row-start-1">
+          {body(ghost)}
+        </div>
+      ) : null}
+      <div data-layer="new" className="col-start-1 row-start-1">
+        {body(entry)}
+      </div>
+    </div>
+  )
 }
 
 /** " · GOAL MET" with a chalk check (G6). The text says it; the icon is decoration. Fades in when it appears later. */
@@ -122,9 +163,14 @@ function UploadQueueCard({ userId, items }: { userId: string; items: OutboxItem[
   )
 }
 
+// Saved workouts whose arrival (F20) already played, so a router-state replay never animates twice
+const playedInserts = new Set<string>()
+
 /** Today (spec 06 §4.1): start or resume a workout, recent workouts grouped by week. */
 export function TodayPanel() {
-  const { openSheet } = useShell()
+  const { openSheet, sheetOpen } = useShell()
+  const active = usePanelActive('today')
+  const reduced = useReducedMotion()
   const { userId } = useSignedIn()
   const navigate = useNavigate()
   const location = useLocation()
@@ -138,6 +184,103 @@ export function TodayPanel() {
   // Not cleared here: the goal ring consumes it once G3 played, and it expires on its own
   const [saveEvent] = useState(peekWorkoutSaved)
   const goals = useWeeklyGoal(userId)
+
+  // ---------- F20 / F21: cards arrive and leave with a Flip (spec 10 §6) ----------
+  const listRef = useRef<HTMLDivElement>(null)
+  // State captured just before a DOM change; the layout effect below plays it after the commit
+  const flipStateRef = useRef<ReturnType<typeof Flip.getState> | null>(null)
+  const insertRef = useRef<string | null>(null)
+  // Until its entrance starts, the saved card is not rendered (no flash at its final place)
+  const [pendingInsert, setPendingInsert] = useState<string | null>(() => (savedId && !playedInserts.has(savedId) ? savedId : null))
+  const insertPresent = pendingInsert !== null && recent.rows.some((r) => r.id === pendingInsert)
+  useEffect(() => {
+    if (!pendingInsert || !insertPresent) return
+    let raf2 = 0
+    // Two frames: the list without the new card is painted first
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        const root = listRef.current
+        const anchor = root?.querySelector<HTMLElement>('[data-card]') ?? root
+        // Skip rules: an unseen animation is skipped, not delayed (final state instead)
+        const visible = active && Number.isInteger(getProgress()) && !!anchor && anchor.getBoundingClientRect().top < window.innerHeight
+        playedInserts.add(pendingInsert)
+        if (visible && root) {
+          insertRef.current = pendingInsert
+          if (!reduced) flipStateRef.current = Flip.getState(root.querySelectorAll('[data-flip-id]'))
+        }
+        setPendingInsert(null)
+      })
+    })
+    return () => {
+      cancelAnimationFrame(raf1)
+      cancelAnimationFrame(raf2)
+    }
+  }, [pendingInsert, insertPresent, active, reduced])
+
+  // A deleted row stays rendered (leaving) until the sheet is gone, fades out, then the rest moves up (F21)
+  const [prevRows, setPrevRows] = useState(recent.rows)
+  const [leaving, setLeaving] = useState<{ row: WorkoutSummaryRow; index: number } | null>(null)
+  if (recent.rows !== prevRows) {
+    setPrevRows(recent.rows)
+    const gone = prevRows.filter((r) => !recent.rows.some((x) => x.id === r.id))
+    const added = recent.rows.some((r) => !prevRows.some((x) => x.id === r.id))
+    // Exactly one row gone and none new = a delete. A new list instantly finishes a running leave.
+    setLeaving(gone.length === 1 && !added && active && Number.isInteger(getProgress()) ? { row: gone[0], index: prevRows.indexOf(gone[0]) } : null)
+  }
+  const leavingId = leaving?.row.id
+  useGSAP(
+    () => {
+      if (!leaving || sheetOpen) return
+      const root = listRef.current
+      const card = root?.querySelector<HTMLElement>(`[data-flip-id="${leaving.row.id}"]`)
+      const rect = card?.getBoundingClientRect()
+      if (!root || !card || !rect || rect.bottom < 0 || rect.top > window.innerHeight) {
+        queueMicrotask(() => setLeaving(null)) // not visible: final state
+        return
+      }
+      const section = card.closest('section')
+      const emptied = section?.querySelectorAll('[data-card]').length === 1
+      const header = emptied ? section?.querySelector<HTMLElement>('[data-header]') : null
+      gsap.to(header ? [card, header] : card, {
+        opacity: 0,
+        duration: duration.fast,
+        ease: ease.snappy,
+        onComplete: () => {
+          if (!reduced) flipStateRef.current = Flip.getState(root.querySelectorAll('[data-flip-id]'))
+          setLeaving(null)
+        },
+      })
+    },
+    { dependencies: [leavingId, sheetOpen], scope: listRef },
+  )
+
+  // After every commit: play what the steps above prepared (entrance of the new card, Flip of the others)
+  useGSAP(
+    () => {
+      const root = listRef.current
+      const state = flipStateRef.current
+      const insertId = insertRef.current
+      if (!root || (!state && !insertId)) return
+      flipStateRef.current = null
+      insertRef.current = null
+      if (insertId) {
+        const card = root.querySelector<HTMLElement>(`[data-flip-id="${insertId}"]`)
+        const section = card?.closest('section')
+        const header = section?.querySelectorAll('[data-card]').length === 1 ? section.querySelector<HTMLElement>('[data-header]') : null
+        if (card && reduced) {
+          gsap.fromTo(header ? [card, header] : card, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
+        } else if (card) {
+          gsap.fromTo(card, { opacity: 0, y: sequence.focus.newCardY }, { opacity: 1, y: 0, duration: duration.base, ease: ease.snappy, clearProps: 'opacity,transform' })
+          // A new week section: its header fades in with the card (opacity only)
+          if (header) gsap.fromTo(header, { opacity: 0 }, { opacity: 1, duration: duration.base, ease: ease.snappy, clearProps: 'opacity' })
+        }
+      }
+      if (state && !reduced) {
+        Flip.from(state, { targets: root.querySelectorAll('[data-flip-id]'), duration: duration.base, ease: ease.soft })
+      }
+    },
+    { scope: listRef },
+  )
 
   const today = useToday()
   const thisWeek = weekStartOf(today)
@@ -155,7 +298,9 @@ export function TodayPanel() {
   for (const item of outbox.filter((i) => i.status === 'pending' && !uploaded.has(i.payload.id))) {
     weeks.set(item.weekStart, [...(weeks.get(item.weekStart) ?? []), { kind: 'queued', item }])
   }
-  for (const row of recent.rows) {
+  // A leaving row is rendered at its old place until its fade has played (F21)
+  const listRows = leaving ? [...recent.rows.slice(0, leaving.index), leaving.row, ...recent.rows.slice(leaving.index)] : recent.rows
+  for (const row of listRows) {
     weeks.set(row.week_start, [...(weeks.get(row.week_start) ?? []), { kind: 'saved', row }])
   }
   const sections = [...weeks.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1))
@@ -236,7 +381,7 @@ export function TodayPanel() {
             <WrappedCard userId={userId} />
           </div>
 
-          <div className="flex flex-col gap-[var(--stack-gap)]">
+          <div ref={listRef} className="flex flex-col gap-[var(--stack-gap)]">
             <div className="mt-[var(--section-gap)] flex items-center justify-between gap-3 medium:mt-0">
               <h2 className="type-display-s text-text-hi">RECENT</h2>
               <Button variant="ghost" size="s" onClick={() => openSheet('calendar')}>
@@ -271,38 +416,33 @@ export function TodayPanel() {
               const met = goalMet(entries.length, goals.goalOf(weekStart))
               // The current week shows its goal change in the ring card; past weeks get a line here
               const changeNote = weekStart === thisWeek ? null : pastWeekNote(goalChange(goals.rows, weekStart))
+              // The saved card waits (not rendered) until its entrance starts (F20); its new section waits with it
+              const visibleEntries = entries.filter((e) => !(e.kind === 'saved' && e.row.id === pendingInsert))
+              if (visibleEntries.length === 0) return null
               return (
-              <section key={weekStart} className="flex flex-col gap-[var(--stack-gap)]">
-                <div>
-                <h2 className="type-label flex flex-wrap gap-1 text-text-mid">
-                  <span>{sectionLabel(weekStart, thisWeek)} ·</span>
-                  <RollingNumber value={entries.length} />
-                  <span>{entries.length === 1 ? 'WORKOUT' : 'WORKOUTS'}</span>
-                  {met ? <GoalMetMark animate={settled} /> : null}
-                </h2>
-                {changeNote ? <p className="type-body-s text-text-low">{changeNote}</p> : null}
-                </div>
-                <div className="card-grid">
-                  {entries.map((entry) =>
-                    entry.kind === 'queued' ? (
-                      <Card key={entry.item.payload.id}>
-                        <span className="type-title-s block text-text-hi">{entry.item.title}</span>
-                        <span className="type-body-s block text-text-low">
-                          {relativeDate(entry.item.payload.workout_date, today)} · {entry.item.meta}
-                        </span>
-                        <span className="type-label-s mt-1 block text-text-mid">NOT UPLOADED</span>
-                      </Card>
-                    ) : (
-                      <EnterOnce key={entry.row.id} enter={entry.row.id === savedId}>
-                        <Card pressable onClick={() => openSheet('workout', entry.row.id)}>
-                          <span className="type-title-s block text-text-hi">{titleOfRow(entry.row)}</span>
-                          <span className="type-body-s block text-text-low">{cardMeta(entry.row, today, prefs.showTimes)}</span>
-                        </Card>
-                      </EnterOnce>
-                    ),
-                  )}
-                </div>
-              </section>
+                <section key={weekStart} className="flex flex-col gap-[var(--stack-gap)]">
+                  <div data-header data-flip-id={`header-${weekStart}`}>
+                    <h2 className="type-label flex flex-wrap gap-1 text-text-mid">
+                      <span>{sectionLabel(weekStart, thisWeek)} ·</span>
+                      <RollingNumber value={entries.length} />
+                      <span>{entries.length === 1 ? 'WORKOUT' : 'WORKOUTS'}</span>
+                      {met ? <GoalMetMark animate={settled} /> : null}
+                    </h2>
+                    {changeNote ? <p className="type-body-s text-text-low">{changeNote}</p> : null}
+                  </div>
+                  <div className="card-grid">
+                    {visibleEntries.map((entry) => (
+                      <EntryCard
+                        key={entry.kind === 'queued' ? entry.item.payload.id : entry.row.id}
+                        entry={entry}
+                        today={today}
+                        showTimes={prefs.showTimes}
+                        animate={active && Number.isInteger(getProgress())}
+                        onOpen={(id) => openSheet('workout', id)}
+                      />
+                    ))}
+                  </div>
+                </section>
               )
             })}
 
