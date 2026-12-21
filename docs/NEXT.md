@@ -60,7 +60,7 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Small open items (from phase 6)
 
-- [ ] Confirm the temporary test account from the phase 6 iPhone checks is deleted (Supabase → Authentication → Users; never the admin).
+- [x] Temporary test account from the phase 6 iPhone checks deleted (user, 2026-12-21). Today ring fix confirmed on production.
 - [ ] Phase 6 smoke tests C1–C13 (incl. C12b) in `supabase/snippets/rls_smoke_test.sql` are written but have not been run against the database (needs two test members; spec 08 §17 step 4).
 - [ ] Skipped nice-to-haves from review 08: N1–N10 (see `reviews/08-crew-dashboard-review.md`).
 - [ ] Simplified crew animations accepted in review 08 (CW2 no fade-out of leaving rows, CW3 old tag just replaced, CW6/CW6b no crossfade); revisit in phase 8 polish if wanted.
