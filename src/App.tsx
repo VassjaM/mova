@@ -12,6 +12,8 @@ import WorkoutPage from './features/workouts/WorkoutPage'
 
 // Separate chunk: the styleguide never grows the main bundle
 const StyleguidePage = lazy(() => import('./features/dev-ui/StyleguidePage'))
+// Wrapped never grows the main bundle (spec 09 §3)
+const WrappedPreviewPage = lazy(() => import('./features/wrapped/WrappedPreviewPage'))
 
 /** Routes (spec 02 §2.1, spec 05 §4.1). /login, /signup and /dev/ui live outside the shell: no pager, no bar. */
 function App() {
@@ -27,6 +29,15 @@ function App() {
             element={
               <Suspense fallback={null}>
                 <StyleguidePage />
+              </Suspense>
+            }
+          />
+          {/* Fake data only, no login, outside the shell (spec 09 §3) */}
+          <Route
+            path="/wrapped/preview"
+            element={
+              <Suspense fallback={null}>
+                <WrappedPreviewPage />
               </Suspense>
             }
           />
