@@ -1,6 +1,6 @@
 # MOVA – Status & next steps
 
-Last updated: 2026-12-21. Read this first when picking the project back up.
+Last updated: 2026-12-22. Read this first when picking the project back up.
 
 ## Where we are
 
@@ -17,8 +17,9 @@ Released to production (https://mova-vm.vercel.app):
 | 4 – Focus Flow | Start sheet + exercise picker, full-screen workout `/workout` (hold/tap to log, ± steppers, optional rest timer), overview, summary, outbox (offline-safe), week model Mon–Sun with lock, private body weight, Today by week | `specs/06-focus-flow.md` | `reviews/06-…` |
 | 5 – Progress & goals | Weekly goal (carries over, change note) with ring + G3 burst, PRs (live gold chip, NEW RECORDS), exercise list + detail with chart, training calendar, stats dashboard on Me, sparse body weight log with step chart, optional routines/split with templates | `specs/07-progress-goals.md` | `reviews/07-…` |
 | 6 – Crew dashboard | Crew tab: totals, members by latest workout (no ranking, own-goal ring), positive tags, "taking a break" group, member sheet (week days, 12-week bars, records), share switch + preview in Profile, reciprocal privacy (private = names only), lifted-only kg via `crew_overview` / `crew_member` RPCs | `specs/08-crew-dashboard.md` | `reviews/08-…` |
+| 7 – Wrapped | Data-driven December Wrapped (`wrapped/slides.json`, `themes.json`, `fixtures.json`), story player (tap / swipe / ‹ › / keys, no autoplay), share as 1080×1920 PNG with "MOVA · WRAPPED <year>", Today card only 1 Dec – 31 Jan (server refuses outside, device cache purged), demo below 3 workouts, `/wrapped/preview` all year. Side fix: admin can remove deleted-account / expired / revoked invites | `specs/09-wrapped.md` | `reviews/09-…` |
 
-Supabase: project "MOVA", free plan, region eu-west-1 (Ireland). Migrations 0100–0600 applied, "Before User Created" hook on, Confirm email off, URL config set. Admin account bootstrapped and tested on staging (2026-12-17). Staging and production share the same database.
+Supabase: project "MOVA", free plan, region eu-west-1 (Ireland). Migrations 0100–0600 plus `20261222000700_wrapped` and `20261222000800_invites_clear` applied (2026-12-22), "Before User Created" hook on, Confirm email off, URL config set. Admin account bootstrapped and tested on staging (2026-12-17). Staging and production share the same database.
 
 All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
@@ -68,13 +69,22 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [ ] Performance measurements from spec 08 §14 (`explain analyze` of `crew_overview`, first render on the iPhone) once friends log real data.
 - Note: a fix after the iPhone test (2026-12-21): a deleted workout stopped counting in Today's ring only after a reload (session upload log); fixed in `fa8ae01`.
 
-## Next step: phase 7 – Wrapped
+## Small open items (from phase 7)
 
-Goal (PLAN §11, §14): an animated, personal December "Wrapped" built from data + maintained JSON config (`wrapped/slides.json`), with a preview page; done when Wrapped runs with fake data. Crew privacy rules from spec 08 (§8, P-rules) apply to anything that compares or shows other members. Usual flow: `advisor` writes `docs/specs/09-…` → you answer the open questions and approve → `coder` on a feature branch → review → `staging` → `main`.
+- [x] Migrations 0700 + 0800 applied (user, 2026-12-22). iPhone test on staging passed: Today card, demo and real Wrapped (≥ 3 workouts), share sheet, invites REMOVE / CLEAR.
+- Note: fixes after the iPhone test (2026-12-22): chart bars stayed hidden until a tap (missing `data-scale`, `2e29863`); all themes centered instead of left-aligned (`ab3ef93`, spec 09 §4.4 amended).
+- Note: exercise filter chips on Me now scroll sideways instead of moving the pager (`8de004c`, released 2026-12-21).
+- [ ] Smoke tests W1–W8 and IC1–IC8 in `supabase/snippets/rls_smoke_test.sql` not run yet (need test members; W tests only work 30 Nov – 1 Feb).
+- [ ] Skipped nice-to-haves from review 09: N2 second half, N5, N6, N7 (see `reviews/09-wrapped-review.md`).
+- [ ] Phase 8 (PWA): the service worker must never cache the two Wrapped RPCs (spec 09).
+- [ ] **Future Wrapped designs:** the user wants new looks for later years (animations, colours, slides) with little effort. Standard rules + the "editions" proposal + workflow are in **`docs/wrapped-guide.md`**. Plan it as its own spec well before 1 Dec 2027.
+- [ ] Wish from the phase 7 test: nicer animations and small delights in Wrapped (ideas in `docs/wrapped-guide.md` §4.4); phase 8 or the next edition.
 
-**Note for Claude when resuming:** start phase 7: let `advisor` write spec 09 (Wrapped) and show the user the open questions in simple German (# | Thema | Vorschlag).
+## Next step: phase 8 – Polish / PWA
 
-**Later phases:** 8 Polish/PWA (note from spec 04 §8: show the splash word immediately when launched from the home screen).
+Goal (PLAN §14, row 8): reduced motion, a11y, performance, PWA (install to home screen); done when MOVA feels great on the iPhone. Collect the open items above that belong to polish (splash tuning, code-splitting of the > 500 kB main chunk, crew animations CW2/CW3/CW6, Flip on Today, Wrapped delights, service worker rules incl. Wrapped RPCs, splash word on home-screen launch from spec 04 §8). Usual flow: `advisor` writes `docs/specs/10-…` → you answer the open questions and approve → `coder` on a feature branch → review → `staging` → `main`.
+
+**Note for Claude when resuming:** start phase 8: let `advisor` write spec 10 (Polish / PWA) from PLAN + the open items in this file, and show the user the open questions in simple German (# | Thema | Vorschlag).
 
 ## How to resume with Claude
 
