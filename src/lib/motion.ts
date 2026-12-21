@@ -148,6 +148,7 @@ export const bezier = {
   soft: '0.65,0,0.35,1', // on-screen morph between two states
   bouncy: '0.34,1.56,0.64,1', // settle with overshoot, never on frequent UI
   drawer: '0.32,0.72,0,1', // sheets, iOS-like
+  color: '0.25,0.1,0.25,1', // = CSS `ease`: colour changes (spec 01 §7.2; CSS side: --default-transition-timing-function)
 } as const
 
 // Create each named ease once so components can write `ease: 'snappy'`
@@ -160,6 +161,8 @@ export const ease = {
   soft: 'soft',
   bouncy: 'bouncy',
   drawer: 'drawer',
+  /** Colour changes, same curve as CSS `ease`. */
+  color: 'color',
   /** Progress = time (hold fill, timers). */
   linear: 'none',
 } as const

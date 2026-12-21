@@ -75,7 +75,7 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - Note: fixes after the iPhone test (2026-12-22): chart bars stayed hidden until a tap (missing `data-scale`, `2e29863`); all themes centered instead of left-aligned (`ab3ef93`, spec 09 §4.4 amended).
 - Note: exercise filter chips on Me now scroll sideways instead of moving the pager (`8de004c`, released 2026-12-21).
 - [ ] Smoke tests W1–W8 and IC1–IC8 in `supabase/snippets/rls_smoke_test.sql` not run yet (need test members; W tests only work 30 Nov – 1 Feb).
-- [ ] Skipped nice-to-haves from review 09: N2 second half, N5, N6, N7 (see `reviews/09-wrapped-review.md`).
+- [x] Review 09 nice-to-haves: N5 (validator warns about `{{name}}` in shareable copy) and N7 (gold colour changes use the new `ease.color` = CSS `ease`, as spec 09 W6–W9 say) done 2026-12-22. N2 second half and N6 dropped by the user (not worth it).
 - [ ] Phase 8 (PWA): the service worker must never cache the two Wrapped RPCs (spec 09).
 - [ ] **Future Wrapped designs:** the user wants new looks for later years (animations, colours, slides) with little effort. Standard rules + the "editions" proposal + workflow are in **`docs/wrapped-guide.md`**. Plan it as its own spec well before 1 Dec 2027.
 - [ ] Wish from the phase 7 test: nicer animations and small delights in Wrapped (ideas in `docs/wrapped-guide.md` §4.4); phase 8 or the next edition.
