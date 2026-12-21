@@ -236,6 +236,28 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      crew_overview: {
+        Args: { p_week_start: string }
+        Returns: {
+          user_id: string
+          username: string
+          display_name: string | null
+          joined_on: string
+          is_me: boolean
+          shares: boolean | null
+          week_counts: (number | null)[] | null
+          week_goals: (number | null)[] | null
+          week_sets: number | null
+          week_lifted_kg: number | null
+          week_prs: number | null
+          last_workout_date: string | null
+          prev_workout_date: string | null
+        }[]
+      }
+      crew_member: {
+        Args: { p_username: string; p_week_start: string }
+        Returns: Json
+      }
       save_workout: {
         Args: { p_workout: Json }
         Returns: string

@@ -74,4 +74,7 @@ export const CACHE_KEYS = {
   progress: 'mova.progress',
   routines: 'mova.routines',
   bodyWeightLog: 'mova.bodyWeightLog',
+  crew: 'mova.crew', // other members' aggregates (spec 08 §10)
+  crewIntro: 'mova.crewIntro',
+  crewMoment: 'mova.crewMoment',
 } as const

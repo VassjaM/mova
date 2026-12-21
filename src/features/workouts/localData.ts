@@ -1,6 +1,8 @@
 /** Local workout data and caches that belong to the signed-in user (spec 06 §10.4, spec 07 §10). */
 import { clearCalendarMonths } from '../calendar/useCalendarMonth'
 import { clearProgressMemory } from '../progress/useExerciseProgress'
+import { clearCrewMemory } from '../crew/useCrewMember'
+import { resetCrewSession } from '../crew/reveal'
 import { resetStatsReveal } from '../stats/reveal'
 import { clearBodyWeightCache } from '../profile/bodyWeight'
 import { CATALOG_KEY, LAST_SETS_KEY, LAST_WORKOUT_KEY, REST_SEC_KEY } from '../exercises/catalog'
@@ -19,6 +21,9 @@ export function clearWorkoutCaches(): void {
   clearCalendarMonths()
   clearProgressMemory()
   resetStatsReveal()
+  // Other members' data and Crew's session flags (spec 08 P6)
+  clearCrewMemory()
+  resetCrewSession()
 }
 
 /** Manual logout: the draft and this user's queued workouts go too. Never touches `mova.prefs`. */

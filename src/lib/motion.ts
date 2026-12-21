@@ -108,6 +108,14 @@ export const sequence = {
     barsAfter: 0.08, // D1: bars start this long after their block starts
     rowY: 8, // S4, B3: new list row travel in px
   },
+  crew: {
+    rowY: 8, // CW1, CW2, CW4: row travel in px
+    rowDelays: [0, 0.04, 0.07, 0.09, 0.11, 0.12], // CW1: first six rows, non-uniform; later rows reuse the last value
+    totalsAfter: 0.06, // CW1: rows start this long after the totals card
+    momentLetterStagger: 0.045, // CW6: between the letters of EVERYONE HIT THEIR GOAL
+    momentLetterScale: 0.9, // CW6: letter start scale (with opacity 0)
+    recordY: 8, // CW7: record row travel in px
+  },
   sheet: {
     dismissMin: 0.16, // spec 02 §6.5: fastest drag-dismiss (= duration.fast, own name for the role)
     // dismiss max = duration.exit; snap back = duration.base .. duration.slow
