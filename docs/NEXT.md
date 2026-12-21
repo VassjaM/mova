@@ -86,15 +86,44 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [ ] Skipped nice-to-haves from review 10: N1–N6 (F21b end-jump Flip, CW3 cell width, leaving elements tappable during their fade, …; see `reviews/10-polish-review.md`).
 - [ ] Later list from spec 10 §19: Wrapped swipe-down to close, build-time JSON validator (spec 09 §21); review 05 N5, N9 · review 07 N2, N8 (SQL), N10, N11 · review 08 N2, N3, N6, N7, N8 (SQL), N10; Dynamic Type support; optional `apple-touch-icon` for a Home Screen bookmark.
 
-## Next step: all planned phases (0–8) are done
+## Next steps
 
-MOVA **1.1.0** is live. There is no next phase in PLAN §14. Pick from the open items above with the user, e.g.:
+MOVA **1.1.0** is live (all planned phases 0–8 done). Two new features are in planning (user request 2026-12-22), in this order:
+
+### 1. Landing page (spec 11) – in progress
+
+`docs/specs/11-landing.md`, **approved v2** by the user (direction B "Poster + moments", more Blobatars, headline "SHOW UP. LOG IT. TOGETHER.", no link preview image now, no `/dev/landing` preview). Login and sign-up stay unchanged; nothing in the signed-in app changes. Next: `coder` on `feature/landing` → review → staging → release **1.2.0**.
+
+### 2. Cardio (spec 12) – open questions for the user
+
+`docs/specs/12-cardio.md` is **Draft v1** with thorough research (Strava, Apple, Garmin, Health Connect, Hevy, Fitbod …, sources in §22). The user answers these next time (advisor's recommendation in the right column):
+
+| # | Thema | Vorschlag |
+|---|---|---|
+| 1 | Laufband vs. draußen | Eine Aktivität „Running“ mit Schalter OUTDOOR / TREADMILL (merkt sich die letzte Wahl). Gleiches Prinzip bei Gehen, Rad (Indoor) und Schwimmen (Becken / offenes Wasser) |
+| 2 | Einheiten-Regel | „kg only“ wird zu „nur metrisch: kg, km oder m, Zeit, Tempo, km/h – keine Meilen oder Pfund“ |
+| 3 | Aktivitäten am Anfang | 10 Stück: Running, Walking, Hiking, Cycling, Swimming, Rowing machine, Elliptical, Stair stepper, Jump rope, HIIT – plus eigene anlegen |
+| 4 | Wie loggen? | Beides: innerhalb eines normalen Workouts (z. B. Rad zum Aufwärmen) **und** ein schneller Button LOG CARDIO auf Today (ca. 5 Taps) |
+| 5 | Pflichtfelder | Nur die Zeit. Distanz optional, Tempo wird ausgerechnet |
+| 6 | Was sieht die Crew? | Cardio-Minuten pro Woche und Distanz je Aktivität, nie über Sportarten zusammengezählt. Kein Tempo, kein Laufband/draußen. Ändert eine Crew-Regel, daher erscheint die Karte „Was deine Crew sieht“ noch einmal |
+| 7 | Rekorde | Längste Distanz und längste Zeit bekommen den Gold-Moment. Bestes Tempo wird nur angezeigt (Tipp-Fehler würden sonst wie Rekorde wirken) |
+| 8 | Sätze | Ein Cardio-Eintrag zählt nicht als Satz; Satz-Zahlen bleiben reine Kraft |
+| 9 | Wochenziel | Jedes gespeicherte Workout zählt, auch Spaziergang oder Schwimmen |
+| 10 | Übergang | Nach der Datenbank-Änderung zeigt die alte Live-Version die neuen Aktivitäten fälschlich als Gewichtsübungen (Loggen geht dort nicht, nichts wird beschädigt) – zügig testen und releasen |
+| 11 | Live-Tracking | Kein GPS, kein Live-Timer in der ersten Version (Safari läuft bei gesperrtem Bildschirm nicht weiter) |
+| 12 | Import Apple Health / Strava | Nicht geplant: Apple Health hat keinen Web-Zugang, Strava verbietet das Zeigen der Daten an Freunde |
+| 13 | Für welche Tage LOG CARDIO? | Heute und frühere Tage der aktuellen Woche, wie bei jedem Workout |
+
+Also noted in spec 12 §9.5/§9.7: current PR functions and `get_wrapped_stats` would count cardio time as "hold" time, `toKind()` maps unknown kinds to weighted, `duration_sec` is capped at 1 h – the cardio migration fixes these. After approval the main session applies the `CLAUDE.md` units change and `PLAN.md` §16 text from spec 12 §16.
+
+### Later (pick with the user)
 - invite friends from production and watch real use (then: split staging/production databases F7, crew performance checks spec 08 §14);
-- cardio planning (PLAN §16); drag reorder for split / routines;
+- drag reorder for split / routines;
 - the 2027 Wrapped edition (`docs/wrapped-guide.md`), well before 1 Dec 2027;
+- link preview image for the landing page (spec 11 Q8);
 - the small nice-to-haves (reviews 05–10).
 
-**Note for Claude when resuming:** ask the user what to do next, offering the list above in simple German. Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
+**Note for Claude when resuming:** if the landing page is not released yet, continue it first (coder / review / staging / release 1.2.0). Then show the user the cardio table above in simple German, collect the answers, let the advisor finalize spec 12, and continue with the usual flow (coder on `feature/cardio` → review → staging → release). Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
 
 ## How to resume with Claude
 
