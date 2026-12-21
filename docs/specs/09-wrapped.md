@@ -147,7 +147,7 @@ A slide:
 | `group` | no | Slides with the same group are alternatives: **at most one** of them is shown (§5.2) |
 | `gold` | no | `true` = the layout's highlight element is gold (§6.2). Default `false`. Editorial rule: only for achievements (records, heaviest lift, streak, goals, the chart's best bar) |
 | `variants` | yes | 1–6 objects `{ "title": "…", "subtitle": "…"? }`. Templates (§4.2) |
-| `value` | `big-number`, `badge` | Stat path of the hero number (or the badge's number) |
+| `value` | `big-number` | Stat path of the hero number (required for `big-number`; a `badge` shows its `badge` template and ignores `value`) |
 | `unit` | `big-number` | Label under the hero number, e.g. `"WORKOUTS"`, `"KG LIFTED"`. Template allowed |
 | `list` | `ranking` | Stat path of a list: `topExercises` or `topMuscleGroups` |
 | `series` | `chart` | Stat path of a series: `monthlyWorkouts` (12) or `weekdayWorkouts` (7) |
@@ -167,7 +167,7 @@ Example (shape only; the full v1 catalog is §4.6):
       "variants": [{ "title": "Your {{year}}", "subtitle": "Here is how you trained." }] },
     { "id": "total-workouts", "layout": "big-number", "priority": 3,
       "conditions": { "totalWorkouts": { "gte": 1 } },
-      "value": "totalWorkouts", "unit": "{{totalWorkouts|workout|workouts}}",
+      "value": "totalWorkouts", "unit": "WORKOUTS",
       "variants": [
         { "title": "You showed up.", "subtitle": "Every one of them counted." },
         { "title": "That's a habit.", "subtitle": "{{trainingDays|day|days}} with training." }
@@ -194,7 +194,7 @@ Example (shape only; the full v1 catalog is §4.6):
 | Derived variables | `year`, `nextYear`, `name` (display name, else `@username`; preview: the persona's name), `volumeComparison` (§4.3) |
 
 - A template that references an unknown path is a **validator error**. A path that is null for this person makes the variant **unfillable** (§5.2 step 3): MOVA never shows "{{x}}", "null", "NaN" or "undefined".
-- Titles are rendered in Bebas (uppercase by CSS), so authors write normal sentence case; subtitles and footnotes are Plus Jakarta Sans.
+- Titles are rendered in Bebas (uppercase by CSS), so authors write normal sentence case; subtitles and footnotes are Plus Jakarta Sans. Footnotes are factual labels and are exempt from the banned-word lint.
 - **Copy rules** (spec 08 §4 copy rule, applied to Wrapped): never "only", "just", "missed", "behind", "last", "lazy", "inactive", "streak broken"; no comparison with other people. The validator warns on these words (§4.5).
 - Length guidance (validator warnings after filling with every persona): title ≤ 40 characters, subtitle ≤ 90, hero text ≤ 32, badge ≤ 6, unit ≤ 18.
 
@@ -258,7 +258,7 @@ In story order. Titles are rendered uppercase. "→" marks the hero element.
 | `streak` | badge | longestWeekStreak ≥ 4 | consistency / 2 | yes (medal) | Medal "{{longestWeekStreak}}" unit "WEEKS"; "{{longestWeekStreak\|week\|weeks}} in a row." "At least one workout every week." |
 | `goal-weeks` | badge | goalWeeksMet ≥ 4 | consistency / 2 | yes (medal) | Medal "{{goalWeeksMet}}" unit "GOAL WEEKS"; "Goal met {{goalWeeksMet\|time\|times}}." (never "of n", spec 07 Q3) |
 | `first-workout` | quote | firstWorkout exists, firstYear eq true | – / 1 | no | → "{{firstWorkout.date}}"; "Where it started: {{firstWorkout.exerciseName}}." (only in the member's first MOVA year) |
-| `crew` | big-number | crew.workouts exists | – / 2 | no | → crew.workouts, unit "CREW WORKOUTS", footnote "Crew members who share. Rounded down."; "Together." "The crew trained more than {{crew.workouts}} times and lifted more than {{crew.liftedKg}} kg." |
+| `crew` | big-number | crew.workouts ≥ 10; split in two slides of group `crew`: `crew-kg` (also crew.liftedKg ≥ 1 000, priority 2, with "and lifted more than … kg") and `crew` without kg (priority 1), so a total never reads "0" | – / 2 | no | → crew.workouts, unit "CREW WORKOUTS", footnote "Crew members who share. Rounded down."; "Together." "The crew trained more than {{crew.workouts}} times and lifted more than {{crew.liftedKg}} kg." |
 | `outro` | outro | – | – | no | Recap tiles (§6.2) + "See you in {{nextYear}}" / "Keep showing up." |
 
 With `maxSlides` 10 there are 8 data slides at most; groups (`rhythm`, `volume`, `exercises`, `consistency`) and priorities keep the core (workouts, records) and vary the rest per seed.
@@ -317,7 +317,7 @@ Only tokens, `type-*` utilities and existing components (`Button`, `Card`, `Avat
 | Demo tag (demo only, §6.8) | "DEMO · SAMPLE DATA" `type-label-s` `--text-hi`, 1 px chalk outline, radius full (the crew tag style of spec 08 §4.1.1), next to the mark on **every** slide |
 | Close | ✕ icon button 48 px, `aria-label="Close Wrapped"` |
 | Stage | The current slide. The stage has two invisible tap zones (`aria-hidden`, they are not focusable; the buttons are the accessible controls): left 30 % = previous, right 70 % = next. Tapping the outro's buttons never triggers a zone |
-| Bottom row | ‹ (ghost icon button, disabled on the first slide), "3 / 9" `type-label-s` `--text-mid` (`aria-live="off"`, it is announced with the slide, §12), **SHARE** (`ghost s` with a share icon, real Wrapped only, every slide incl. intro and outro; §6.7), › (ghost icon button; hidden on the outro, which has its own buttons) |
+| Bottom row | ‹ (ghost icon button, disabled on the first slide), "3 / 9" `type-label-s` `--text-mid` (`aria-live="off"`, it is announced with the slide, §12), **SHARE** (`ghost s` with a share icon, real Wrapped only, every slide incl. intro and outro; §6.7), › (ghost icon button; hidden on the outro, which has its own buttons) | Landscape phone (height < 500 px): ‹ and › move to the sides of the stage (still 48 px targets) and the position and SHARE move up into the header row, so no slide scrolls.
 | Fitting | No slide ever scrolls. Every layout must fit 375 × 667 (iPhone SE) and 430 × 932 at compact, and a landscape phone (height < 500 px, compact tier) with the smaller type steps (§6.3) |
 
 ### 6.2 Layouts (`layouts/*.tsx`)
@@ -468,7 +468,7 @@ New one-off values in `sequence.wrapped` (`motion.ts`):
 |---|---|---|---|---|---|---|
 | W1 | Player open | `/wrapped/...` renders with data | frame opacity 0 → 1; then W10 (intro) | `base` | `snappy` | opacity `fast` |
 | W2 | **Slide change** by tap, button, key | Next / previous | outgoing slide: opacity → 0 + `x` 0 → ∓`slideShift`; incoming (after `inDelay`): `x` ±`slideShift` → 0 + opacity 0 → 1; direction-aware (next comes from the right). Current progress segment: `scaleX` 0 → 1 (origin left) on forward; on back the left segment empties instantly | out `fast`; in `base`; segment `base` | `snappy` | crossfade opacity `fast` (out and in together), no travel; segment instant |
-| W3 | **Swipe** | Pointer on the stage (§7) | during the drag the current slide follows the finger 1:1 (rubber band at the ends); commit: the slide continues out (`settleDuration` from the release velocity, clamped `fast`..`base`), then the incoming half of W2; no commit: snap back `x` → 0 | out by velocity; snap back `base` | `snappy` | the slide does **not** follow the finger; a committed swipe runs the reduced W2 |
+| W3 | **Swipe** | Pointer on the stage (§7) | during the drag the current slide follows the finger 1:1 (rubber band at the ends); commit: the slide continues out (`settleDuration` from the release velocity, clamped `fast`..`base`), then the incoming half of W2; no commit: snap back `x` → 0 | out `fast` (no velocity-based settle: at 24 px of travel it is invisible); snap back `base` | `snappy` | the slide does **not** follow the finger; a committed swipe runs the reduced W2 |
 | W4 | Slide entrance (container) | First view of a slide in this playthrough, after W2's incoming part starts | the layout's own timeline (W5–W11) | – | – | per row below |
 | W5 | **Text entrance**, by theme `enter` | Within W4 | **rise:** title, subtitle, footnote opacity 0 → 1 + `y` `textY` → 0 with `textDelays`. **wipe:** each title line (SplitText lines, `mask: "lines"`) `yPercent` 100 → 0 inside its mask, `wordStagger` between lines; subtitle as rise. **split:** title characters (SplitText chars) opacity 0 → 1 + `y` 8 → 0 with `charStagger`; subtitle as rise | `base` each | `snappy` | all text opacity 0 → 1 `fast` at once, no travel, no split |
 | W6 | **Hero number count-up** (`big-number`) | `valueAfter` after the title | the value counts from 0 to its final value (the summary count-up pattern, spec 06 F18: a tween on a number written to the text node, not React state per frame; tabular digits so the width does not jump); the unit fades in with the number; if gold: the number turns `--text-hi` → `--accent` `goldAfter` after landing (color transition) | count `countUp`; unit `base`; gold `fast` | count `snappy` (fast start, soft landing); gold `ease` | final number at once (opacity `fast`); gold immediately |
@@ -540,10 +540,10 @@ Output (all keys always present; null where stated):
 | `strongestMonth` | `{ month int 1–12 (format `month`), workouts int }` | month with most workouts | no workouts, or a tie for the maximum |
 | `weekdayWorkouts` | int[7] | workouts per ISO weekday of `workout_date`, Monday first | – |
 | `favoriteWeekday` | `{ isodow int 1–7 (format `weekday`), workouts int }` | weekday with most workouts | no workouts, or a tie |
-| `heaviestLift` | `{ exerciseName, weightKg (kg), reps int, date (date) }` | the set with the highest `weight_kg` (weighted sets only, not extra weight); ties: more reps, then earlier date | no weighted set |
+| `heaviestLift` | `{ exerciseName, weightKg (kg), reps int, date (date) }` | the set with the highest `weight_kg` **> 0** (a 0 kg set never counts) (weighted sets only, not extra weight); ties: more reps, then earlier date | no weighted set |
 | `recordsCount` | int | record sessions (distinct exercise × workout) dated in the year, from `public.recent_records(make_date(p_year, 1, 1))` filtered to `workout_date ≤ make_date(p_year, 12, 31)` (same rules as spec 07 §7.6, so records count against the full history) | – |
 | `firstWorkout` | `{ date (date), exerciseName }` | the year's first workout (date, then `created_at`); its exercise at position 0 | no workouts |
-| `crew` | object or null | **not computed here**; the client merges `wrapped_crew_stats` into this key (§9.3), so slides use `crew.*` paths | – |
+| `crew` | object or null | **not returned by this function**; the client adds `wrapped_crew_stats` into this key (§9.3), so slides use `crew.*` paths | – |
 
 Exercise names: global exercises by name; **custom exercises by their own name** (this is the caller's own Wrapped, nothing leaves the account).
 
@@ -606,7 +606,7 @@ Nothing else: no ids, names, per-member values, dates or weeks.
 | Today card prefetch | §6.5 (missing or older than 6 h, while Today is active in the window; never outside it) |
 | Seen flag | `mova.wrappedSeen = { userId, year }`, written when the outro of the **real** Wrapped is reached; changes the card's line to "Watch again." |
 | Logout | `AuthProvider` clears `mova.wrapped` and `mova.wrappedSeen` (new `CACHE_KEYS.wrapped`, `wrappedSeen` in `cacheStore.ts`) |
-| Window helper (`window.ts`, pure) | `wrappedYearFor(today)`: local date in December → this year, in January → last year, otherwise **null** (= not available). Used by the card, the route and the purge |
+| Window helper (`window.ts`, pure) | `wrappedYearFor(today)`: local date in December → this year, in January → last year, otherwise **null** (= not available). Used by the card, the route and the purge The client never offers a year before 2026 (it mirrors the server guard, so no card leads to a guaranteed `wrapped_closed`). |
 | **Purge outside the window (Q2)** | `purgeWrappedIfClosed(today)` removes `mova.wrapped` and `mova.wrappedSeen` when `wrappedYearFor(today)` is null **or** differs from the cached `year`. It runs at app start (where `AuthProvider` restores the session), when the app returns to the foreground (`visibilitychange`), when `useToday()` rolls over to a new date, and when `/wrapped` shows "not available" or receives `wrapped_closed`. So after 31 January no Wrapped data stay on the device beyond the next app start or day change |
 | Other client stores | Wrapped data never go into the workout outbox, the crew cache or any other key; share images exist only in memory (§6.7). There is no service worker yet; **phase 8 (PWA) must not cache the two Wrapped RPC responses** (note for that spec) |
 
@@ -707,7 +707,7 @@ Nothing else: no ids, names, per-member values, dates or weeks.
 | `src/features/wrapped/layouts/{Intro,BigNumber,Ranking,Chart,Quote,Badge,Outro}.tsx` | §6.2, W5–W11 |
 | `src/features/wrapped/WrappedPage.tsx` | Real route `/wrapped`, states, real vs demo (§6.4, §6.8) |
 | `src/features/wrapped/demo.ts` | Demo story from `rules.demoPersona` (§6.8) |
-| `src/features/wrapped/share/{render,brand,shareFile}.ts`, `share/draw/*.ts` | Canvas renderer per layout, `drawBrand(ctx, year)`, share / download (§6.7) |
+| `src/features/wrapped/share/{render,brand,shareFile,kit}.ts`, `share/draw/layouts.ts` | Canvas renderer per layout, `drawBrand(ctx, year)`, share / download (§6.7) |
 | `src/features/wrapped/WrappedPreviewPage.tsx` | Preview (§6.6) |
 | `src/features/wrapped/useWrappedStats.ts`, `window.ts` | §11 incl. `purgeWrappedIfClosed` |
 | `src/features/wrapped/WrappedCard.tsx` | Today card (§6.5) |
@@ -803,7 +803,7 @@ Nothing else: no ids, names, per-member values, dates or weeks.
 
 **Real data (Q1)**
 14. [ ] The migration runs twice without errors; no table or policy change; Appendix A passes.
-15. [ ] `get_wrapped_stats` returns exactly the §9.2 keys for the caller only (another member's data never appears); ties give null for `strongestMonth` / `favoriteWeekday`.
+15. [ ] `get_wrapped_stats` returns exactly the §9.2 keys except `crew` (added by the client) for the caller only (another member's data never appears); ties give null for `strongestMonth` / `favoriteWeekday`.
 15a. [ ] **Window on the server (Q2):** both RPCs return `wrapped_closed` for any year other than the reviewed year of the current window, and for every year outside 30 Nov 10:00 UTC – 1 Feb 12:00 UTC (W2b).
 16. [ ] `totalLiftedKg` equals the lifted-only sum (a bodyweight set without extra weight adds 0, whatever the body weight log says).
 17. [ ] `wrapped_crew_stats` returns null for a non-sharing caller and with < 3 sharing members who trained that year; otherwise exactly `members`, `workouts` (floor to 10), `liftedKg` (floor to 1 000), private members excluded.
