@@ -13,6 +13,20 @@ const appEnv = vercelEnv === 'production' ? 'production' : vercelEnv === 'previe
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Vendor groups: smaller entry chunk, and unchanged libraries stay cached across deploys (spec 10 §3.3)
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\/](react|react-dom|react-router|scheduler)[\/]/ },
+            { name: 'supabase', test: /node_modules[\/]@supabase[\/]/ },
+            { name: 'gsap', test: /node_modules[\/](gsap|@gsap)[\/]/ },
+          ],
+        },
+      },
+    },
+  },
   define: {
     __APP_VERSION__: JSON.stringify(version),
     __APP_BUILD__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'local'),
