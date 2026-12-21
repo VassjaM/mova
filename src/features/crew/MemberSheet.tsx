@@ -7,12 +7,11 @@ import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
 import { useSignedIn } from '../auth/useAuth'
 import { readCatalogCache } from '../exercises/catalog'
 import { useToday } from '../workouts/useToday'
-import { useOutbox } from '../workouts/outbox'
 import { weekStartOf } from '../workouts/week'
 import { DaysBlock, MuscleBlock, RecordsBlock, ThisWeekBlock, WeeksBlock } from './MemberBlocks'
 import { TagChip } from './CrewRow'
 import { displayName, tagFor, viewerShares, withOwnPending } from './crew'
-import { useCrew } from './useCrew'
+import { useCrew, useOwnPendingDates } from './useCrew'
 import { useCrewMember } from './useCrewMember'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -30,13 +29,9 @@ export function MemberSheet({ params }: { tab: TabId; params: Record<string, str
   const weekStart = weekStartOf(today)
   const username = params.username?.toLowerCase()
   const crew = useCrew(userId, weekStart, true)
-  const member = useCrewMember(username, weekStart)
-  const outbox = useOutbox()
+  const member = useCrewMember(userId, username, weekStart)
 
-  const pendingDates = useMemo(
-    () => outbox.filter((i) => i.userId === userId && i.status === 'pending' && i.weekStart === weekStart).map((i) => i.payload.workout_date),
-    [outbox, userId, weekStart],
-  )
+  const pendingDates = useOwnPendingDates(userId, weekStart, crew.at)
   const rows = useMemo(() => (crew.rows ? withOwnPending(crew.rows, pendingDates) : null), [crew.rows, pendingDates])
   const row = rows?.find((r) => r.username === username) ?? null
   const sharing = crew.rows ? viewerShares(crew.rows) : profile.show_on_dashboard
@@ -54,7 +49,8 @@ export function MemberSheet({ params }: { tab: TabId; params: Record<string, str
   )
 
   // ----- unknown member: the overview is known and has no such row, or the RPC said null -----
-  const unknown = (rows !== null && row === null) || (member.status === 'ready' && detail === null && row === null)
+  // The RPC is the authority (a deleted member the cache still lists); a missing overview row counts once the sheet is not loading
+  const unknown = (member.status === 'ready' && detail === null) || (rows !== null && row === null && member.status !== 'loading')
   if (unknown) {
     return (
       <div className="flex flex-col gap-[var(--section-gap)]">
@@ -92,6 +88,8 @@ export function MemberSheet({ params }: { tab: TabId; params: Record<string, str
   const keepsPrivate = !isMe && !locked && (row.shares === false || (detail !== null && 'shares' in detail && detail.shares === false))
   // Your own preview of a sheet you do not share: header and the note only, which is what the crew sees
   const ownHidden = isMe && !sharing
+  // A cache from an older week must not show as THIS WEEK (spec 08 §4.1.5)
+  const stale = crew.staleWeek
   const full = !locked && !keepsPrivate && !ownHidden
   const tag = full && !crew.staleWeek ? tagFor(row, today, weekStart) : null
   const extras = detail !== null && 'shares' in detail && detail.shares === true ? detail : null
@@ -133,20 +131,20 @@ export function MemberSheet({ params }: { tab: TabId; params: Record<string, str
       {full ? (
         <>
           {/* Fixed slots, so a block that arrives later never remounts the ones before it */}
-          <ThisWeekBlock row={row} />
+          {stale ? null : <ThisWeekBlock row={row} />}
           {extras ? <DaysBlock days={extras.days} groupLabel={groupLabel} /> : null}
-          <WeeksBlock row={row} weekStart={weekStart} />
+          {stale ? null : <WeeksBlock row={row} weekStart={weekStart} />}
           {extras ? <MuscleBlock sets={extras.muscleSets} groupLabel={groupLabel} /> : null}
           {extras ? <RecordsBlock records={extras.records} today={today} /> : null}
-          {!extras && member.offline ? (
+          {(stale ? crew.offline : !extras && member.offline) ? (
             <div className="flex flex-col items-start gap-3">
               <p className="type-body-s text-text-mid">Can't load more right now.</p>
-              <Button variant="secondary" size="m" onClick={() => void member.retry()}>
+              <Button variant="secondary" size="m" onClick={() => (stale ? crew.retry() : void member.retry())}>
                 TRY AGAIN
               </Button>
             </div>
           ) : null}
-          {!extras && !member.offline ? (
+          {(stale ? !crew.offline : !extras && !member.offline) ? (
             <div className="flex flex-col gap-3" aria-busy="true">
               <div className="h-24 rounded-l bg-surface-1" />
               <div className="h-24 rounded-l bg-surface-1" />

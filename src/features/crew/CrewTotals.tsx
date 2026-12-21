@@ -91,11 +91,10 @@ export function CrewTotals({ totals, moment, counted, animate }: Props) {
               {plural(totals.goalsMet, 'goal', 'goals')} met
             </p>
           ) : null}
-          {moment !== 'off' ? (
-            <span className="sr-only" aria-live="polite">
-              {moment === 'play' ? 'Everyone in the crew hit their weekly goal' : ''}
-            </span>
-          ) : null}
+          {/* Always mounted: a live region that appears together with its text is often not announced */}
+          <span className="sr-only" aria-live="polite">
+            {moment === 'play' ? 'Everyone in the crew hit their weekly goal' : ''}
+          </span>
           {!monday && recap ? <p className="type-body-s text-text-low">{recap}</p> : null}
           <p className="type-body-s text-text-low">Lifted weight only. Bodyweight reps count their extra weight.</p>
         </div>
