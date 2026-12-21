@@ -42,6 +42,9 @@ export function cachedWorkoutTitle(id: string): string | null {
   }
 }
 
+/** Ids of the cached first page, for callers that only need to know what the server has. */
+export const readRecentIds = (userId: string): Set<string> => new Set((readUserCache<Cache>(RECENT_KEY, userId)?.rows ?? []).map((r) => r.id))
+
 /**
  * Today's list (spec 06 §4.1): whole weeks, 4 per page, newest first. The first page is cached and
  * shown at once (stale-while-revalidate); it reloads after a save, an upload or a delete.

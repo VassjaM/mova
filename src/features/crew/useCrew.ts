@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CACHE_KEYS, createCacheStore, useCacheValue } from '../../lib/cacheStore'
 import { supabase } from '../../lib/supabase'
 import { readStoredUser } from '../auth/profileCache'
-import { onWorkoutSaved } from '../workouts/outbox'
+import { onWorkoutSaved, recentUploads, useOutbox } from '../workouts/outbox'
+import { ownExtraWorkouts } from '../workouts/ownPending'
+import { readRecentIds } from '../workouts/useRecentWorkouts'
 import { deviceTimeZone, localDateIn, weekStartOf } from '../workouts/week'
 import { displayName, type CrewRow } from './crew'
 import { clearCrewMemory } from './useCrewMember'
@@ -144,4 +146,17 @@ export function memberTitle(username: string | undefined): string {
   const row = user ? crewStore.get(user.id)?.rows.find((r) => r.username === username.toLowerCase()) : undefined
   if (!row) return `@${username}`
   return row.is_me ? 'You' : displayName(row)
+}
+
+/**
+ * Dates of your own workouts of this week that the crew numbers lack (outbox, or uploaded after the
+ * last crew refresh). The same rule as Today's ring, so your row never contradicts it (spec 08 S1).
+ */
+export function useOwnPendingDates(userId: string, weekStart: string, serverAt: number | null): string[] {
+  const outbox = useOutbox()
+  return useMemo(
+    () =>
+      ownExtraWorkouts({ outbox, uploads: recentUploads(), userId, weekStart, serverIds: readRecentIds(userId), serverAt: serverAt ?? undefined }).map((e) => e.date),
+    [outbox, userId, weekStart, serverAt],
+  )
 }

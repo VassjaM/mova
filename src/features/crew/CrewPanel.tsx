@@ -9,7 +9,6 @@ import { useCacheValue } from '../../lib/cacheStore'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { useSignedIn } from '../auth/useAuth'
-import { useOutbox } from '../workouts/outbox'
 import { useToday } from '../workouts/useToday'
 import { isoWeek, weekdayName, weekStartOf } from '../workouts/week'
 import { CrewBreakGroup } from './CrewBreakGroup'
@@ -20,7 +19,7 @@ import { CrewTotals, type CrewMoment } from './CrewTotals'
 import { PrivateLine } from './PrivateLine'
 import { crewTotals, everyoneMet, sortMembers, sortNamesOnly, tagFor, viewerShares, weekRangeLabel, withOwnPending } from './crew'
 import { breakGroupOpen, crewRevealed, markCrewRevealed, setBreakGroupOpen } from './reveal'
-import { crewIntroStore, crewMomentStore, isNetworkFresh, useCrew } from './useCrew'
+import { crewIntroStore, crewMomentStore, isNetworkFresh, useCrew, useOwnPendingDates } from './useCrew'
 
 /** Last update shown as "10:24", with the weekday when it was not today (spec 08 §4.1 status line). */
 function updatedText(at: number, today: string): string {
@@ -43,7 +42,6 @@ export function CrewPanel() {
   const today = useToday()
   const weekStart = weekStartOf(today)
   const crew = useCrew(userId, weekStart, active)
-  const outbox = useOutbox()
   const introCache = useCacheValue(crewIntroStore, userId)
   const momentCache = useCacheValue(crewMomentStore, userId)
   const [breakOpen, setBreakOpen] = useState(breakGroupOpen)
@@ -56,10 +54,7 @@ export function CrewPanel() {
   const showCounts = !crew.staleWeek
 
   // Your own pending (offline) workouts count in your row, exactly like Today's ring
-  const pendingDates = useMemo(
-    () => outbox.filter((i) => i.userId === userId && i.status === 'pending' && i.weekStart === weekStart).map((i) => i.payload.workout_date),
-    [outbox, userId, weekStart],
-  )
+  const pendingDates = useOwnPendingDates(userId, weekStart, crew.at)
   const rows = useMemo(() => (rawRows ? withOwnPending(rawRows, pendingDates) : null), [rawRows, pendingDates])
   const sorted = useMemo(() => (rows && sharing ? sortMembers(rows, today, weekStart) : null), [rows, sharing, today, weekStart])
   const namesOnly = useMemo(() => (rows && !sharing ? sortNamesOnly(rows) : null), [rows, sharing])
@@ -271,19 +266,19 @@ export function CrewPanel() {
             </ul>
 
             {alone ? (
-              <div data-reveal="after" style={hideStyle}>
+              <div data-flip-id="alone" data-reveal="after" style={hideStyle}>
                 <AloneCard admin={profile.role === 'admin'} onInvite={() => openSheet('invites')} />
               </div>
             ) : null}
 
             {sorted.resting.length > 0 ? (
-              <div data-reveal="after" style={hideStyle}>
+              <div data-flip-id="break" data-reveal="after" style={hideStyle}>
                 <CrewBreakGroup rows={sorted.resting} open={breakOpen} onToggle={toggleBreak} onOpenMember={openMember} />
               </div>
             ) : null}
 
             {sorted.hidden.length > 0 ? (
-              <div data-reveal="after" style={hideStyle}>
+              <div data-flip-id="private" data-reveal="after" style={hideStyle}>
                 <PrivateLine rows={sorted.hidden} />
               </div>
             ) : null}
