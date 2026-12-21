@@ -18,6 +18,9 @@ Released to production (https://mova-vm.vercel.app):
 | 5 – Progress & goals | Weekly goal (carries over, change note) with ring + G3 burst, PRs (live gold chip, NEW RECORDS), exercise list + detail with chart, training calendar, stats dashboard on Me, sparse body weight log with step chart, optional routines/split with templates | `specs/07-progress-goals.md` | `reviews/07-…` |
 | 6 – Crew dashboard | Crew tab: totals, members by latest workout (no ranking, own-goal ring), positive tags, "taking a break" group, member sheet (week days, 12-week bars, records), share switch + preview in Profile, reciprocal privacy (private = names only), lifted-only kg via `crew_overview` / `crew_member` RPCs | `specs/08-crew-dashboard.md` | `reviews/08-…` |
 | 7 – Wrapped | Data-driven December Wrapped (`wrapped/slides.json`, `themes.json`, `fixtures.json`), story player (tap / swipe / ‹ › / keys, no autoplay), share as 1080×1920 PNG with "MOVA · WRAPPED <year>", Today card only 1 Dec – 31 Jan (server refuses outside, device cache purged), demo below 3 workouts, `/wrapped/preview` all year. Side fix: admin can remove deleted-account / expired / revoked invites | `specs/09-wrapped.md` | `reviews/09-…` |
+| 8 – Polish (**v1.1.0**) | No PWA (browser web app). Code-splitting: `/today` cold-load JS −17.5 % gzip (entry ~38 kB), Focus Flow one lazy chunk prefetched after boot (offline save safe), lazy sheets, RELOAD / TRY AGAIN chunk-error state, `/assets` immutable. Flip on Today (F20/F21), refined crew animations (CW2/CW3/CW6/CW6b), 8 a11y / review fixes, version line in Profile (`MOVA x.y.z`, staging adds the commit) | `specs/10-polish.md` | `reviews/10-…` |
+
+Releases: semantic versions with git tags (`v1.0.0` = phases 0–7, `v1.1.0` = phase 8). Rule in `CLAUDE.md`.
 
 Supabase: project "MOVA", free plan, region eu-west-1 (Ireland). Migrations 0100–0600 plus `20261222000700_wrapped` and `20261222000800_invites_clear` applied (2026-12-22), "Before User Created" hook on, Confirm email off, URL config set. Admin account bootstrapped and tested on staging (2026-12-17). Staging and production share the same database.
 
@@ -25,11 +28,8 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Small open items (from phase 2)
 
-- [ ] **Splash delay tuning:** reload ~10× on the iPhone, read median/max in `/dev/ui` → Motion, then set `SPLASH_DELAY_MS` (src/app/splash.ts) **and** the mirrored 350ms in `index.html` to just above the median.
-- [ ] **iPhone observations to keep an eye on** (no known bug, just not explicitly confirmed yet):
-  - Safari edge swipe back/forward with a sheet: no double animation (`hasUAVisualTransition`; fallback in spec 03 §2.2).
-  - Bottom bar position after the keyboard closes (Note field in the demo sheet); fallback `position: sticky` in spec 02 §3.5.
-  - Pull-to-refresh at the top: acceptable or too easy to trigger?
+- [x] **Splash delay:** kept at 350 ms (user, 2026-12-22: loading feels good, no numbers taken). Re-tune any time via `/dev/ui` → Motion: `SPLASH_DELAY_MS` (src/app/splash.ts) **and** the mirrored 350ms in `index.html`.
+- [x] iPhone observations (edge swipe with a sheet, bottom bar after the keyboard, pull-to-refresh): checked in the phase 8 test, "looks good" (user, 2026-12-22).
 - [ ] Gold accent `#FFC93C` may be fine-tuned later (token only, `/dev/ui` has a gold tuner).
 - [x] Placeholder content (demo sheet, `Filler`, fake crew data) removed in phase 6.
 
@@ -39,14 +39,14 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [ ] Invite friends from **production** (https://mova-vm.vercel.app → Me → Invites). Staging links only work for you (Vercel login protection).
 - [ ] Delete test accounts after testing (Supabase → Authentication → Users). Never delete the admin account.
 - [ ] iPhone checks still to watch: offline cold start after >1 h (airplane mode → no logout, recovers when online), reload on sign-up step 2 then BACK, VoiceOver reading of invite codes.
-- [ ] Skipped nice-to-haves from review 05: N5 (shared `VisibilityToggle`), N8 (keep login notice while submitting), N9 (shake on invite-code field).
+- [ ] Skipped nice-to-haves from review 05: N5 (shared `VisibilityToggle`), N9 (shake on invite-code field). N8 done in phase 8.
 - [ ] Forgotten password = SQL reset (spec 05 §16.8) until MOVA has its own domain + SMTP (F2).
 - [ ] Split staging/production databases once friends log real training data (F7).
 
 ## Small open items (from phase 4)
 
-- [ ] Offline save test on the iPhone (airplane mode → SAVE → queued → uploads when online).
-- [ ] Deferred from review 06: F20/F21 Flip on Today (cards slide on save/delete), Pager onto `useHorizontalSwipe` (N1), other small animation simplifications. Main chunk > 500 kB (code-splitting in phase 8).
+- [x] Offline save test on the iPhone passed (phase 8 test, 2026-12-22): NOT UPLOADED while offline, uploaded after airplane mode off.
+- [x] F20/F21 Flip on Today and code-splitting done in phase 8. Still later: Pager onto `useHorizontalSwipe` (review 06 N1), other small animation simplifications.
 - Note: number drag on steppers removed after the iPhone test (spec 06 §5.3); the `draggable` prop stays in `Stepper`.
 - [ ] Cardio (running, stair stepper, cycling) needs its own planning later (PLAN §16).
 - [ ] Drag reorder for the split and the routine editor (phase 5 ships ↑ / ↓ buttons only; spec 07 acceptance 15 "(drag)" stays open).
@@ -64,7 +64,7 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [x] Temporary test account from the phase 6 iPhone checks deleted (user, 2026-12-21). Today ring fix confirmed on production.
 - [x] Phase 6 smoke tests C1–C13 (incl. C12b) passed on 2026-12-22 (see phase 7 items).
 - [ ] Skipped nice-to-haves from review 08: N1–N10 (see `reviews/08-crew-dashboard-review.md`).
-- [ ] Simplified crew animations accepted in review 08 (CW2 no fade-out of leaving rows, CW3 old tag just replaced, CW6/CW6b no crossfade); revisit in phase 8 polish if wanted.
+- [x] Crew animations CW2/CW3/CW6/CW6b refined in phase 8 (v1.1.0). Review 08 N1, N4, N5, N9 done there too.
 - [ ] Crew list refresh feels a bit slow but acceptable (user, 2026-12-21); Realtime stays an optional bonus.
 - [ ] Performance measurements from spec 08 §14 (`explain analyze` of `crew_overview`, first render on the iPhone) once friends log real data.
 - Note: a fix after the iPhone test (2026-12-21): a deleted workout stopped counting in Today's ring only after a reload (session upload log); fixed in `fa8ae01`.
@@ -80,11 +80,21 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [ ] **Future Wrapped designs:** the user wants new looks for later years (animations, colours, slides) with little effort. Standard rules + the "editions" proposal + workflow are in **`docs/wrapped-guide.md`**. Plan it as its own spec well before 1 Dec 2027.
 - [ ] Wish from the phase 7 test: nicer animations and small delights in Wrapped (ideas in `docs/wrapped-guide.md` §4.4): **planned with the 2027 edition**, not in phase 8 (user decision 2026-12-22).
 
-## Next step: phase 8 – Polish
+## Small open items (from phase 8)
 
-Goal (PLAN §14, row 8): reduced motion, a11y, performance, animation polish, version number; done when MOVA feels great on the iPhone. **No PWA** (user decision 2026-12-22). Spec: `docs/specs/10-polish.md` (**approved v3, 2026-12-22**). Scope: code-splitting, a11y + reduced-motion audit with 8 review fixes, splash tuning, Flip on Today (F20/F21), crew animation refinement (CW2/CW3/CW6/CW6b), version line in Profile (MAJOR.MINOR.PATCH from `package.json`). MOVA 1.0.0 is released (tag `v1.0.0`); phase 8 releases as **1.1.0**. Flow: `coder` on `feature/polish` (build order spec 10 §14) → review → `staging` (iPhone checklist §17, splash tuning) → release 1.1.0 to `main` per the `CLAUDE.md` release rule.
+- [x] iPhone test on staging passed (user, 2026-12-22): loading good, version line, offline save + upload, Today / crew animations, Reduce Motion, short VoiceOver pass, earlier observations. Evidence in `reviews/10-polish-baseline.md` (no timing numbers taken).
+- [ ] Skipped nice-to-haves from review 10: N1–N6 (F21b end-jump Flip, CW3 cell width, leaving elements tappable during their fade, …; see `reviews/10-polish-review.md`).
+- [ ] Later list from spec 10 §19: Wrapped swipe-down to close, build-time JSON validator (spec 09 §21); review 05 N5, N9 · review 07 N2, N8 (SQL), N10, N11 · review 08 N2, N3, N6, N7, N8 (SQL), N10; Dynamic Type support; optional `apple-touch-icon` for a Home Screen bookmark.
 
-**Note for Claude when resuming:** spec 10 is approved; the coder starts with spec 10 §14 step 1 (baseline) on `feature/polish`.
+## Next step: all planned phases (0–8) are done
+
+MOVA **1.1.0** is live. There is no next phase in PLAN §14. Pick from the open items above with the user, e.g.:
+- invite friends from production and watch real use (then: split staging/production databases F7, crew performance checks spec 08 §14);
+- cardio planning (PLAN §16); drag reorder for split / routines;
+- the 2027 Wrapped edition (`docs/wrapped-guide.md`), well before 1 Dec 2027;
+- the small nice-to-haves (reviews 05–10).
+
+**Note for Claude when resuming:** ask the user what to do next, offering the list above in simple German. Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
 
 ## How to resume with Claude
 
