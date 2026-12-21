@@ -832,3 +832,108 @@ create temp table snap_after on commit drop as
 select * from snap_before except select * from snap_after;
 select * from snap_after except select * from snap_before;
 rollback;
+
+
+-- ===== Phase 7: Wrapped (spec 09 Appendix A) =====
+-- Run INSIDE the window (2026: from 30 Nov 2026 10:00 UTC to 1 Feb 2027 12:00 UTC); outside it every call
+-- correctly returns wrapped_closed (W2b). Placeholders: <A> = a sharing member with 2026 workouts incl. a
+-- bodyweight-only workout and a body weight entry, <B> = a sharing member with 2026 workouts, <C> = a member
+-- with show_on_dashboard = false, <D> = a sharing member with 2026 workouts (only needed for W3),
+-- <NOPROFILE> = a valid user id without a profiles row. Remove test members and rows afterwards.
+-- Blocks that expect an error each have their own transaction.
+
+-- W1 anon cannot call either function: expect "permission denied for function" twice (run separately)
+begin; set local role anon;
+select public.get_wrapped_stats(2026);
+rollback;
+begin; set local role anon;
+select public.wrapped_crew_stats(2026);
+rollback;
+
+-- W2 as A: own numbers only
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.get_wrapped_stats(2026);
+-- expect: totalWorkouts equals the count below; keys exactly those of spec 09 §9.2 (no "crew")
+select jsonb_object_keys(public.get_wrapped_stats(2026));
+rollback;
+-- expect: equals totalWorkouts above (run as postgres)
+select count(*) from public.workouts where user_id = '<A>' and workout_date between '2026-01-01' and '2026-12-31';
+
+-- W2b closed years: expect "wrapped_closed" for each (each in its own transaction)
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.get_wrapped_stats(2025);
+rollback;
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.get_wrapped_stats(2027);
+rollback;
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.get_wrapped_stats(null);
+rollback;
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.wrapped_crew_stats(2025);
+rollback;
+
+-- W3 as A with A, B, D sharing and trained in 2026
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.wrapped_crew_stats(2026),
+       (select array_agg(k order by k) from jsonb_object_keys(public.wrapped_crew_stats(2026)) k) as keys;
+-- expect: exactly members, workouts, liftedKg; workouts a multiple of 10, liftedKg a multiple of 1000;
+-- C's workouts are not included
+rollback;
+
+-- W3b only A and B trained (D's 2026 workouts removed inside the transaction): expect null (< 3 members)
+begin;
+delete from public.workouts where user_id = '<D>' and workout_date between '2026-01-01' and '2026-12-31';
+set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.wrapped_crew_stats(2026);
+rollback;
+
+-- W4 as C (not sharing): expect null (reciprocity)
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<C>"}';
+select public.wrapped_crew_stats(2026);
+rollback;
+
+-- W4b a valid JWT without a profile row: expect null (fail closed)
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<NOPROFILE>"}';
+select public.wrapped_crew_stats(2026);
+rollback;
+
+-- W5 source scan of both functions: expect 0 rows
+select p.proname
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname in ('get_wrapped_stats', 'wrapped_crew_stats')
+  and p.prosrc ~* '(body_weight|profiles_private|logged_at|started_at|finished_at|time_zone|\.title|\.note|workout_summaries|training_days|exercise_progress|exercise_records)';
+
+-- W6 lifted kg ignores body weight: A's totalLiftedKg equals the lifted-only sum (bodyweight-only sets add 0)
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.get_wrapped_stats(2026) -> 'totalLiftedKg';
+rollback;
+-- expect: equals (run as postgres)
+select round(coalesce(sum(coalesce(s.weight_kg, s.added_weight_kg, 0) * coalesce(s.reps, 0)), 0))
+from public.workout_sets s join public.workouts w on w.id = s.workout_id
+where w.user_id = '<A>' and w.workout_date between '2026-01-01' and '2026-12-31';
+
+-- W7 computed at read time: a workout saved and deleted inside the transaction leaves no trace.
+-- Needs an exercise id <EX> and a fresh workout id <W>. Expect: 0 rows from each EXCEPT.
+begin;
+set local request.jwt.claims = '{"sub":"<A>"}';
+create temp table wrapped_before on commit drop as select public.get_wrapped_stats(2026) as j;
+select public.save_workout(jsonb_build_object(
+  'id', '<W>', 'workout_date', '2026-12-21', 'time_zone', 'UTC',
+  'exercises', jsonb_build_array(jsonb_build_object(
+    'exercise_id', '<EX>',
+    'sets', jsonb_build_array(jsonb_build_object(
+      'reps', 5, 'weight_kg', 60, 'added_weight_kg', null, 'duration_sec', null, 'logged_at', now()))))));
+-- sanity: the workout is counted (expect 1 row)
+select 1 from wrapped_before b
+where (public.get_wrapped_stats(2026) ->> 'totalWorkouts')::int = (b.j ->> 'totalWorkouts')::int + 1;
+delete from public.workouts where id = '<W>';
+create temp table wrapped_after on commit drop as select public.get_wrapped_stats(2026) as j;
+select * from wrapped_before except select * from wrapped_after;
+select * from wrapped_after except select * from wrapped_before;
+rollback;
+
+-- W8 B's workouts stay invisible: expect 0 rows
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select * from public.workouts where user_id = '<B>';
+rollback;
