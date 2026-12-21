@@ -173,6 +173,10 @@ export interface UploadedWorkout {
 const UPLOADS_KEPT = 20
 let uploads: UploadedWorkout[] = []
 export const recentUploads = (): readonly UploadedWorkout[] => uploads
+/** A deleted workout must stop counting at once, not linger until the lists refresh. */
+export const forgetUpload = (id: string): void => {
+  uploads = uploads.filter((u) => u.id !== id)
+}
 
 export type SendResult = 'saved' | 'pending' | 'rejected'
 
