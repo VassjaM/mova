@@ -104,7 +104,7 @@ Before any change, record in the PR: the `vite build` chunk table (each chunk, m
 ### 3.2 Budgets
 
 - **P1:** no chunk above **500 kB** minified, **without** raising `build.chunkSizeWarningLimit`.
-- **P2:** the JavaScript a signed-in cold load of `/today` needs (entry chunk + its static imports, gzip) is **at least 20 % smaller** than the baseline. If §3.3 steps 1–3 do not reach it, do step 4; if it is still not reached, stop and report the largest modules to the advisor.
+- **P2:** the JavaScript a signed-in cold load of `/today` needs (entry chunk + its static imports, gzip) is **at least 15 % smaller** than the baseline. Accepted by the advisor (review 10): the vendor floor react + supabase + gsap is about 187 kB gzip, so 20 % is out of reach without risky changes. Measured: -17.7 % (see `docs/reviews/10-polish-baseline.md`).
 - **P3:** no regression of the boot timing median (report before/after).
 - **P4 (offline safety):** with the app loaded online, going offline and then starting, logging and saving a workout works exactly as before (outbox, spec 06 §10.3). No step of that path may need a chunk that was not loaded yet.
 
@@ -366,7 +366,7 @@ Commits: small, Conventional Commits (`perf:`, `fix(a11y):`, `feat(today):`, `fe
 ## 16. Acceptance criteria
 
 **Performance**
-1. [ ] P1: no chunk > 500 kB, warning limit not raised. P2: ≥ 20 % less gzip JS for a signed-in `/today` cold load (or an advisor decision documented). Before/after table in the PR.
+1. [ ] P1: no chunk > 500 kB, warning limit not raised. P2: ≥ 15 % less gzip JS for a signed-in `/today` cold load (advisor decision, review 10). Before/after table in the PR.
 2. [ ] `WorkoutPage` and `SummaryPage` are in one chunk; it is prefetched after boot when signed in and online; Observer/Inertia are gone; MorphSVG/Draggable are not in the entry chunk.
 3. [ ] P4: load online → DevTools "Offline" (and airplane mode on the iPhone) → START, log, SAVE → queued in the outbox → back online → uploads. Unchanged behaviour.
 4. [ ] A failed lazy import shows RELOAD (online) or TRY AGAIN (offline), never the crash screen.

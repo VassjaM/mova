@@ -36,3 +36,26 @@ MorphSVGPlugin registered again in `holdToLog.ts`; the gsap vendor group exclude
 | JS needed for `/today` (gzip) | 294.9 kB | 242.8 kB (-17.7 %) |
 
 P2 accepted by the advisor at this level (spec 10 §3.2). P3 (iPhone boot timings before/after): _to be filled in by the user (§17)_.
+
+## Evidence still open (user, iPhone; spec 10 §5.1, §5.2, §17)
+
+These are placeholders on purpose: nothing below was measured or tested yet.
+
+### P3 boot timings (`/dev/ui` -> Motion, about 10 reloads on staging)
+| | Median | Max |
+|---|---|---|
+| Before (1.0.0) | _to be filled in_ | _to be filled in_ |
+| After | _to be filled in_ | _to be filled in_ |
+
+### Reduced-motion table (§5.1)
+Code scan done by the coder (every GSAP file branches on reduced motion; `/dev/ui` focus stats replay fixed). On-device result per family:
+
+| Family | Result |
+|---|---|
+| Hold-to-log, pager and bar, sheets, splash | _to be tested_ |
+| Auth A1-A9, Focus Flow F1-F22 | _to be tested_ |
+| Progress, Crew CW1-CW8, Wrapped W1-W11 | _to be tested_ |
+| F20 / F21 (Today) | _to be tested_ |
+
+### VoiceOver pass (§5.2)
+_To be filled in: Today, start sheet, workout, detail and delete, Crew, member sheet, Me, Profile, Invites (codes character by character), Wrapped._
