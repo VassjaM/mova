@@ -4,13 +4,15 @@ import { COMMIT_RATIO, FLICK_VELOCITY, rubberBand } from '../../animations/gestu
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { markAppReady } from '../../app/splash'
 import { Button } from '../../components/Button'
+import { MorphLabel } from '../../components/MorphLabel'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { lockDocumentScroll } from '../../lib/scrollLock'
 import type { ResolvedSlide, Story } from './engine/types'
-import { CloseIcon, NextIcon, PrevIcon } from './icons'
+import { CloseIcon, NextIcon, PrevIcon, ShareIcon } from './icons'
 import { SlideView } from './layouts/SlideView'
 import type { AnimationRegistry } from './layouts/types'
+import { useShareImage } from './share/useShareImage'
 
 export interface WrappedPlayerProps {
   story: Story
@@ -98,6 +100,9 @@ export function WrappedPlayer({
     }
   }, [slide.id, seen, running])
   const onSettled = useCallback(() => {}, [])
+  // The share image waits for the entrance to end (spec 09 §6.7)
+  const [settledId, setSettledId] = useState<string | null>(null)
+  const share = useShareImage({ enabled: !story.demo, slide, theme: story.theme, year: story.year, settledId })
   const last = index === count - 1
   const first = index === 0
 
@@ -209,6 +214,20 @@ export function WrappedPlayer({
 
   const position = `${index + 1} / ${count}`
 
+  const shareButton = (className: string) =>
+    story.demo ? null : (
+      <Button
+        variant="ghost"
+        size="s"
+        className={className}
+        icon={<ShareIcon />}
+        loading={share.loading}
+        onClick={share.onShare}
+      >
+        <MorphLabel active={share.saved} idle={share.armed ? 'TAP TO SHARE' : 'SHARE'} done="SAVED" />
+      </Button>
+    );
+
   // W1: the frame fades in on open
   useGSAP(
     () => {
@@ -288,7 +307,8 @@ export function WrappedPlayer({
               DEMO · SAMPLE DATA
             </span>
           ) : null}
-          <Button variant="ghost" size="icon" className="ml-auto" aria-label="Close Wrapped" icon={<CloseIcon />} onClick={onClose} />
+          <span className="ml-auto hidden short:inline-flex">{shareButton('')}</span>
+          <Button variant="ghost" size="icon" className="short:ml-0 ml-auto" aria-label="Close Wrapped" icon={<CloseIcon />} onClick={onClose} />
         </div>
 
         <div
@@ -351,7 +371,7 @@ export function WrappedPlayer({
               reduced={reduced}
               delay={leaving ? (reduced ? 0 : sequence.wrapped.inDelay) : duration.base}
               registry={registry}
-              onSettled={onSettled}
+              onSettled={() => setSettledId(slide.id)}
             />
           </div>
         </div>
@@ -361,6 +381,8 @@ export function WrappedPlayer({
           <span aria-live="off" className="type-label-s text-text-mid short:hidden">
             {position}
           </span>
+          <span className="flex-1 short:hidden" />
+          {shareButton('short:hidden')}
           <span className="flex-1 short:hidden" />
           {last ? (
             <span className="size-12 short:col-start-3 short:row-start-3" aria-hidden="true" />
@@ -374,6 +396,12 @@ export function WrappedPlayer({
           {story.demo ? 'Demo with sample data. ' : ''}
           {slide.announcement}
         </div>
+        <div className="sr-only" role="status" aria-live="polite">
+          {share.announcement}
+        </div>
+        {share.errorShown ? (
+          <p className="type-body-s absolute inset-x-0 bottom-16 text-center text-text-mid">Couldn't create the image.</p>
+        ) : null}
       </div>
     </section>
   )
