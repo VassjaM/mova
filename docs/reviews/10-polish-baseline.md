@@ -14,3 +14,15 @@
 
 P2 baseline: signed-in `/today` cold load JS = entry chunk 304.39 kB gzip (no static imports besides it). Target: at most 243.5 kB gzip.
 iPhone boot timings: to be recorded by the user on staging (`/dev/ui` -> Motion).
+
+## After build steps 2 to 6 (same method)
+
+Entry chunk plus its static imports for a signed-in `/today` cold load, gzip level 6 (Node), env vars set so Supabase is not tree-shaken:
+
+| | Baseline | After | Change |
+|---|---|---|---|
+| JS needed for `/today` (gzip) | 294.9 kB | 250.8 kB | -15.0 % |
+| Largest chunk (minified) | 978 kB | react 257 kB | P1 met, warning limit untouched |
+
+Chunks after: react 257 kB / 79 gz, supabase 219 / 55, gsap 143 / 53, entry ~126 / 38, focusFlow ~35 / 11, authPages ~18 / 6, each sheet its own small chunk.
+P2 (-20 %) is **not** reached: vendors alone are 187 kB gzip. Remaining app code in the static set is about 63 kB gzip.
