@@ -290,7 +290,7 @@ Shown instead of §4.1 when **your** `show_on_dashboard` is false. The server al
 |---|---|
 | Header | Unchanged (week label, CREW) |
 | Locked card | `Card`: `label` "YOU'RE NOT SHARING", `body-m` `--text-hi` "You don't see the crew's training while you keep yours private." + **SHARING SETTINGS** (`secondary s`) → `openSheet('profile')`. Replaces the intro card; not dismissible (it explains the state) |
-| Names | One `<ul>` of **everyone, you included**, **alphabetical** (§0.1 N2: recency would leak information): `Avatar s` + name `body-m` `--text-hi`; your row with the avatar ring + "YOU". Rows of others are **not pressable** and show nothing else (no ring, count, tag, sub-line, dash). Your row is pressable → your own member sheet (preview, which shows your own data and "Your crew sees only your name and avatar right now.") |
+| Names | One `<ul>` of **everyone, you included**, **alphabetical** (§0.1 N2: recency would leak information): `Avatar s` + name `body-m` `--text-hi`; your row with the avatar ring + "YOU". Rows of others are **not pressable** and show nothing else (no ring, count, tag, sub-line, dash). Your row is pressable → your own member sheet (preview: header + "Your crew sees only your name and avatar right now.", no own stats; confirmed by the user 2026-12-21, review 08 deviation 2) |
 | Not shown | Totals, recap, crew moment, tags, taking-a-break group, private line (everyone is in the one list) |
 | Alone | Only you: the locked card + your row + the §2.6 alone card |
 | Animations | CW1 reduced to the list's opacity entrance (`fast`); no rings, no Flip (alphabetical order changes only with names) |
