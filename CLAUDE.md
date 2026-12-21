@@ -9,4 +9,5 @@
 - Colors, typography and motion only from design tokens (src/styles/tokens.css, src/lib/motion.ts).
 - Units: kg only.
 - Branch flow: `feature/<name>` → `staging` (user tests on iPhone at https://mova-vm-staging.vercel.app) → `main` (production, https://mova-vm.vercel.app). Never push straight to `main`.
+- Releases: every merge `staging` → `main` is a release, versioned MAJOR.MINOR.PATCH from `version` in package.json (started at 1.0.0 on 2026-12-22). Before merging, bump it on `staging` with `npm version <x.y.z> --no-git-tag-version`: PATCH for bug-fix-only releases (1.2.0 → 1.2.1), MINOR for releases with features or a phase (1.2.1 → 1.3.0), MAJOR only when the user says so. Commit `chore(release): vX.Y.Z`, merge with `--no-ff`, tag the merge commit on `main` with an annotated tag `vX.Y.Z`, push the tag. Never bump or tag on feature branches.
 - When a page/route or environment is added, update LINKS.md.

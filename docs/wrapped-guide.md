@@ -100,7 +100,8 @@ The user agreed with points 1–4 as the direction (2026-12-22).
    "stamp"), each with its reduced-motion version and tokens, then any theme can use them.
 4. **Delights** (idea list from the phase 7 test, 2026-12-22): richer slide transitions, small
    celebration moments (like the G3 burst) on record slides, haptic on the badge, count-up sound-free
-   "tick" visuals. Each must follow §3.
+   "tick" visuals. Each must follow §3. **Planned with the 2027 edition spec, not in phase 8**
+   (user decision 2026-12-22, spec 10 Q9).
 
 ### Workflow for a new edition in a later session
 

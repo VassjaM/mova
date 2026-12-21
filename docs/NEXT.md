@@ -74,17 +74,17 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [x] Migrations 0700 + 0800 applied (user, 2026-12-22). iPhone test on staging passed: Today card, demo and real Wrapped (≥ 3 workouts), share sheet, invites REMOVE / CLEAR.
 - Note: fixes after the iPhone test (2026-12-22): chart bars stayed hidden until a tap (missing `data-scale`, `2e29863`); all themes centered instead of left-aligned (`ab3ef93`, spec 09 §4.4 amended).
 - Note: exercise filter chips on Me now scroll sideways instead of moving the pager (`8de004c`, released 2026-12-21).
-- [x] Smoke tests phase 6 (C1–C13), phase 7 (W1–W8) and invites (IC1–IC8): all 37 PASS on 2026-12-22 with three test members, via the new one-click script `supabase/snippets/smoke_test_all_in_one.sql` (fill in 4 UUIDs + Monday, press Run, choose "Run without RLS"). Not covered that day: W3 with 3 trained sharing members (only 2 had trained, the null case passed). Test accounts to be deleted afterwards.
+- [x] Smoke tests phase 6 (C1–C13), phase 7 (W1–W8) and invites (IC1–IC8): all 37 PASS on 2026-12-22 with three test members, via the new one-click script `supabase/snippets/smoke_test_all_in_one.sql` (fill in 4 UUIDs + Monday, press Run, choose "Run without RLS"). Not covered that day: W3 with 3 trained sharing members (only 2 had trained, the null case passed). Test accounts deleted and their invites removed (user, 2026-12-22).
 - [x] Review 09 nice-to-haves: N5 (validator warns about `{{name}}` in shareable copy) and N7 (gold colour changes use the new `ease.color` = CSS `ease`, as spec 09 W6–W9 say) done 2026-12-22. N2 second half and N6 dropped by the user (not worth it).
-- [ ] Phase 8 (PWA): the service worker must never cache the two Wrapped RPCs (spec 09).
+- [x] ~~Phase 8 (PWA): the service worker must never cache the two Wrapped RPCs (spec 09).~~ Obsolete: PWA dropped by the user (2026-12-22), there is no service worker.
 - [ ] **Future Wrapped designs:** the user wants new looks for later years (animations, colours, slides) with little effort. Standard rules + the "editions" proposal + workflow are in **`docs/wrapped-guide.md`**. Plan it as its own spec well before 1 Dec 2027.
-- [ ] Wish from the phase 7 test: nicer animations and small delights in Wrapped (ideas in `docs/wrapped-guide.md` §4.4); phase 8 or the next edition.
+- [ ] Wish from the phase 7 test: nicer animations and small delights in Wrapped (ideas in `docs/wrapped-guide.md` §4.4): **planned with the 2027 edition**, not in phase 8 (user decision 2026-12-22).
 
-## Next step: phase 8 – Polish / PWA
+## Next step: phase 8 – Polish
 
-Goal (PLAN §14, row 8): reduced motion, a11y, performance, PWA (install to home screen); done when MOVA feels great on the iPhone. Collect the open items above that belong to polish (splash tuning, code-splitting of the > 500 kB main chunk, crew animations CW2/CW3/CW6, Flip on Today, Wrapped delights, service worker rules incl. Wrapped RPCs, splash word on home-screen launch from spec 04 §8). Usual flow: `advisor` writes `docs/specs/10-…` → you answer the open questions and approve → `coder` on a feature branch → review → `staging` → `main`.
+Goal (PLAN §14, row 8): reduced motion, a11y, performance, animation polish, version number; done when MOVA feels great on the iPhone. **No PWA** (user decision 2026-12-22). Spec: `docs/specs/10-polish.md` (Draft v2; open: Q14 PATCH part, Q15 starting version). Scope: code-splitting, a11y + reduced-motion audit with 8 review fixes, splash tuning, Flip on Today (F20/F21), crew animation refinement (CW2/CW3/CW6/CW6b), version number MAJOR.MINOR with release tags. Flow: user answers Q14/Q15 and approves → `coder` on `feature/polish` → review → `staging` → release 1.0 to `main`.
 
-**Note for Claude when resuming:** start phase 8: let `advisor` write spec 10 (Polish / PWA) from PLAN + the open items in this file, and show the user the open questions in simple German (# | Thema | Vorschlag).
+**Note for Claude when resuming:** if spec 10 is not approved yet, show the user Q14/Q15 of `docs/specs/10-polish.md` §0.1 in simple German (# | Thema | Vorschlag).
 
 ## How to resume with Claude
 
