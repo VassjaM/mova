@@ -118,3 +118,4 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-21 – Wrapped kg = lifted weight only; no time-of-day slides; streak = weekly, shown from 4 weeks.
 - 2026-12-21 – The crew slide is cooperative only: reciprocity, at least 3 sharing members, totals rounded down (10 workouts / 1 000 kg), no names or ranking.
 - 2026-12-21 – Wrapped routes live outside the shell in one lazy chunk; `/wrapped/preview` uses fake data only and works all year.
+- 2026-12-21 – The admin can delete finished invites (used by a deleted account, expired, revoked); open invites and invites of existing members cannot be deleted; supersedes "revoke = no delete" (2026-12-17) for finished rows only (spec 09 §22, Q12-Q14 approved as recommended).
