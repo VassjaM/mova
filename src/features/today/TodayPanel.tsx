@@ -23,6 +23,7 @@ import { titleOfRow, useRecentWorkouts, type WorkoutSummaryRow } from '../workou
 import { draftTitle } from '../workouts/title'
 import { useToday } from '../workouts/useToday'
 import { useWeekLock } from '../workouts/useWeekLock'
+import { WrappedCard } from '../wrapped/WrappedCard'
 import { addDays, isoWeek, relativeDate, weekLabel, weekStartOf, weekdayName } from '../workouts/week'
 
 /** A card that fades and rises in once: the workout that was just saved (F20). */
@@ -231,6 +232,8 @@ export function TodayPanel() {
             ) : null}
             <UploadQueueCard userId={userId} items={outbox} />
             {cta}
+            {/* Below START WORKOUT, only 1 Dec - 31 Jan (spec 09 §6.5) */}
+            <WrappedCard userId={userId} />
           </div>
 
           <div className="flex flex-col gap-[var(--stack-gap)]">

@@ -31,3 +31,15 @@ export function expiryText(invite: InviteRow, now = Date.now()): string {
 export function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 }
+
+/**
+ * Mirrors the delete policy (spec 09 §22.3): revoked, used by an account that no longer exists, or
+ * expired and unused. Open invites and invites of existing members are never clearable. The server
+ * stays the authority; this only decides which buttons to show.
+ */
+export function isClearable(invite: InviteRow, now = Date.now()): boolean {
+  // An existing member's invite is never clearable, whatever else is set
+  if (invite.used_by) return false
+  if (invite.revoked_at || invite.used_at) return true
+  return invite.expires_at !== null && new Date(invite.expires_at).getTime() <= now
+}
