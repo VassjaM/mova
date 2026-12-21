@@ -118,6 +118,23 @@ export function WrappedPlayer({
   )
   const step = useCallback((delta: number) => setIndex((current) => Math.min(Math.max(current + delta, 0), count - 1)), [count])
 
+  // W12: the frame fades out, then the page navigates (a second call while it runs is ignored)
+  const closingRef = useRef(false)
+  const close = useCallback(() => {
+    if (closingRef.current) return
+    closingRef.current = true
+    const frame = frameRef.current
+    if (!frame) return onClose()
+    gsap.to(frame, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: onClose })
+  }, [onClose])
+
+  // REPLAY starts a new playthrough: entrances and the one-shot haptic run again (spec 09 §8)
+  const replay = useCallback(() => {
+    seen.clear()
+    onceKeys.clear()
+    goTo(0)
+  }, [seen, onceKeys, goTo])
+
   // The callback is read through a ref, so a new function identity never re-fires the effect
   const onIndexChangeRef = useRef(onIndexChange)
   useEffect(() => {
@@ -168,7 +185,7 @@ export function WrappedPlayer({
           goTo(count - 1)
           break
         case 'Escape':
-          onClose()
+          close()
           break
         default:
           return
@@ -177,7 +194,7 @@ export function WrappedPlayer({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [keyboard, step, goTo, count, onClose])
+  }, [keyboard, step, goTo, count, close])
 
   // Swipe (spec 09 §7): the slide follows the finger, a commit moves on, otherwise it snaps back
   const currentEl = () => stageRef.current?.querySelector<HTMLElement>('[data-slide="current"]') ?? null
@@ -223,6 +240,7 @@ export function WrappedPlayer({
         variant="ghost"
         size="s"
         className={className}
+        aria-label="Share this slide as an image"
         icon={<ShareIcon />}
         loading={share.loading}
         onClick={share.onShare}
@@ -250,7 +268,8 @@ export function WrappedPlayer({
       const inEl = stage.querySelector<HTMLElement>('[data-slide="current"]')
       const fromX = releaseXRef.current
       releaseXRef.current = 0
-      const done = () => setLeaving(null)
+      // An older exit must not clear a newer outgoing slide
+      const done = () => setLeaving((current) => (current === leaving ? null : current))
       if (reduced) {
         if (outEl) gsap.to(outEl, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: done })
         else done()
@@ -311,7 +330,7 @@ export function WrappedPlayer({
             </span>
           ) : null}
           <span className="ml-auto hidden short:inline-flex">{shareButton('')}</span>
-          <Button variant="ghost" size="icon" className="short:ml-0 ml-auto" aria-label="Close Wrapped" icon={<CloseIcon />} onClick={onClose} />
+          <Button variant="ghost" size="icon" className="short:ml-0 ml-auto" aria-label="Close Wrapped" icon={<CloseIcon />} onClick={close} />
         </div>
 
         <div
@@ -368,8 +387,8 @@ export function WrappedPlayer({
               year={story.year}
               avatarName={avatarName}
               showMissing={showMissing}
-              onReplay={() => goTo(0)}
-              onDone={onClose}
+              onReplay={replay}
+              onDone={close}
               play={play}
               reduced={reduced}
               delay={leaving ? (reduced ? 0 : sequence.wrapped.inDelay) : duration.base}

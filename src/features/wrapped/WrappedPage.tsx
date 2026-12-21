@@ -52,12 +52,14 @@ export default function WrappedPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const today = useToday()
-  const year = wrappedYearFor(today)
+  // Frozen at open: a story running at midnight on 31 January finishes undisturbed (spec 09 §13)
+  const [year] = useState(() => wrappedYearFor(today))
   const { stats, status, retry } = useWrappedStats(userId, year)
   const slideParam = useSlideParam()
 
   // Opened from Today: back goes there; a direct link or reload goes to Today without a history entry
-  const fromToday = (location.state as { from?: string } | null)?.from === 'today'
+  // Read once: writing ?s= must not change where close goes
+  const [fromToday] = useState(() => (location.state as { from?: string } | null)?.from === 'today')
   const close = useCallback(() => {
     if (fromToday) navigate(-1)
     else navigate('/today', { replace: true })
@@ -72,13 +74,32 @@ export default function WrappedPage() {
   const [frozen, setFrozen] = useState(stats)
   if (!frozen && stats) setFrozen(stats)
 
+  const displayName = nameOf(profile)
+  // Written once per playthrough, not on every render while the outro shows
+  const markSeen = useCallback(() => {
+    if (year !== null) wrappedSeenStore.set(userId, { year })
+  }, [userId, year])
+
   const story = useMemo(() => {
     if (!frozen || year === null) return null
     const isDemo = frozen.totalWorkouts < config.rules.minWorkouts
     return isDemo
       ? buildDemoStory(userId, year)
-      : buildStory(config, themes, { ...frozen, year }, `${userId}:${year}`, { name: nameOf(profile) })
-  }, [frozen, userId, year, profile])
+      : buildStory(config, themes, { ...frozen, year }, `${userId}:${year}`, { name: displayName })
+  }, [frozen, userId, year, displayName])
+
+  if (story) {
+    return (
+      <WrappedPlayer
+        story={story}
+        avatarName={profile.username}
+        onClose={close}
+        initialIndex={slideParam.initial}
+        onIndexChange={slideParam.write}
+        onOutro={story.demo ? undefined : markSeen}
+      />
+    )
+  }
 
   if (year === null || status === 'closed') {
     return (
@@ -89,19 +110,6 @@ export default function WrappedPage() {
           BACK
         </Button>
       </StatusFrame>
-    )
-  }
-
-  if (story) {
-    return (
-      <WrappedPlayer
-        story={story}
-        avatarName={profile.username}
-        onClose={close}
-        initialIndex={slideParam.initial}
-        onIndexChange={slideParam.write}
-        onOutro={story.demo ? undefined : () => wrappedSeenStore.set(userId, { year })}
-      />
     )
   }
 
