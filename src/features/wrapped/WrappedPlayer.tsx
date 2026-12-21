@@ -4,10 +4,10 @@ import { COMMIT_RATIO, FLICK_VELOCITY, rubberBand } from '../../animations/gestu
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { markAppReady } from '../../app/splash'
 import { Button } from '../../components/Button'
-import { gsap } from '../../lib/gsap'
-import { duration, ease } from '../../lib/motion'
+import { gsap, useGSAP } from '../../lib/gsap'
+import { duration, ease, sequence } from '../../lib/motion'
 import { lockDocumentScroll } from '../../lib/scrollLock'
-import type { Story } from './engine/types'
+import type { ResolvedSlide, Story } from './engine/types'
 import { CloseIcon, NextIcon, PrevIcon } from './icons'
 import { SlideView } from './layouts/SlideView'
 import type { AnimationRegistry } from './layouts/types'
@@ -79,6 +79,15 @@ export function WrappedPlayer({
   )
 
   const slide = story.slides[index]
+  // W2: the slide we just left stays mounted (inert) while it fades out
+  const [prevIndex, setPrevIndex] = useState(index)
+  const [leaving, setLeaving] = useState<{ slide: ResolvedSlide; dir: number } | null>(null)
+  if (prevIndex !== index) {
+    setPrevIndex(index)
+    setLeaving({ slide: story.slides[prevIndex], dir: Math.sign(index - prevIndex) })
+  }
+  // Where the finger released the outgoing slide (W3 hands its position over to W2)
+  const releaseXRef = useRef(0)
   const play = !seen.has(slide.id)
   useEffect(() => {
     seen.add(slide.id)
@@ -176,7 +185,9 @@ export function WrappedPlayer({
       if (!el || reduced) return
       // Rubber band where there is no slide to go to
       const blocked = (dx > 0 && first) || (dx < 0 && last)
-      gsap.set(el, { x: blocked ? rubberBand(dx, width) : dx })
+      const x = blocked ? rubberBand(dx, width) : dx
+      releaseXRef.current = x
+      gsap.set(el, { x })
     },
     onEnd: ({ dx, velocity, cancelled }) => {
       const el = currentEl()
@@ -191,11 +202,57 @@ export function WrappedPlayer({
         goTo(target)
         return
       }
+      releaseXRef.current = 0
       if (el) gsap.to(el, { x: 0, duration: reduced ? 0 : duration.base, ease: ease.snappy, clearProps: 'transform' })
     },
   })
 
   const position = `${index + 1} / ${count}`
+
+  // W1: the frame fades in on open
+  useGSAP(
+    () => {
+      if (frameRef.current) gsap.from(frameRef.current, { opacity: 0, duration: reduced ? duration.fast : duration.base, ease: ease.snappy })
+    },
+    { dependencies: [] },
+  )
+
+  // W2 (and the hand-over of W3): outgoing fades and travels out, incoming follows after inDelay.
+  // Reduced motion: both crossfade at once, no travel, the progress segment is instant.
+  useGSAP(
+    () => {
+      const stage = stageRef.current
+      if (!leaving || !stage) return
+      const shift = sequence.wrapped.slideShift
+      const outEl = stage.querySelector<HTMLElement>('[data-slide="leaving"]')
+      const inEl = stage.querySelector<HTMLElement>('[data-slide="current"]')
+      const fromX = releaseXRef.current
+      releaseXRef.current = 0
+      const done = () => setLeaving(null)
+      if (reduced) {
+        if (outEl) gsap.to(outEl, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: done })
+        else done()
+        if (inEl) gsap.from(inEl, { opacity: 0, duration: duration.fast, ease: ease.snappy })
+        return
+      }
+      if (outEl) {
+        gsap.fromTo(
+          outEl,
+          { x: fromX, opacity: 1 },
+          { x: -leaving.dir * shift + fromX, opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: done },
+        )
+      } else done()
+      if (inEl) {
+        gsap.from(inEl, { x: leaving.dir * shift, opacity: 0, duration: duration.base, ease: ease.snappy, delay: sequence.wrapped.inDelay })
+      }
+      // The progress segment fills on the way forward; going back it empties instantly
+      if (leaving.dir > 0) {
+        const fill = frameRef.current?.querySelectorAll<HTMLElement>('[data-progress-fill]')[index]
+        if (fill) gsap.fromTo(fill, { scaleX: 0 }, { scaleX: 1, duration: duration.base, ease: ease.snappy })
+      }
+    },
+    { scope: stageRef, dependencies: [leaving] },
+  )
 
   return (
     <section
@@ -249,6 +306,30 @@ export function WrappedPlayer({
             <div className="h-full w-[70%]" onClick={() => step(1)} />
           </div>
 
+          {leaving ? (
+            <div
+              key={`leaving-${leaving.slide.id}`}
+              data-slide="leaving"
+              inert
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 py-4 short:py-2"
+            >
+              <SlideView
+                slide={leaving.slide}
+                theme={story.theme}
+                year={story.year}
+                avatarName={avatarName}
+                onReplay={() => {}}
+                onDone={() => {}}
+                play={false}
+                reduced={reduced}
+                delay={0}
+                registry={registry}
+                onSettled={onSettled}
+              />
+            </div>
+          ) : null}
+
           <div
             key={slide.id}
             data-slide="current"
@@ -268,7 +349,7 @@ export function WrappedPlayer({
               onDone={onClose}
               play={play}
               reduced={reduced}
-              delay={0}
+              delay={leaving ? (reduced ? 0 : sequence.wrapped.inDelay) : duration.base}
               registry={registry}
               onSettled={onSettled}
             />
