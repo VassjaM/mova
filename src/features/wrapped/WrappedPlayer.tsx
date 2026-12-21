@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useHorizontalSwipe } from '../../animations/useHorizontalSwipe'
 import { COMMIT_RATIO, FLICK_VELOCITY, rubberBand } from '../../animations/gesture'
 import { useReducedMotion } from '../../animations/useReducedMotion'
+import { markAppReady } from '../../app/splash'
 import { Button } from '../../components/Button'
 import { gsap } from '../../lib/gsap'
 import { duration, ease } from '../../lib/motion'
@@ -70,14 +71,24 @@ export function WrappedPlayer({
   )
   const step = useCallback((delta: number) => setIndex((current) => Math.min(Math.max(current + delta, 0), count - 1)), [count])
 
+  // The callback is read through a ref, so a new function identity never re-fires the effect
+  const onIndexChangeRef = useRef(onIndexChange)
   useEffect(() => {
-    onIndexChange?.(index)
-  }, [index, onIndexChange])
+    onIndexChangeRef.current = onIndexChange
+  })
+  useEffect(() => {
+    onIndexChangeRef.current?.(index)
+  }, [index])
 
   // The seen flag counts once the outro is on screen
   useEffect(() => {
     if (last) onOutro?.()
   }, [last, onOutro])
+
+  // The first view is committed: the launch splash may leave (spec 04)
+  useEffect(() => {
+    markAppReady()
+  }, [])
 
   // The page behind must not scroll; focus moves into the story so keys and VoiceOver start here
   useEffect(() => {
@@ -164,9 +175,10 @@ export function WrappedPlayer({
       aria-label={`Your ${story.year} Wrapped`}
       className="fixed inset-0 z-[var(--z-sheet)] bg-bg text-text-hi outline-none"
     >
-      <div className="mx-auto flex h-full w-full max-w-[var(--column-max)] flex-col px-safe pt-safe pb-safe">
+      {/* Landscape phone: ‹ and › move to the sides of the stage, the position moves up next to the mark */}
+      <div className="mx-auto flex h-full w-full max-w-[var(--column-max)] flex-col px-safe pt-safe pb-safe short:grid short:max-w-none short:grid-cols-[3rem_minmax(0,1fr)_3rem] short:grid-rows-[auto_auto_minmax(0,1fr)] short:gap-x-2">
         {/* Progress: the "3 / 9" label is the accessible position */}
-        <div aria-hidden="true" className="flex gap-1">
+        <div aria-hidden="true" className="flex gap-1 short:col-span-3">
           {story.slides.map((s, i) => (
             <span key={s.id} className="relative h-1 flex-1 overflow-hidden rounded-full bg-primary-20">
               <span
@@ -178,9 +190,12 @@ export function WrappedPlayer({
           ))}
         </div>
 
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-2 flex items-center gap-2 short:col-span-3 short:mt-1">
           {headerStart}
           <span className="type-label-s text-text-low">MOVA · {story.year}</span>
+          <span aria-hidden="true" className="type-label-s hidden text-text-mid short:inline">
+            {position}
+          </span>
           {story.demo ? (
             <span aria-hidden="true" className="type-label-s rounded-full border border-text-hi px-2 py-0.5 text-text-hi">
               DEMO · SAMPLE DATA
@@ -191,7 +206,7 @@ export function WrappedPlayer({
 
         <div
           ref={stageRef}
-          className="relative min-h-0 flex-1 [touch-action:pan-y_pinch-zoom]"
+          className="relative min-h-0 flex-1 [touch-action:pan-y_pinch-zoom] short:col-start-2 short:row-start-3"
           onPointerDown={swipe.onPointerDown}
           onPointerMove={swipe.onPointerMove}
           onPointerUp={swipe.onPointerUp}
@@ -210,7 +225,7 @@ export function WrappedPlayer({
             role="group"
             aria-roledescription="slide"
             aria-label={`${index + 1} of ${count}`}
-            className="pointer-events-none absolute inset-0 py-4"
+            className="pointer-events-none absolute inset-0 py-4 short:py-2"
           >
             {story.demo ? <span className="sr-only">Demo with sample data.</span> : null}
             <SlideView
@@ -225,16 +240,16 @@ export function WrappedPlayer({
           </div>
         </div>
 
-        <div className="flex h-12 items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label="Previous slide" icon={<PrevIcon />} disabled={first} onClick={() => step(-1)} />
-          <span aria-live="off" className="type-label-s text-text-mid">
+        <div className="flex h-12 items-center gap-1 short:contents">
+          <Button variant="ghost" size="icon" aria-label="Previous slide" className="short:col-start-1 short:row-start-3 short:self-center" icon={<PrevIcon />} disabled={first} onClick={() => step(-1)} />
+          <span aria-live="off" className="type-label-s text-text-mid short:hidden">
             {position}
           </span>
-          <span className="flex-1" />
+          <span className="flex-1 short:hidden" />
           {last ? (
-            <span className="size-12" aria-hidden="true" />
+            <span className="size-12 short:col-start-3 short:row-start-3" aria-hidden="true" />
           ) : (
-            <Button variant="ghost" size="icon" aria-label="Next slide" icon={<NextIcon />} onClick={() => step(1)} />
+            <Button variant="ghost" size="icon" aria-label="Next slide" className="short:col-start-3 short:row-start-3 short:self-center" icon={<NextIcon />} onClick={() => step(1)} />
           )}
         </div>
 

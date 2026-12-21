@@ -6,10 +6,12 @@ export function Badge({ slide, theme, showMissing }: LayoutProps) {
   const badge = slide.badge ?? ''
   const tone = slide.gold ? 'text-accent' : 'text-text-hi'
   return (
-    <div data-layout="badge" className={`flex h-full flex-col justify-center gap-8 ${alignClass(theme)}`}>
-      <MissingNote slide={slide} show={showMissing} />
+    <div
+      data-layout="badge"
+      className={`flex h-full flex-col justify-center gap-8 short:flex-row short:items-center short:gap-6 ${alignClass(theme)}`}
+    >
       {/* The medal: a ring (drawn from the top in W9) around the number and its unit */}
-      <div data-medal className="relative size-40 shrink-0">
+      <div data-medal className="relative size-40 shrink-0 short:size-32">
         <svg aria-hidden="true" viewBox="0 0 160 160" fill="none" className="absolute inset-0 size-full -rotate-90">
           <circle
             data-ring
@@ -27,7 +29,10 @@ export function Badge({ slide, theme, showMissing }: LayoutProps) {
           <span className="type-label-s text-text-mid">{slide.unit}</span>
         </div>
       </div>
-      <TextBlock slide={slide} />
+      <div className="flex flex-col gap-2 short:flex-1">
+        <MissingNote slide={slide} show={showMissing} />
+        <TextBlock slide={slide} />
+      </div>
     </div>
   )
 }

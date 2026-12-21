@@ -5,14 +5,19 @@ import type { LayoutProps } from './types'
 
 export function Quote({ slide, theme, showMissing }: LayoutProps) {
   return (
-    <div data-layout="quote" className={`flex h-full flex-col justify-center gap-6 ${alignClass(theme)}`}>
-      <MissingNote slide={slide} show={showMissing} />
+    <div
+      data-layout="quote"
+      className={`flex h-full flex-col justify-center gap-6 short:flex-row short:items-center ${alignClass(theme)}`}
+    >
       {slide.hero ? (
-        <p data-hero className={`${fitClass(textGlyphs(slide.hero))} text-balance break-words text-text-hi`}>
+        <p data-hero className={`${fitClass(textGlyphs(slide.hero))} text-balance break-words text-text-hi short:flex-1`}>
           {slide.hero}
         </p>
       ) : null}
-      <TextBlock slide={slide} />
+      <div className="flex flex-col gap-2 short:flex-1">
+        <MissingNote slide={slide} show={showMissing} />
+        <TextBlock slide={slide} />
+      </div>
     </div>
   )
 }

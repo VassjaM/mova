@@ -13,25 +13,32 @@ function splitLast(title: string): [string, string] {
 export function Intro({ slide, theme, avatarName, showMissing }: LayoutProps) {
   const [prefix, last] = splitLast(slide.title)
   return (
-    <div data-layout="intro" className={`flex h-full flex-col justify-center gap-6 ${alignClass(theme)}`}>
-      <MissingNote slide={slide} show={showMissing} />
-      <div data-intro-avatar>
-        <Avatar username={avatarName} size="l" />
-      </div>
-      <p data-intro-label className="type-label text-text-mid">
-        WRAPPED
-      </p>
-      <h2 data-w="title" className="flex flex-col text-text-hi">
-        {prefix ? (
-          <span data-intro-chars className="type-display-m">
-            {prefix}
+    <div
+      data-layout="intro"
+      className={`flex h-full flex-col justify-center gap-6 short:flex-row short:items-center ${alignClass(theme)}`}
+    >
+      <div className="flex flex-col gap-6 short:flex-1 short:gap-3">
+        <MissingNote slide={slide} show={showMissing} />
+        <div data-intro-avatar>
+          <Avatar username={avatarName} size="l" />
+        </div>
+        <p data-intro-label className="type-label text-text-mid">
+          WRAPPED
+        </p>
+        <h2 data-w="title" className="flex flex-col text-text-hi">
+          {prefix ? (
+            <span data-intro-chars className="type-display-m">
+              {prefix}
+            </span>
+          ) : null}
+          <span data-intro-chars className={fitClass(last.length)}>
+            {last}
           </span>
-        ) : null}
-        <span data-intro-chars className={fitClass(last.length)}>
-          {last}
-        </span>
-      </h2>
-      <Subtitle>{slide.subtitle}</Subtitle>
+        </h2>
+      </div>
+      <div className="short:flex-1">
+        <Subtitle>{slide.subtitle}</Subtitle>
+      </div>
     </div>
   )
 }

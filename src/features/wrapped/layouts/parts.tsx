@@ -5,7 +5,7 @@ import type { ResolvedSlide } from '../engine/types'
 export function Title({ children }: { children: string }) {
   const size = children.length > 20 ? 'type-display-s' : 'type-display-m'
   return (
-    <h2 data-w="title" className={`${size} text-balance text-text-hi`}>
+    <h2 data-w="title" className={`${size} text-balance break-words text-text-hi`}>
       {children}
     </h2>
   )
@@ -14,7 +14,7 @@ export function Title({ children }: { children: string }) {
 export function Subtitle({ children }: { children: string | null }) {
   if (!children) return null
   return (
-    <p data-w="subtitle" className="type-body-l text-text-mid">
+    <p data-w="subtitle" className="type-body-l break-words text-text-mid">
       {children}
     </p>
   )

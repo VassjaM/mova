@@ -7,12 +7,17 @@ export function Chart({ slide, theme, showMissing }: LayoutProps) {
   if (!chart) return null
   const max = Math.max(...chart.values, 1)
   return (
-    <div data-layout="chart" className={`flex h-full flex-col justify-center gap-6 ${alignClass(theme)}`}>
-      <MissingNote slide={slide} show={showMissing} />
-      <TextBlock slide={slide} />
+    <div
+      data-layout="chart"
+      className={`flex h-full flex-col justify-center gap-6 short:flex-row short:items-center ${alignClass(theme)}`}
+    >
+      <div className="flex flex-col gap-2 short:flex-1">
+        <MissingNote slide={slide} show={showMissing} />
+        <TextBlock slide={slide} />
+      </div>
       {/* Bars are decoration; the hidden summary below is what screen readers get */}
-      <div aria-hidden="true" className="flex w-full flex-col gap-2">
-        <div className="flex h-40 items-end gap-1">
+      <div aria-hidden="true" className="flex w-full flex-col gap-2 short:flex-1">
+        <div className="flex h-40 items-end gap-1 short:h-28">
           {chart.values.map((value, i) => {
             const highlighted = chart.highlight === i
             const tone = highlighted ? (slide.gold ? 'bg-accent' : 'bg-primary') : 'bg-primary-60'
