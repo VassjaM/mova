@@ -74,6 +74,7 @@ These are fixed. A new edition may change the look, never these.
 ## 4. Proposal: "editions" for future years (not built yet)
 
 Goal: a new Wrapped look each year with mostly config work. Plan it as its own spec before building.
+The user agreed with points 1–4 as the direction (2026-12-22).
 
 1. **Theme = full design preset.** Extend `ThemeDef`:
    ```json
