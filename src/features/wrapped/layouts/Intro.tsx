@@ -3,6 +3,7 @@ import { fitClass } from '../fit'
 import { alignClass } from './align'
 import { MissingNote, Subtitle } from './parts'
 import type { LayoutProps } from './types'
+import { useEntrance } from './useEntrance'
 
 /** The last word gets its own line, fitted: "Your 2026" becomes "Your" and "2026". */
 function splitLast(title: string): [string, string] {
@@ -10,10 +11,13 @@ function splitLast(title: string): [string, string] {
   return at === -1 ? ['', title] : [title.slice(0, at), title.slice(at + 1)]
 }
 
-export function Intro({ slide, theme, avatarName, showMissing }: LayoutProps) {
+export function Intro(props: LayoutProps) {
+  const { slide, theme, avatarName, showMissing } = props
+  const ref = useEntrance(props)
   const [prefix, last] = splitLast(slide.title)
   return (
     <div
+      ref={ref}
       data-layout="intro"
       className={`flex h-full flex-col justify-center gap-6 short:flex-row short:items-center ${alignClass(theme)}`}
     >

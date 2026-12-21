@@ -1,12 +1,16 @@
 import { alignClass } from './align'
 import { MissingNote, TextBlock } from './parts'
 import type { LayoutProps } from './types'
+import { useEntrance } from './useEntrance'
 
-export function Badge({ slide, theme, showMissing }: LayoutProps) {
+export function Badge(props: LayoutProps) {
+  const { slide, theme, showMissing } = props
+  const ref = useEntrance(props)
   const badge = slide.badge ?? ''
   const tone = slide.gold ? 'text-accent' : 'text-text-hi'
   return (
     <div
+      ref={ref}
       data-layout="badge"
       className={`flex h-full flex-col justify-center gap-8 short:flex-row short:items-center short:gap-6 ${alignClass(theme)}`}
     >

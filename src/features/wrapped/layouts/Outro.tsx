@@ -2,12 +2,16 @@ import { Button } from '../../../components/Button'
 import { alignClass } from './align'
 import { MissingNote, Subtitle, Title } from './parts'
 import type { LayoutProps } from './types'
+import { useEntrance } from './useEntrance'
 
-export function Outro({ slide, theme, showMissing, onReplay, onDone }: LayoutProps) {
+export function Outro(props: LayoutProps) {
+  const { slide, theme, showMissing, onReplay, onDone } = props
+  const ref = useEntrance(props)
   const tiles = slide.tiles ?? []
   return (
     // Landscape phone: title and buttons side by side, the four tiles in one row below
     <div
+      ref={ref}
       data-layout="outro"
       className={`flex h-full flex-col justify-center gap-6 short:grid short:grid-cols-2 short:content-center short:items-center short:gap-x-6 short:gap-y-3 ${alignClass(theme)}`}
     >
@@ -21,6 +25,7 @@ export function Outro({ slide, theme, showMissing, onReplay, onDone }: LayoutPro
             <li key={tile.label} data-tile className="rounded-m bg-surface-1 p-4 short:p-3">
               <p
                 data-tile-number
+                data-raw={tile.raw}
                 className={`${tile.text.length > 6 ? 'type-display-s' : 'type-display-m'} text-text-hi short:type-display-xs`}
               >
                 {tile.text}

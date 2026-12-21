@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useHorizontalSwipe } from '../../animations/useHorizontalSwipe'
 import { COMMIT_RATIO, FLICK_VELOCITY, rubberBand } from '../../animations/gesture'
 import { useReducedMotion } from '../../animations/useReducedMotion'
@@ -10,6 +10,7 @@ import { lockDocumentScroll } from '../../lib/scrollLock'
 import type { Story } from './engine/types'
 import { CloseIcon, NextIcon, PrevIcon } from './icons'
 import { SlideView } from './layouts/SlideView'
+import type { AnimationRegistry } from './layouts/types'
 
 export interface WrappedPlayerProps {
   story: Story
@@ -58,7 +59,36 @@ export function WrappedPlayer({
   const frameRef = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
 
+  // Entrances play on the first view only; a revisited slide shows its final state (spec 09 §8)
+  const [seen] = useState(() => new Set<string>())
+  const [running] = useState(() => new Set<gsap.core.Animation>())
+  const [onceKeys] = useState(() => new Set<string>())
+  const registry = useMemo<AnimationRegistry>(
+    () => ({
+      add: (animation) => {
+        running.add(animation)
+        animation.eventCallback('onComplete', () => running.delete(animation))
+      },
+      once: (key) => {
+        if (onceKeys.has(key)) return false
+        onceKeys.add(key)
+        return true
+      },
+    }),
+    [running, onceKeys],
+  )
+
   const slide = story.slides[index]
+  const play = !seen.has(slide.id)
+  useEffect(() => {
+    seen.add(slide.id)
+    // Navigating finishes the running entrances at once (interruption rule)
+    return () => {
+      running.forEach((animation) => animation.progress(1))
+      running.clear()
+    }
+  }, [slide.id, seen, running])
+  const onSettled = useCallback(() => {}, [])
   const last = index === count - 1
   const first = index === 0
 
@@ -236,6 +266,11 @@ export function WrappedPlayer({
               showMissing={showMissing}
               onReplay={() => goTo(0)}
               onDone={onClose}
+              play={play}
+              reduced={reduced}
+              delay={0}
+              registry={registry}
+              onSettled={onSettled}
             />
           </div>
         </div>

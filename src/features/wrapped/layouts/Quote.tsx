@@ -2,10 +2,14 @@ import { fitClass, textGlyphs } from '../fit'
 import { alignClass } from './align'
 import { MissingNote, TextBlock } from './parts'
 import type { LayoutProps } from './types'
+import { useEntrance } from './useEntrance'
 
-export function Quote({ slide, theme, showMissing }: LayoutProps) {
+export function Quote(props: LayoutProps) {
+  const { slide, theme, showMissing } = props
+  const ref = useEntrance(props)
   return (
     <div
+      ref={ref}
       data-layout="quote"
       className={`flex h-full flex-col justify-center gap-6 short:flex-row short:items-center ${alignClass(theme)}`}
     >

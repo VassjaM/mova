@@ -1,13 +1,17 @@
 import { alignClass } from './align'
 import { MissingNote, TextBlock } from './parts'
 import type { LayoutProps } from './types'
+import { useEntrance } from './useEntrance'
 
-export function Chart({ slide, theme, showMissing }: LayoutProps) {
+export function Chart(props: LayoutProps) {
+  const { slide, theme, showMissing } = props
+  const ref = useEntrance(props)
   const chart = slide.chart
   if (!chart) return null
   const max = Math.max(...chart.values, 1)
   return (
     <div
+      ref={ref}
       data-layout="chart"
       className={`flex h-full flex-col justify-center gap-6 short:flex-row short:items-center ${alignClass(theme)}`}
     >
@@ -16,7 +20,7 @@ export function Chart({ slide, theme, showMissing }: LayoutProps) {
         <TextBlock slide={slide} />
       </div>
       {/* Bars are decoration; the hidden summary below is what screen readers get */}
-      <div aria-hidden="true" className="flex w-full flex-col gap-2 short:flex-1">
+      <div data-chart aria-hidden="true" className="flex w-full flex-col gap-2 short:flex-1">
         <div className="flex h-40 items-end gap-1 short:h-28">
           {chart.values.map((value, i) => {
             const highlighted = chart.highlight === i

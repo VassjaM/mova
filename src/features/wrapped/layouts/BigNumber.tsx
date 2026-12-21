@@ -2,11 +2,15 @@ import { fitClass } from '../fit'
 import { alignClass } from './align'
 import { Footnote, MissingNote, TextBlock } from './parts'
 import type { LayoutProps } from './types'
+import { useEntrance } from './useEntrance'
 
-export function BigNumber({ slide, theme, showMissing }: LayoutProps) {
+export function BigNumber(props: LayoutProps) {
+  const { slide, theme, showMissing } = props
+  const ref = useEntrance(props)
   const value = slide.value
   return (
     <div
+      ref={ref}
       data-layout="big-number"
       className={`relative flex h-full flex-col justify-center gap-6 short:flex-row short:items-center ${alignClass(theme)}`}
     >
