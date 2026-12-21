@@ -40,6 +40,7 @@ export function CrewTotals({ totals, moment, counted, animate }: Props) {
   const goalsRef = useRef<HTMLParagraphElement>(null)
   const reduced = useReducedMotion()
   const previous = useRef<CrewMoment>(moment)
+  const splitRef = useRef<SplitText | null>(null)
 
   const monday = totals.workouts === 0 && totals.sets === 0 && totals.liftedKg === 0
   const recap =
@@ -65,31 +66,37 @@ export function CrewTotals({ totals, moment, counted, animate }: Props) {
       previous.current = moment
       const gold = momentRef.current
       const goals = goalsRef.current
-      const clear = () => setGhost(null)
+      // Each fade only clears its own ghost, so a newer toggle is never wiped by an older fade
+      const clear = (kind: 'goals' | 'gold') => setGhost((g) => (g === kind ? null : g))
       // Opacity only, so reduced motion is identical (spec 10 §10). A running fade continues from where it is.
       const fadeIn = (el: HTMLElement) => {
         const from = gsap.isTweening(el) ? Number(gsap.getProperty(el, 'opacity')) : 0
         gsap.killTweensOf(el)
         gsap.fromTo(el, { opacity: from }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
       }
-      const fadeOut = (el: HTMLElement) => {
+      const fadeOut = (el: HTMLElement, kind: 'goals' | 'gold') => {
         gsap.killTweensOf(el)
-        gsap.to(el, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: clear })
+        gsap.to(el, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: () => clear(kind) })
       }
       // CW6b: the gold line went away (goal raised, workout deleted): gold out while the goals line comes in
       if (moment === 'off' && before !== 'off') {
         if (!animate) return
-        if (gold) fadeOut(gold)
+        if (gold) fadeOut(gold, 'gold')
         if (goals) fadeIn(goals)
-        if (!gold) clear()
+        if (!gold) clear('gold')
         return
       }
       if (moment !== 'play' || !gold) return
       // CW6: the goals line fades out while the gold line builds (reduced: gold fades in, no scale)
-      if (goals) fadeOut(goals)
-      else clear()
+      // Interrupted CW6b: stop the running gold fade and show the line again before it builds
+      gsap.killTweensOf(gold)
+      gsap.set(gold, { opacity: 1 })
+      if (goals) fadeOut(goals, 'goals')
+      else clear('goals')
       if (reduced) return void fadeIn(gold)
+      splitRef.current?.revert()
       const split = SplitText.create(gold, { type: 'chars' })
+      splitRef.current = split
       gsap.fromTo(
         split.chars,
         { opacity: 0, scale: sequence.crew.momentLetterScale },
