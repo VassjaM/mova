@@ -53,7 +53,8 @@ set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}
 update public.invites set used_at = now() where note = 'Admin-Bootstrap';
 rollback;
 
--- D3 admin: expect "permission denied for table invites" (no delete)
+-- D3 admin: expect "DELETE 0" (the bootstrap invite is used by the admin account, so the delete policy of
+-- spec 09 §22.3 filters it out; before that migration: "permission denied for table invites")
 begin; set local role authenticated;
 set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
 delete from public.invites where note = 'Admin-Bootstrap';
@@ -831,4 +832,175 @@ create temp table snap_after on commit drop as
   select * from public.crew_overview('<monday>') where username = 'b';
 select * from snap_before except select * from snap_after;
 select * from snap_after except select * from snap_before;
+rollback;
+
+
+-- ===== Phase 7: Wrapped (spec 09 Appendix A) =====
+-- Run INSIDE the window (2026: from 30 Nov 2026 10:00 UTC to 1 Feb 2027 12:00 UTC); outside it every call
+-- correctly returns wrapped_closed (W2b). Placeholders: <A> = a sharing member with 2026 workouts incl. a
+-- bodyweight-only workout and a body weight entry, <B> = a sharing member with 2026 workouts, <C> = a member
+-- with show_on_dashboard = false, <D> = a sharing member with 2026 workouts (only needed for W3),
+-- <NOPROFILE> = use 00000000-0000-4000-8000-000000000000 (no profile row, as in C12b). Remove test members and rows afterwards.
+-- Blocks that expect an error each have their own transaction.
+
+-- W1 anon cannot call either function: expect "permission denied for function" twice (run separately)
+begin; set local role anon;
+select public.get_wrapped_stats(2026);
+rollback;
+begin; set local role anon;
+select public.wrapped_crew_stats(2026);
+rollback;
+
+-- W2 as A: own numbers only
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.get_wrapped_stats(2026);
+-- expect: totalWorkouts equals the count below; keys exactly those of spec 09 §9.2 (no "crew")
+select jsonb_object_keys(public.get_wrapped_stats(2026));
+rollback;
+-- expect: equals totalWorkouts above (run as postgres)
+select count(*) from public.workouts where user_id = '<A>' and workout_date between '2026-01-01' and '2026-12-31';
+
+-- W2b closed years: expect "wrapped_closed" for each (each in its own transaction)
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.get_wrapped_stats(2025);
+rollback;
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.get_wrapped_stats(2027);
+rollback;
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.get_wrapped_stats(null);
+rollback;
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.wrapped_crew_stats(2025);
+rollback;
+
+-- W3 as A with A, B, D sharing and trained in 2026
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.wrapped_crew_stats(2026),
+       (select array_agg(k order by k) from jsonb_object_keys(public.wrapped_crew_stats(2026)) k) as keys;
+-- expect: exactly members, workouts, liftedKg; workouts a multiple of 10, liftedKg a multiple of 1000;
+-- C's workouts are not included
+rollback;
+
+-- W3b only A and B trained (and no other sharing member trained in 2026: the admin and real members count too) (D's 2026 workouts removed inside the transaction): expect null (< 3 members)
+begin;
+delete from public.workouts where user_id = '<D>' and workout_date between '2026-01-01' and '2026-12-31';
+set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.wrapped_crew_stats(2026);
+rollback;
+
+-- W4 as C (not sharing): expect null (reciprocity)
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<C>"}';
+select public.wrapped_crew_stats(2026);
+rollback;
+
+-- W4b a valid JWT without a profile row: expect null (fail closed)
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<NOPROFILE>"}';
+select public.wrapped_crew_stats(2026);
+rollback;
+
+-- W5 source scan of both functions: expect 0 rows
+select p.proname
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname in ('get_wrapped_stats', 'wrapped_crew_stats')
+  and p.prosrc ~* '(body_weight|profiles_private|logged_at|started_at|finished_at|time_zone|\.title|\.note|workout_summaries|training_days|exercise_progress|exercise_records)';
+
+-- W6 lifted kg ignores body weight: A's totalLiftedKg equals the lifted-only sum (bodyweight-only sets add 0)
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select public.get_wrapped_stats(2026) -> 'totalLiftedKg';
+rollback;
+-- expect: equals (run as postgres)
+select round(coalesce(sum(coalesce(s.weight_kg, s.added_weight_kg, 0) * coalesce(s.reps, 0)), 0))
+from public.workout_sets s join public.workouts w on w.id = s.workout_id
+where w.user_id = '<A>' and w.workout_date between '2026-01-01' and '2026-12-31';
+
+-- W7 runs in December only (save_workout refuses other dates; in January a new workout is dated in the
+-- next year and does not change the reviewed year). Computed at read time: a workout saved and deleted inside the transaction leaves no trace.
+-- Needs an exercise id <EX> and a fresh workout id <W>. Expect: 0 rows from each EXCEPT.
+begin;
+set local request.jwt.claims = '{"sub":"<A>"}';
+create temp table wrapped_before on commit drop as select public.get_wrapped_stats(2026) as j;
+select public.save_workout(jsonb_build_object(
+  'id', '<W>', 'workout_date', (now() at time zone 'UTC')::date, 'time_zone', 'UTC',
+  'exercises', jsonb_build_array(jsonb_build_object(
+    'exercise_id', '<EX>',
+    'sets', jsonb_build_array(jsonb_build_object(
+      'reps', 5, 'weight_kg', 60, 'added_weight_kg', null, 'duration_sec', null, 'logged_at', now()))))));
+-- sanity: the workout is counted (expect 1 row)
+select 1 from wrapped_before b
+where (public.get_wrapped_stats(2026) ->> 'totalWorkouts')::int = (b.j ->> 'totalWorkouts')::int + 1;
+delete from public.workouts where id = '<W>';
+create temp table wrapped_after on commit drop as select public.get_wrapped_stats(2026) as j;
+select * from wrapped_before except select * from wrapped_after;
+select * from wrapped_after except select * from wrapped_before;
+rollback;
+
+-- W8 B's workouts stay invisible: expect 0 rows
+begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select * from public.workouts where user_id = '<B>';
+rollback;
+
+
+-- ===== Invites clear (spec 09 §22) =====
+-- Placeholders: <ADMIN_UUID> as above, <MEMBER_UUID> a member. Codes must match the code check (no I, O, 0, 1). Test invites are created as postgres inside
+-- each transaction (columns: note, created_by, used_at, used_by, revoked_at, expires_at) and rolled back.
+-- Blocks that expect an error each have their own transaction.
+
+-- IC1 admin removes an invite of a deleted account (used_at set, used_by null): expect "DELETE 1"
+begin;
+insert into public.invites (code, note, created_by, used_at, used_by) values ('ZZTESTA2', 'ic1', '<ADMIN_UUID>', now(), null);
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+delete from public.invites where code = 'ZZTESTA2';
+rollback;
+
+-- IC2 admin removes a revoked and an expired invite: expect "DELETE 2"
+begin;
+insert into public.invites (code, note, created_by, revoked_at) values ('ZZTESTA3', 'ic2a', '<ADMIN_UUID>', now());
+insert into public.invites (code, note, created_by, expires_at) values ('ZZTESTA4', 'ic2b', '<ADMIN_UUID>', now() - interval '1 day');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+delete from public.invites where code in ('ZZTESTA3', 'ZZTESTA4');
+rollback;
+
+-- IC3 admin tries to remove an open invite: expect "DELETE 0"
+begin;
+insert into public.invites (code, note, created_by) values ('ZZTESTA5', 'ic3', '<ADMIN_UUID>');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+delete from public.invites where code = 'ZZTESTA5';
+rollback;
+
+-- IC4 admin tries to remove the bootstrap invite (used by the admin): expect "DELETE 0" (same as D3)
+begin; set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+delete from public.invites where note = 'Admin-Bootstrap';
+rollback;
+
+-- IC5 a member tries to remove a revoked invite: expect "DELETE 0"
+begin;
+insert into public.invites (code, note, created_by, revoked_at) values ('ZZTESTA6', 'ic5', '<ADMIN_UUID>', now());
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<MEMBER_UUID>", "role": "authenticated"}';
+delete from public.invites where code = 'ZZTESTA6';
+rollback;
+
+-- IC6 anon: expect "permission denied for table invites"
+begin; set local role anon;
+delete from public.invites where code = 'ZZTESTA2';
+rollback;
+
+-- IC8 an invite of an existing member stays undeletable even if revoked: expect "DELETE 0"
+begin;
+insert into public.invites (code, note, created_by, used_at, used_by, revoked_at) values ('ZZTESTA8', 'ic8', '<ADMIN_UUID>', now(), '<MEMBER_UUID>', now());
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "<ADMIN_UUID>", "role": "authenticated"}';
+delete from public.invites where code = 'ZZTESTA8';
+rollback;
+
+-- IC7 a cleared code is unknown (run as postgres): expect 'unknown'
+begin;
+insert into public.invites (code, note, created_by, used_at, used_by) values ('ZZTESTA7', 'ic7', '<ADMIN_UUID>', now(), null);
+delete from public.invites where code = 'ZZTESTA7';
+select public.invite_status('ZZTESTA7');
 rollback;

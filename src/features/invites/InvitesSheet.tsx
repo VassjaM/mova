@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TabId } from '../../app/tabs'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { Avatar } from '../../components/Avatar'
+import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/TextField'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
@@ -10,7 +11,7 @@ import { supabase } from '../../lib/supabase'
 import { authMessage } from '../auth/authErrors'
 import { formatCode, isProductionHost, PRODUCTION_HOST } from './inviteLink'
 import { InviteCard } from './InviteCard'
-import { shortDate, statusOf, type InviteRow } from './inviteStatus'
+import { isClearable, shortDate, statusOf, type InviteRow } from './inviteStatus'
 
 // Two FKs point to profiles, so the embed needs the FK name (spec 05 §8.1)
 const INVITE_COLUMNS =
@@ -29,6 +30,9 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
   const [showHistory, setShowHistory] = useState(false)
   const [revoking, setRevoking] = useState<string | null>(null)
   const [revokeError, setRevokeError] = useState<{ code: string; text: string } | null>(null)
+  const [clearing, setClearing] = useState(false)
+  // The error sits under the block the failed action came from
+  const [clearError, setClearError] = useState<{ section: 'used' | 'history'; text: string }>()
 
   const listRef = useRef<HTMLDivElement>(null)
   const flipState = useRef<Flip.FlipState | null>(null)
@@ -153,12 +157,44 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
     })()
   }
 
+  // Removes finished invites (spec 09 §22.4). The server decides; fewer rows back than asked = show the truth
+  const clear = (section: 'used' | 'history', codes: string[], headings: string[]) => {
+    if (!supabase || clearing || codes.length === 0) return
+    setClearing(true)
+    setClearError(undefined)
+    void (async () => {
+      const { data, error } = await supabase!.from('invites').delete().in('code', codes).select('code')
+      if (error) {
+        console.error(error)
+        setClearing(false)
+        setClearError({ section, text: "Couldn't remove. Try again." })
+        return
+      }
+      const removed = new Set((data ?? []).map((row) => row.code))
+      const apply = () => {
+        setClearing(false)
+        captureFlip()
+        setInvites((current) => current.filter((invite) => !removed.has(invite.code)))
+        if (removed.size < codes.length) void fetchInvites()
+      }
+      // I2: the leaving rows (and a heading whose section empties) fade together, then the list closes up
+      const list = listRef.current
+      const ids = [...removed].flatMap((code) => [`used-${code}`, `history-${code}`]).concat(removed.size === codes.length ? headings : [])
+      const leaving = list ? ids.flatMap((id) => [...list.querySelectorAll<HTMLElement>(`[data-flip-id="${id}"]`)]) : []
+      if (leaving.length > 0) gsap.to(leaving, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: apply })
+      else apply()
+    })()
+  }
+
   const open = invites.filter((invite) => statusOf(invite) === 'open')
   const used = invites.filter((invite) => statusOf(invite) === 'used')
   const history = invites.filter((invite) => {
     const status = statusOf(invite)
     return status === 'revoked' || status === 'expired'
   })
+
+  const deletedAccounts = used.filter((invite) => isClearable(invite))
+  const clearableHistory = history.filter((invite) => isClearable(invite))
 
   return (
     <div className="flex flex-col gap-[var(--section-gap)] pb-2">
@@ -241,7 +277,7 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
               {used.map((invite) => (
                 <div key={invite.code} data-flip-id={`used-${invite.code}`} className="flex items-center gap-3">
                   {invite.used_by ? <Avatar username={invite.used_by.username} size="xs" /> : null}
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="type-title-s truncate text-text-hi">
                       {invite.used_by ? invite.used_by.display_name || invite.used_by.username : 'Deleted account'}
                     </p>
@@ -249,10 +285,41 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
                       <p className="type-body-s text-text-low">
                         @{invite.used_by.username} · joined {shortDate(invite.used_at)}
                       </p>
-                    ) : null}
+                    ) : (
+                      <p className="type-body-s text-text-low">
+                        {formatCode(invite.code)}
+                        {invite.used_at ? ` · joined ${shortDate(invite.used_at)}` : ''}
+                      </p>
+                    )}
                   </div>
+                  {isClearable(invite) ? (
+                    <ArmedButton
+                      variant="ghost"
+                      label="REMOVE"
+                      armedLabel="TAP AGAIN TO REMOVE"
+                      ariaLabel={`Remove invite ${formatCode(invite.code)} of a deleted account`}
+                      disabled={clearing}
+                      onConfirm={() => clear('used', [invite.code], deletedAccounts.length === used.length ? ['h-used'] : [])}
+                    />
+                  ) : null}
                 </div>
               ))}
+              {deletedAccounts.length >= 2 ? (
+                <div data-flip-id="used-clear-all">
+                  <ArmedButton
+                    variant="ghost"
+                    label={`REMOVE ALL DELETED ACCOUNTS (${deletedAccounts.length})`}
+                    armedLabel={`TAP AGAIN TO REMOVE ${deletedAccounts.length}`}
+                    disabled={clearing}
+                    onConfirm={() => clear('used', deletedAccounts.map((i) => i.code), deletedAccounts.length === used.length ? ['h-used', 'used-clear-all'] : [])}
+                  />
+                </div>
+              ) : null}
+              {clearError?.section === 'used' ? (
+                <p role="status" className="type-body-s text-text-mid">
+                  {clearError.text}
+                </p>
+              ) : null}
             </section>
           ) : null}
 
@@ -270,7 +337,21 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
                 >
                   {showHistory ? 'HIDE OLDER' : `SHOW ${history.length} OLDER`}
                 </Button>
+                {clearableHistory.length > 0 ? (
+                  <ArmedButton
+                    variant="ghost"
+                    label="CLEAR HISTORY"
+                    armedLabel={`TAP AGAIN TO CLEAR ${clearableHistory.length}`}
+                    disabled={clearing}
+                    onConfirm={() => clear('history', clearableHistory.map((i) => i.code), clearableHistory.length === history.length ? ['h-history', 'history-toggle'] : [])}
+                  />
+                ) : null}
               </div>
+              {clearError?.section === 'history' ? (
+                <p role="status" className="type-body-s text-text-mid">
+                  {clearError.text}
+                </p>
+              ) : null}
               {showHistory
                 ? history.map((invite) => (
                     <p key={invite.code} data-flip-id={`history-${invite.code}`} className="type-body-s text-text-low">

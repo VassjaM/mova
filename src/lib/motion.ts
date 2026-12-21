@@ -116,6 +116,26 @@ export const sequence = {
     momentLetterScale: 0.9, // CW6: letter start scale (with opacity 0)
     recordY: 8, // CW7: record row travel in px
   },
+  wrapped: {
+    slideShift: 24, // W2: slide travel in px
+    inDelay: 0.06, // W2: incoming slide starts after the outgoing one
+    textY: 16, // W5 rise: title / subtitle travel in px
+    textDelays: [0, 0.08, 0.14], // W5: title, subtitle, footnote (non-uniform)
+    charStagger: 0.03, // W5 split, W10: between characters
+    wordStagger: 0.05, // W5 wipe: between lines
+    countUp: 1.1, // W6: hero number count-up
+    valueAfter: 0.12, // W6: number starts after the title starts
+    rowDelays: [0, 0.05, 0.09, 0.12, 0.14], // W7: ranking rows (non-uniform)
+    rowY: 12, // W7: row travel in px
+    barStagger: 0.03, // W7, W8: between bars
+    barsAfter: 0.1, // W7, W8: bars start after their rows / the title
+    goldAfter: 0.08, // W6-W9: the gold highlight colours in after its mark has landed
+    badgeScale: 0.9, // W9: medal start scale (with opacity 0)
+    introY: 24, // W10: year characters travel in px
+    tileDelays: [0, 0.05, 0.09, 0.12], // W11: outro tiles
+    tileY: 8, // W11: outro tile travel in px
+    splitY: 8, // W5 split: character travel in px
+  },
   sheet: {
     dismissMin: 0.16, // spec 02 §6.5: fastest drag-dismiss (= duration.fast, own name for the role)
     // dismiss max = duration.exit; snap back = duration.base .. duration.slow

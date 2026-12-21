@@ -109,3 +109,13 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-21 – A deleted workout returns every crew view to its previous state: nothing is stored server-side, the client replaces its cache on every refresh, and the crew moment is forgotten on the device as soon as fresh data show it no longer holds.
 - 2026-12-21 – Crew rings stay chalk; the only gold on Crew is the "everyone hit their goal" moment (member sheet: only the NEW badge of a record from the last 7 days).
 - 2026-12-21 – Private members are excluded from the crew totals, so differences cannot reveal their numbers; they appear only in the "Also in the crew" line.
+- 2026-12-21 – Spec 09 (Wrapped) approved; Q1, Q3 (min 3), Q4-Q7, Q10, Q11 as recommended.
+- 2026-12-21 – Wrapped is available only from 1 Dec to 31 Jan (local date) for the year that is ending; there is no year in the URL and no access to past years; both Wrapped RPCs refuse outside the window (server margin UTC+14 ... UTC-12); nothing is stored server-side; device caches are purged outside the window and on logout (Q2).
+- 2026-12-21 – Below 3 workouts a clearly marked demo Wrapped with sample fixture data plays (no crew slide, no sharing) (Q3, advisor interpretation of "a preview for this year").
+- 2026-12-21 – Share as image is part of Wrapped: own Canvas 2D renderer (no dependency), PNG 1080 x 1920, Web Share API with files and a download fallback; every image shows "MOVA" and the reviewed year (never a literal); no names, usernames or avatars in images (Q8).
+- 2026-12-21 – The Wrapped entry is a card on Today below START WORKOUT, visible only in the window (Q9).
+- 2026-12-21 – Wrapped is data-driven: `wrapped/slides.json` + `themes.json` + `fixtures.json`, seeded per user and year (FNV-1a + mulberry32, scoped), never stored.
+- 2026-12-21 – Wrapped kg = lifted weight only; no time-of-day slides; streak = weekly, shown from 4 weeks.
+- 2026-12-21 – The crew slide is cooperative only: reciprocity, at least 3 sharing members, totals rounded down (10 workouts / 1 000 kg), no names or ranking.
+- 2026-12-21 – Wrapped routes live outside the shell in one lazy chunk; `/wrapped/preview` uses fake data only and works all year.
+- 2026-12-21 – The admin can delete finished invites (used by a deleted account, expired, revoked); open invites and invites of existing members cannot be deleted; supersedes "revoke = no delete" (2026-12-17) for finished rows only (spec 09 §22, Q12-Q14 approved as recommended).
