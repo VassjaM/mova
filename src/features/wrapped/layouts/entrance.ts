@@ -148,7 +148,7 @@ export function buildEntrance(root: HTMLElement, { slide, theme, reduced, delay,
     if (hero && slide.gold) {
       // Chalk while counting, gold once the number has landed (the class holds the final colour)
       gsap.set(hero, { color: tokenColor('--text-hi') })
-      tl.to(hero, { color: tokenColor('--accent'), duration: duration.fast, ease: ease.soft, clearProps: 'color' }, at + W.countUp + W.goldAfter)
+      tl.to(hero, { color: tokenColor('--accent'), duration: duration.fast, ease: ease.color, clearProps: 'color' }, at + W.countUp + W.goldAfter)
     }
   }
 
@@ -185,7 +185,7 @@ export function buildEntrance(root: HTMLElement, { slide, theme, reduced, delay,
       // The highlight colours in after the last bar has landed
       const landed = at + (bars.length - 1) * W.barStagger + duration.base
       gsap.set(layer, { opacity: 0 })
-      tl.to(layer, { opacity: 1, duration: duration.fast, ease: ease.soft }, landed + W.goldAfter)
+      tl.to(layer, { opacity: 1, duration: duration.fast, ease: ease.color }, landed + W.goldAfter)
     }
   }
 
@@ -204,11 +204,11 @@ export function buildEntrance(root: HTMLElement, { slide, theme, reduced, delay,
       const goldAt = contentAt + duration.base + W.goldAfter
       if (ring) {
         gsap.set(ring, { stroke: tokenColor('--primary-text') })
-        tl.to(ring, { stroke: tokenColor('--accent'), duration: duration.fast, ease: ease.soft, clearProps: 'stroke' }, goldAt)
+        tl.to(ring, { stroke: tokenColor('--accent'), duration: duration.fast, ease: ease.color, clearProps: 'stroke' }, goldAt)
       }
       if (number) {
         gsap.set(number, { color: tokenColor('--text-hi') })
-        tl.to(number, { color: tokenColor('--accent'), duration: duration.fast, ease: ease.soft, clearProps: 'color' }, goldAt)
+        tl.to(number, { color: tokenColor('--accent'), duration: duration.fast, ease: ease.color, clearProps: 'color' }, goldAt)
       }
     }
   }

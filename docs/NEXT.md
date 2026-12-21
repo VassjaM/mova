@@ -62,7 +62,7 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 ## Small open items (from phase 6)
 
 - [x] Temporary test account from the phase 6 iPhone checks deleted (user, 2026-12-21). Today ring fix confirmed on production.
-- [ ] Phase 6 smoke tests C1–C13 (incl. C12b) in `supabase/snippets/rls_smoke_test.sql` are written but have not been run against the database (needs two test members; spec 08 §17 step 4).
+- [x] Phase 6 smoke tests C1–C13 (incl. C12b) passed on 2026-12-22 (see phase 7 items).
 - [ ] Skipped nice-to-haves from review 08: N1–N10 (see `reviews/08-crew-dashboard-review.md`).
 - [ ] Simplified crew animations accepted in review 08 (CW2 no fade-out of leaving rows, CW3 old tag just replaced, CW6/CW6b no crossfade); revisit in phase 8 polish if wanted.
 - [ ] Crew list refresh feels a bit slow but acceptable (user, 2026-12-21); Realtime stays an optional bonus.
@@ -74,8 +74,8 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [x] Migrations 0700 + 0800 applied (user, 2026-12-22). iPhone test on staging passed: Today card, demo and real Wrapped (≥ 3 workouts), share sheet, invites REMOVE / CLEAR.
 - Note: fixes after the iPhone test (2026-12-22): chart bars stayed hidden until a tap (missing `data-scale`, `2e29863`); all themes centered instead of left-aligned (`ab3ef93`, spec 09 §4.4 amended).
 - Note: exercise filter chips on Me now scroll sideways instead of moving the pager (`8de004c`, released 2026-12-21).
-- [ ] Smoke tests W1–W8 and IC1–IC8 in `supabase/snippets/rls_smoke_test.sql` not run yet (need test members; W tests only work 30 Nov – 1 Feb).
-- [ ] Skipped nice-to-haves from review 09: N2 second half, N5, N6, N7 (see `reviews/09-wrapped-review.md`).
+- [x] Smoke tests phase 6 (C1–C13), phase 7 (W1–W8) and invites (IC1–IC8): all 37 PASS on 2026-12-22 with three test members, via the new one-click script `supabase/snippets/smoke_test_all_in_one.sql` (fill in 4 UUIDs + Monday, press Run, choose "Run without RLS"). Not covered that day: W3 with 3 trained sharing members (only 2 had trained, the null case passed). Test accounts to be deleted afterwards.
+- [x] Review 09 nice-to-haves: N5 (validator warns about `{{name}}` in shareable copy) and N7 (gold colour changes use the new `ease.color` = CSS `ease`, as spec 09 W6–W9 say) done 2026-12-22. N2 second half and N6 dropped by the user (not worth it).
 - [ ] Phase 8 (PWA): the service worker must never cache the two Wrapped RPCs (spec 09).
 - [ ] **Future Wrapped designs:** the user wants new looks for later years (animations, colours, slides) with little effort. Standard rules + the "editions" proposal + workflow are in **`docs/wrapped-guide.md`**. Plan it as its own spec well before 1 Dec 2027.
 - [ ] Wish from the phase 7 test: nicer animations and small delights in Wrapped (ideas in `docs/wrapped-guide.md` §4.4); phase 8 or the next edition.

@@ -225,6 +225,10 @@ export function lintConfig(config: WrappedConfig, themes: readonly ThemeDef[], f
     for (const word of BANNED) {
       if (texts.some((t) => wordPattern(word).test(t))) warnings.push(`slide "${slide.id}": banned word "${word}"`)
     }
+    // Every slide can become a share image, and images never carry a name (spec 09 W9)
+    if ([...texts, slide.footnote ?? ''].some((t) => /\{\{\s*name\s*[|}]/.test(t))) {
+      warnings.push(`slide "${slide.id}": {{name}} would appear in share images`)
+    }
   }
 
   const shown = new Set<string>()
