@@ -16,7 +16,7 @@ Current status and next steps: [docs/NEXT.md](docs/NEXT.md).
 
 | Page | Production | Staging | What it is |
 |---|---|---|---|
-| Today | [/today](https://mova-vm.vercel.app/today) | [/today](https://mova-vm-staging.vercel.app/today) | Main area 1: weekly goal ring, start or resume a workout, recent workouts by week, calendar. `/` redirects here |
+| Today | [/today](https://mova-vm.vercel.app/today) | [/today](https://mova-vm-staging.vercel.app/today) | Main area 1: weekly goal ring, start or resume a workout, recent workouts by week, calendar, and from 1 Dec to 31 Jan a Wrapped card. `/` redirects here |
 | Crew | [/crew](https://mova-vm.vercel.app/crew) | [/crew](https://mova-vm-staging.vercel.app/crew) | Main area 2: crew totals for the week, everyone's progress toward their own goal, records, who is taking a break. No ranking |
 | Me | [/me](https://mova-vm.vercel.app/me) | [/me](https://mova-vm-staging.vercel.app/me) | Main area 3: stats dashboard, profile, weekly goal, routines, body weight, exercises with progress, invites for the admin |
 | Start workout | [/today/start](https://mova-vm.vercel.app/today/start) | [/today/start](https://mova-vm-staging.vercel.app/today/start) | Sheet: pick exercises (or repeat the last workout) and start. Redirects to `/workout` while a workout is open |
@@ -35,6 +35,8 @@ Current status and next steps: [docs/NEXT.md](docs/NEXT.md).
 | Sign up | `/signup?invite=CODE` | `/signup?invite=CODE` | Invite link; without a code it asks for one. Invite-only |
 | Profile sheet | [/me/profile](https://mova-vm.vercel.app/me/profile) | [/me/profile](https://mova-vm-staging.vercel.app/me/profile) | Display name, a row to the body weight sheet, share-with-crew switch, password, tap-to-log and times toggles, log out (also `/today/profile`, `/crew/profile`) |
 | Invites sheet | [/me/invites](https://mova-vm.vercel.app/me/invites) | [/me/invites](https://mova-vm-staging.vercel.app/me/invites) | Admin only: create, share, revoke invites |
+| Wrapped | [/wrapped](https://mova-vm.vercel.app/wrapped) | [/wrapped](https://mova-vm-staging.vercel.app/wrapped) | Your year in training, full-screen story with share as image. Only 1 Dec - 31 Jan; a demo with sample data below 3 workouts; otherwise "not available". Outside the shell, no year in the URL (`?s=` is the slide) |
+| Wrapped preview | [/wrapped/preview](https://mova-vm.vercel.app/wrapped/preview) | [/wrapped/preview](https://mova-vm-staging.vercel.app/wrapped/preview) | Fake personas, new seed, all slides, selection report, validator. Unlisted, works all year, no login, never calls Supabase |
 | Styleguide | [/dev/ui](https://mova-vm.vercel.app/dev/ui) | [/dev/ui](https://mova-vm-staging.vercel.app/dev/ui) | All tokens + components, hold-to-log, dev toolbar (palette, grain, gold tuner, slow-mo). Unlisted, not linked in the app. |
 
 All pages adapt to the screen: bottom bar on phones, rail on tablets (from 768 px), sidebar on desktops (from 1280 px). `/dev/ui` shows the current layout tier.
