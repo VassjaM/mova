@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { Card } from '../../components/Card'
 import { EmptyValue } from '../../components/EmptyValue'
@@ -20,11 +20,11 @@ interface Props {
   animate: boolean
 }
 
-function Tile({ label, value, format, counted }: { label: string; value: number; format?: (n: number) => string; counted: boolean }) {
+function Tile({ label, value, format, counted, animate }: { label: string; value: number; format?: (n: number) => string; counted: boolean; animate: boolean }) {
   return (
     <div className="min-w-0">
       <p className="type-display-m tabular text-text-hi">
-        {value > 0 ? <RollingNumber value={counted ? value : 0} format={format} /> : <EmptyValue />}
+        {value > 0 ? <RollingNumber value={counted ? value : 0} format={format} snap={!animate} /> : <EmptyValue />}
       </p>
       <p className="type-label-s text-text-mid">{label}</p>
     </div>
@@ -40,6 +40,7 @@ export function CrewTotals({ totals, moment, counted, animate }: Props) {
   const goalsRef = useRef<HTMLParagraphElement>(null)
   const reduced = useReducedMotion()
   const previous = useRef<CrewMoment>(moment)
+  const splitRef = useRef<SplitText | null>(null)
 
   const monday = totals.workouts === 0 && totals.sets === 0 && totals.liftedKg === 0
   const recap =
@@ -47,19 +48,55 @@ export function CrewTotals({ totals, moment, counted, animate }: Props) {
       ? `Last week: ${plural(totals.lastWeekWorkouts, 'workout', 'workouts')}${totals.lastWeekGoalsMet > 0 ? ` · ${plural(totals.lastWeekGoalsMet, 'goal', 'goals')} met` : ''}`
       : null
 
+  // CW6 / CW6b: the goals line and the gold line share one grid cell while they crossfade (spec 10 §7.3).
+  // `ghost` keeps the outgoing line mounted until its fade has finished.
+  const [prevMoment, setPrevMoment] = useState(moment)
+  const [ghost, setGhost] = useState<'goals' | 'gold' | null>(null)
+  if (moment !== prevMoment) {
+    setPrevMoment(moment)
+    if (animate && prevMoment === 'off' && moment === 'play') setGhost('goals')
+    else if (animate && prevMoment !== 'off' && moment === 'off') setGhost('gold')
+  }
+  const showGold = moment !== 'off' || ghost === 'gold'
+  const showGoals = totals.goalsMet > 0 && (moment === 'off' || ghost === 'goals')
+
   useGSAP(
     () => {
       const before = previous.current
       previous.current = moment
       const gold = momentRef.current
-      // CW6b: the gold line went away (goal raised, workout deleted): the goals line fades back in
+      const goals = goalsRef.current
+      // Each fade only clears its own ghost, so a newer toggle is never wiped by an older fade
+      const clear = (kind: 'goals' | 'gold') => setGhost((g) => (g === kind ? null : g))
+      // Opacity only, so reduced motion is identical (spec 10 §10). A running fade continues from where it is.
+      const fadeIn = (el: HTMLElement) => {
+        const from = gsap.isTweening(el) ? Number(gsap.getProperty(el, 'opacity')) : 0
+        gsap.killTweensOf(el)
+        gsap.fromTo(el, { opacity: from }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
+      }
+      const fadeOut = (el: HTMLElement, kind: 'goals' | 'gold') => {
+        gsap.killTweensOf(el)
+        gsap.to(el, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: () => clear(kind) })
+      }
+      // CW6b: the gold line went away (goal raised, workout deleted): gold out while the goals line comes in
       if (moment === 'off' && before !== 'off') {
-        if (animate && goalsRef.current) gsap.fromTo(goalsRef.current, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy })
+        if (!animate) return
+        if (gold) fadeOut(gold, 'gold')
+        if (goals) fadeIn(goals)
+        if (!gold) clear('gold')
         return
       }
       if (moment !== 'play' || !gold) return
-      if (reduced) return void gsap.fromTo(gold, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy })
+      // CW6: the goals line fades out while the gold line builds (reduced: gold fades in, no scale)
+      // Interrupted CW6b: stop the running gold fade and show the line again before it builds
+      gsap.killTweensOf(gold)
+      gsap.set(gold, { opacity: 1 })
+      if (goals) fadeOut(goals, 'goals')
+      else clear('goals')
+      if (reduced) return void fadeIn(gold)
+      splitRef.current?.revert()
       const split = SplitText.create(gold, { type: 'chars' })
+      splitRef.current = split
       gsap.fromTo(
         split.chars,
         { opacity: 0, scale: sequence.crew.momentLetterScale },
@@ -78,18 +115,23 @@ export function CrewTotals({ totals, moment, counted, animate }: Props) {
           </h2>
           {monday && recap ? <p className="type-body-m text-text-mid">{recap}</p> : null}
           <div className="grid grid-cols-3 gap-3">
-            <Tile label="WORKOUTS" value={totals.workouts} counted={counted} />
-            <Tile label="SETS" value={totals.sets} counted={counted} />
-            <Tile label="KG LIFTED" value={Math.round(totals.liftedKg)} format={formatVolume} counted={counted} />
+            <Tile label="WORKOUTS" value={totals.workouts} counted={counted} animate={animate} />
+            <Tile label="SETS" value={totals.sets} counted={counted} animate={animate} />
+            <Tile label="KG LIFTED" value={Math.round(totals.liftedKg)} format={formatVolume} counted={counted} animate={animate} />
           </div>
-          {moment !== 'off' ? (
-            <p ref={momentRef} className="type-display-s text-accent">
-              EVERYONE HIT THEIR GOAL
-            </p>
-          ) : totals.goalsMet > 0 ? (
-            <p ref={goalsRef} className="type-body-m text-text-hi">
-              {plural(totals.goalsMet, 'goal', 'goals')} met
-            </p>
+          {showGold || showGoals ? (
+            <div className="grid">
+              {showGold ? (
+                <p ref={momentRef} className="type-display-s col-start-1 row-start-1 text-accent" aria-hidden={ghost === 'gold' ? true : undefined}>
+                  EVERYONE HIT THEIR GOAL
+                </p>
+              ) : null}
+              {showGoals ? (
+                <p ref={goalsRef} className="type-body-m col-start-1 row-start-1 text-text-hi" aria-hidden={ghost === 'goals' ? true : undefined}>
+                  {plural(totals.goalsMet, 'goal', 'goals')} met
+                </p>
+              ) : null}
+            </div>
           ) : null}
           {/* Always mounted: a live region that appears together with its text is often not announced */}
           <span className="sr-only" aria-live="polite">

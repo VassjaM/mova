@@ -175,6 +175,7 @@ export function RecordsBlock({ records, today }: { records: readonly CrewRecord[
                 <span className="type-body-s text-text-low">
                   {headline} · {shortDate(record.date)}
                   {was ? ` ${was}` : ''}
+                  {isNew ? <span className="sr-only">, new record</span> : null}
                 </span>
               </span>
               {isNew ? (

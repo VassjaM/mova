@@ -6,6 +6,7 @@ import { SetChip } from '../../components/SetChip'
 import { Stepper } from '../../components/Stepper'
 import { Switch } from '../../components/Switch'
 import { formatClock } from '../../lib/format'
+import { useReducedMotion } from '../../animations/useReducedMotion'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { formatDurationTile, formatVolume } from '../workouts/summary'
@@ -15,6 +16,7 @@ import { Caption, Note, Section } from './Section'
 /** Count-up tiles like the summary (F18); `count` is 3 or 4 tiles. Local fake data only. */
 function CountUp({ run, count }: { run: number; count: 3 | 4 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion()
   const tiles = [
     { label: 'VOLUME', value: 4250, text: formatVolume },
     { label: 'SETS', value: 18, text: String },
@@ -25,6 +27,14 @@ function CountUp({ run, count }: { run: number; count: 3 | 4 }) {
   useGSAP(
     () => {
       const els = gsap.utils.toArray<HTMLElement>('[data-tile]')
+      // Reduced motion (spec 06 F18): opacity only, numbers shown at once
+      if (reduced) {
+        els.forEach((el, i) => {
+          const number = el.querySelector<HTMLElement>('[data-number]')
+          if (number) number.textContent = tiles[i].text(tiles[i].value)
+        })
+        return void gsap.fromTo(els, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy })
+      }
       els.forEach((el, i) => {
         const number = el.querySelector<HTMLElement>('[data-number]')
         if (!number) return
@@ -45,7 +55,7 @@ function CountUp({ run, count }: { run: number; count: 3 | 4 }) {
         })
       })
     },
-    { dependencies: [run, count], scope: ref },
+    { dependencies: [run, count, reduced], scope: ref },
   )
 
   return (

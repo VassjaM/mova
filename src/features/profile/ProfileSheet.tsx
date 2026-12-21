@@ -16,6 +16,7 @@ import { PROFILE_COLUMNS, type Profile } from '../auth/profileCache'
 import { useAuth, useSignedIn } from '../auth/useAuth'
 import { NEVER_SHARED, SHARED_ITEMS } from '../crew/crew'
 import { reloadCrew } from '../crew/useCrew'
+import { versionLabel } from '../../lib/version'
 import { useDraft } from '../workouts/draft'
 import { useOutbox } from '../workouts/outbox'
 import { currentEntry, formatKg, useBodyWeightLog } from './bodyWeight'
@@ -223,6 +224,9 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
           </Button>
         )}
       </div>
+
+      {/* Not animated, not interactive (spec 10 §8.2) */}
+      <p className="type-body-s text-center text-text-low">{versionLabel()}</p>
     </div>
   )
 }

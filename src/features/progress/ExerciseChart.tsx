@@ -70,7 +70,7 @@ export function ExerciseChart({ rows, kind, today }: { rows: readonly ProgressRo
   const defaultRange: Range = inRange(all, '3M', today).length >= 2 ? '3M' : 'ALL'
   const range = rangePick ?? defaultRange
   const visible: ChartPoint[] = useMemo(() => inRange(all, range, today), [all, range, today])
-  const recordId = recordPointId(all, metric)
+  const recordId = recordPointId(all, metric, rows[0]?.workout_id)
   const shownRecord = recordId && visible.some((p) => p.id === recordId) ? recordId : null
 
   const selectedId = visible.some((p) => p.id === selectedPick) ? selectedPick : (visible[visible.length - 1]?.id ?? null)

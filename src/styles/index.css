@@ -526,3 +526,8 @@ html[data-input='pointer'] :focus-visible:not(input, textarea, select, [contente
 .sheet-dialog[data-presentation='side'] .sheet-grabber {
   display: none;
 }
+
+/* Sheets keep the compact gutter on every tier, so -mx-(--page-x) inside a sheet matches the body padding */
+.sheet-body {
+  --page-x: 20px;
+}

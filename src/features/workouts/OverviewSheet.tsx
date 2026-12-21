@@ -2,13 +2,17 @@ import { useRef, useState, type ReactNode } from 'react'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
-import { Draggable, Flip, gsap, useGSAP } from '../../lib/gsap'
+import { Draggable } from 'gsap/Draggable'
+import { Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { bodyWeightAt, useBodyWeightLog } from '../profile/bodyWeight'
 import { useToday } from './useToday'
 import { MAX_SETS_PER_EXERCISE, moveExercise, removeExercise, setTargetSets, totalSets, updateDraft, type WorkoutDraft } from './draft'
 import { formatLastTime } from './suggest'
 import { formatVolume, workoutVolume } from './summary'
+
+// Only the overview needs Draggable: registered here, not in lib/gsap (spec 10 §3.3)
+gsap.registerPlugin(Draggable)
 
 interface Props {
   draft: WorkoutDraft

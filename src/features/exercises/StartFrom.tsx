@@ -69,7 +69,7 @@ export function StartFrom({ userId, rows, groups, onRepeat, onRoutine }: Props) 
   return (
     <div className="flex flex-col gap-2">
       <span className="type-label text-text-low">START FROM</span>
-      <div className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 py-1 medium:mx-0 medium:flex-wrap medium:overflow-visible medium:px-0" data-swipe-ignore>
+      <div className="-mx-(--page-x) flex snap-x gap-2 overflow-x-auto px-(--page-x) py-1 medium:mx-0 medium:flex-wrap medium:overflow-visible medium:px-0" data-swipe-ignore>
         {chips.map(({ routine, picks: routinePicks, skipped }) => {
           const isNext = next?.id === routine.id
           const count = routine.exercises.length - skipped

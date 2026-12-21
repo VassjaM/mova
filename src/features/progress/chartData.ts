@@ -79,11 +79,12 @@ export const inRange = (points: readonly ChartPoint[], range: Range, today: stri
  * The record point: the first session that reached the all-time best of the metric (ties: the
  * earliest). None for VOLUME (not a record, Q5) and none when it is only the baseline session.
  */
-export function recordPointId(points: readonly ChartPoint[], metric: Metric): string | null {
+export function recordPointId(points: readonly ChartPoint[], metric: Metric, firstSessionId: string | undefined): string | null {
   if (metric === 'volume' || points.length < 2) return null
   let best = points[0]
   for (const p of points) if (p.y > best.y) best = p
-  return best.id === points[0].id ? null : best.id
+  // The baseline is the first session (row), not the first point: sessions without an e1RM have no point (R07-N3)
+  return best.id === firstSessionId ? null : best.id
 }
 
 /** The metric of every row's record flags is not needed here: PR tags use the row flags directly. */

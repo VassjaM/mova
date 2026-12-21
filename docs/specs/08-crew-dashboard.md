@@ -313,6 +313,7 @@ Shown instead of §4.1 when **your** `show_on_dashboard` is false. The server al
 ---
 
 ## 6. Animations
+> Amended by spec 10 §7 (phase 8): CW2 (leaving row fades out first), CW3 (tag crossfade) and CW6 / CW6b (true crossfade) are refined as originally written here; this reverts review 08 deviations 5a, 5b and 5d.
 
 All values from `motion.ts` / `tokens.css`; GSAP inside `useGSAP` with a scope ref; every path branches on `useReducedMotion()`; only `transform`, `opacity`, the existing ring arc (`setArc`) and color transitions. **Frequency rule:** Crew is a main tab visited many times a day, so it gets **one** entrance per app session (CW1) and is static afterwards; changes animate only as a morph between two states (CW2).
 

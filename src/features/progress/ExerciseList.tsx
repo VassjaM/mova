@@ -104,7 +104,7 @@ export function ExerciseList({ userId }: { userId: string }) {
     <section className="flex flex-col gap-3" aria-label="Exercises">
       <h2 className="type-display-s text-text-hi">EXERCISES</h2>
       {listed.length > 0 ? (
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1 medium:mx-0 medium:flex-wrap medium:overflow-visible medium:px-0" data-pager-ignore>
+        <div className="-mx-(--page-x) flex gap-2 overflow-x-auto px-(--page-x) py-1 medium:mx-0 medium:flex-wrap medium:overflow-visible medium:px-0" data-pager-ignore>
           <Button variant="secondary" size="s" aria-pressed={filter === null} className={filter === null ? 'bg-surface-3' : ''} onClick={() => setFilter(null)}>
             ALL
           </Button>

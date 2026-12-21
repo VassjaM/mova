@@ -176,6 +176,7 @@ The 350 ms value is a starting point. To tune it without devtools:
 ---
 
 ## 8. Failure and edge cases
+> PWA dropped (decision 2026-12-22): §8 home-screen launch and §10 startup images are obsolete.
 
 | Case | Behavior |
 |---|---|
