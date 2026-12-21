@@ -6,7 +6,8 @@ import { useLayoutTier } from '../lib/layout'
 import { duration, ease } from '../lib/motion'
 import { lastPopVisual } from './historyTransition'
 import { useShellInternals } from './ShellContext'
-import { matchSheet } from './sheets'
+import { ChunkError } from './ChunkError'
+import { loadSheet, matchSheet, readySheetComponent } from './sheets'
 import type { TabId } from './tabs'
 
 type Match = NonNullable<ReturnType<typeof matchSheet>>
@@ -43,6 +44,25 @@ export function SheetHost({ tab, splat }: { tab: TabId; splat: string }) {
   const open = match !== null
   const present = shown !== null
 
+  // A lazy sheet loads before it opens, so it never slides in empty (spec 10 §3.3 step 4)
+  const [, rerender] = useState(0)
+  const [failedId, setFailedId] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const shownDef = shown?.def
+  const Ready = shownDef ? readySheetComponent(shownDef) : undefined
+  useEffect(() => {
+    if (!shownDef || Ready) return
+    let alive = true
+    setFailedId(null)
+    loadSheet(shownDef).then(
+      () => alive && rerender((n) => n + 1),
+      () => alive && setFailedId(shownDef.id),
+    )
+    return () => {
+      alive = false
+    }
+  }, [shownDef, Ready, attempt])
+
   useEffect(() => {
     setSheetPresent(present)
   }, [present, setSheetPresent])
@@ -73,6 +93,9 @@ export function SheetHost({ tab, splat }: { tab: TabId; splat: string }) {
   }
 
   if (!shown) return null
+  const failed = !Ready && failedId === shown.def.id
+  // Still loading: nothing yet (prefetch after boot makes this rare); the sheet opens once it is here
+  if (!Ready && !failed) return null
   const { def, params } = shown
   // In-app close slides; back / edge swipe depends on whether the browser already animated
   const closeVariant = closeIntent ? 'slide' : popVariant()
@@ -89,7 +112,7 @@ export function SheetHost({ tab, splat }: { tab: TabId; splat: string }) {
       onExited={handleExited}
     >
       <div ref={contentRef}>
-        <def.Component tab={tab} params={params} />
+        {Ready ? <Ready tab={tab} params={params} /> : <ChunkError onRetry={() => setAttempt((n) => n + 1)} />}
       </div>
     </SheetShell>
   )

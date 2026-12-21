@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useState, type ComponentType, type ReactNode } from 'react'
-import { Button } from '../components/Button'
+import { ChunkError } from './ChunkError'
 
 type Loader = () => Promise<{ default: ComponentType }>
 
@@ -22,16 +22,9 @@ class ChunkBoundary extends Component<BoundaryProps, { failed: boolean }> {
 
   render() {
     if (!this.state.failed) return this.props.children
-    // Online: the hashed file is gone (new deploy). Offline: it was never fetched.
-    const online = navigator.onLine
     return (
-      <main role="alert" className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[var(--column-max)] flex-col items-start justify-center gap-4 bg-bg">
-        <p className="type-body-m text-text-mid">
-          {online ? 'MOVA was updated in the meantime.' : 'This part of MOVA needs a connection to load. Connect and try again.'}
-        </p>
-        <Button variant="secondary" size="m" onClick={online ? () => window.location.reload() : this.props.onRetry}>
-          {online ? 'RELOAD' : 'TRY AGAIN'}
-        </Button>
+      <main className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[var(--column-max)] flex-col justify-center bg-bg">
+        <ChunkError onRetry={this.props.onRetry} />
       </main>
     )
   }
