@@ -11,7 +11,7 @@ import { useSignedIn } from '../auth/useAuth'
 import { entryAt, formatKg, useBodyWeightLog } from '../profile/bodyWeight'
 import { LAST_SETS_KEY, LAST_WORKOUT_KEY, toSetValues } from '../exercises/catalog'
 import type { ExerciseKind, SetValues } from '../exercises/types'
-import { emitWorkoutsChanged } from './outbox'
+import { emitWorkoutsChanged, forgetUpload } from './outbox'
 import { formatValues } from './suggest'
 import { durationMinutes, formatDurationTile, formatVolume, setVolume } from './summary'
 import { weekLabel, shortDate } from './week'
@@ -130,6 +130,7 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
     // "Last time" and "repeat last" may point at the deleted workout: they refetch on next use
     removeKey(LAST_SETS_KEY)
     removeKey(LAST_WORKOUT_KEY)
+    forgetUpload(id)
     emitWorkoutsChanged()
     closeSheet()
   }
