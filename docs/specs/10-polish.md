@@ -1,10 +1,12 @@
 # Spec 10 – Polish (Phase 8)
 
-> Status: **Draft v2 (user answers to v1 recorded in §0, 2026-12-22).** Two new questions (§0.1, Q14–Q15) are open. No code before approval.
+> Status: **Approved v3 (user, 2026-12-22).** All questions in §0 are decided.
+>
+> **v3 changes (user answers to Q14/Q15):** full semantic versioning **MAJOR.MINOR.PATCH** with tags `vX.Y.Z`; the UI shows the full version. **1.0.0 was released on 2026-12-22** (tag `v1.0.0` on main merge commit `31adfda`), so phase 8 releases as **1.1.0**. The release rule is already in `CLAUDE.md` (branch flow section); PLAN §2 and §14 row 8 are already updated.
 > Author: advisor · Date: 2026-12-22 · Branch: `feature/polish` (from `staging`)
 >
-> **v2 changes (user answers):** **No PWA.** MOVA stays a web app in the browser: no manifest, no service worker, no `vite-plugin-pwa`, no launch images, no install hint, no Home Screen app (Q2–Q7, Q13). The v1 file `10-polish-pwa.md` is replaced by this file. **Crew animations are refined in this phase** (Q10, CW2/CW3/CW6/CW6b as spec 08 §6 defines them). **Version number with MAJOR.MINOR** in Profile, from `package.json`, with a release rule and git tags (Q11, §8). Wrapped delights move to the 2027 edition (Q9). F20/F21 Flip on Today (Q8) and the 8 review fixes (Q12) are in.
-> Sources: PLAN.md §1, §2, §7.2, §10.3, §14 (row 8) · `docs/NEXT.md` (all "Small open items") · `docs/decisions.md` · `docs/wrapped-guide.md` §4.4 · spec 01 §7.3, §8, §9.8 · spec 02 §3.5, §3.6, §13 · spec 03 §2.2 · spec 04 §6, §9 · spec 05 §4.3 · spec 06 §10, F20/F21, review 06 · spec 07 review 07 · spec 08 §6, review 08 · spec 09 §11 · code: `vite.config.ts`, `index.html`, `vercel.json`, `package.json` (version `0.0.0`), `src/App.tsx`, `src/app/{splash.ts,SheetHost.tsx,sheets.ts}`, `src/lib/{gsap.ts,motion.ts}`, `src/features/{today/TodayPanel.tsx,crew/*,profile/ProfileSheet.tsx}`.
+> **v2 changes (user answers):** **No PWA.** MOVA stays a web app in the browser: no manifest, no service worker, no `vite-plugin-pwa`, no launch images, no install hint, no Home Screen app (Q2–Q7, Q13). The v1 file `10-polish-pwa.md` is replaced by this file. **Crew animations are refined in this phase** (Q10, CW2/CW3/CW6/CW6b as spec 08 §6 defines them). **Version number** (v3: MAJOR.MINOR.PATCH) in Profile, from `package.json`, with a release rule and git tags (Q11, §8). Wrapped delights move to the 2027 edition (Q9). F20/F21 Flip on Today (Q8) and the 8 review fixes (Q12) are in.
+> Sources: PLAN.md §1, §2, §7.2, §10.3, §14 (row 8) · `docs/NEXT.md` (all "Small open items") · `docs/decisions.md` · `docs/wrapped-guide.md` §4.4 · spec 01 §7.3, §8, §9.8 · spec 02 §3.5, §3.6, §13 · spec 03 §2.2 · spec 04 §6, §9 · spec 05 §4.3 · spec 06 §10, F20/F21, review 06 · spec 07 review 07 · spec 08 §6, review 08 · spec 09 §11 · code: `vite.config.ts`, `index.html`, `vercel.json`, `package.json` (version `1.0.0`, released 2026-12-22), `src/App.tsx`, `src/app/{splash.ts,SheetHost.tsx,sheets.ts}`, `src/lib/{gsap.ts,motion.ts}`, `src/features/{today/TodayPanel.tsx,crew/*,profile/ProfileSheet.tsx}`.
 >
 > **Hard constraints (decided, not open):** mobile first (iPhone, iOS 26+, Safari); every gesture has a visible button alternative; every animation has a reduced-motion fallback; colours, type and motion only from tokens; kg only; English code and copy. Staging and production share one Supabase database. The offline outbox (localStorage, spec 06 §10) stays exactly as it is. The phase is **done when MOVA feels great on the iPhone** (PLAN §14).
 
@@ -21,13 +23,12 @@
 | Q10 | Crew animation polish | **Changed: in this phase, wanted.** CW2 fade-out of leaving rows, CW3 tag crossfade, CW6/CW6b crossfade, as spec 08 §6 originally defined them | §7 |
 | Q11 | Version number | **Yes, plus semantic versioning:** one small line at the bottom of Profile; `package.json` is the source; every release to `main` bumps and tags the version | §8 |
 | Q12 | Small fixes from reviews | **Yes**, the 8 items | §5.4 |
+| Q14 | PATCH part | **Changed: yes, full semantic versioning MAJOR.MINOR.PATCH.** PATCH for bug-fix-only releases, MINOR for releases with features or a phase, MAJOR only by user decision. Tags `vX.Y.Z`. The UI shows the full version | §8 |
+| Q15 | Starting version | **Overtaken:** the main session released **1.0.0** on 2026-12-22 (`chore(release): v1.0.0`, annotated tag `v1.0.0` on main merge commit `31adfda`). Phase 8 releases as **1.1.0** | §8, §14 |
 
-### 0.1 New open questions
+### 0.1 v2 recommendations for Q14/Q15 (for the record)
 
-| # | Topic | Question | Recommended default | Why | Affects |
-|---|---|---|---|---|---|
-| Q14 | **PATCH part** | Besides MAJOR.MINOR, should pure bug-fix releases get a third number (1.2 → 1.2.1)? | **No. Only MAJOR.MINOR.** Every release to `main` bumps MINOR, also a pure fix release. `package.json` keeps the patch digit at `0` (`1.2.0`), the UI and tags show `1.2` | One simple rule that Claude always applies the same way; releases are few and come in batches anyway. A PATCH part can be added later without breaking anything | §8 |
-| Q15 | **Starting version** | Which version does the first versioned release get? | **1.0 = the phase 8 release.** Phases 0–7 completed the planned v1 scope, and phase 8 is the "feels great on the iPhone" milestone. No retroactive tags for earlier releases; the current production stays untagged | 1.0 marks the finished, polished app. Starting at 0.8 would suggest it is unfinished, and the next milestone would be an arbitrary jump to 1.0 | §8 |
+Q14 recommended MAJOR.MINOR only (no PATCH); Q15 recommended 1.0 as the phase 8 release. Both are replaced by the answers above.
 
 ### 0.2 v1 questions (for the record)
 
@@ -39,7 +40,7 @@ v1 asked Q1–Q13 with a PWA-centred scope (installable Home Screen app, service
 
 **Goal:** MOVA in Safari on the iPhone should load fast, feel smooth and finished, read well with VoiceOver, stay calm under Reduce Motion, and show which version is running.
 
-**Done when (PLAN §14 row 8):** every item of the iPhone test checklist (§17) passes and the acceptance criteria (§16) are met, then the phase is released as **MOVA 1.0** (Q15).
+**Done when (PLAN §14 row 8):** every item of the iPhone test checklist (§17) passes and the acceptance criteria (§16) are met, then the phase is released as **MOVA 1.1.0** (Q15).
 
 ### 1.1 What goes where (all unchecked items from `docs/NEXT.md`)
 
@@ -78,7 +79,7 @@ v1 asked Q1–Q13 with a PWA-centred scope (installable Home Screen app, service
 | Splash delay tuning | Server / SQL performance work |
 | Reduced-motion audit, VoiceOver pass, 8 review fixes | Dynamic Type support |
 | F20/F21 on Today, crew CW2/CW3/CW6/CW6b | Wrapped extras, Pager refactor |
-| Version number (MAJOR.MINOR), release rule, git tags | A changelog page in the app |
+| Version number in the UI (MAJOR.MINOR.PATCH) | A changelog page in the app |
 
 **Data model changes:** none. **RLS impact:** none. **No migration.**
 
@@ -89,7 +90,7 @@ v1 asked Q1–Q13 with a PWA-centred scope (installable Home Screen app, service
 - **Opening MOVA:** loads less JavaScript before Today appears (§3). On a slow load the splash still shows the wordmark after the tuned delay (§4).
 - **Saving a workout:** SAVE → SAVED → Today: the new card slides into its week while the cards below make room (F20). Deleting a workout: the detail sheet closes, then the card fades out and the rest moves up (F21).
 - **Crew changes while you watch:** a member who leaves the list fades out before the others close the gap (CW2); a tag changes with a soft crossfade (CW3); the goals line crossfades into the gold crew moment and back (CW6/CW6b).
-- **Which version runs:** Me → Profile → the last line reads "MOVA 1.0" (production) or "MOVA 1.0 · staging a1b2c3d" (staging).
+- **Which version runs:** Me → Profile → the last line reads "MOVA 1.1.0" (production) or "MOVA 1.1.0 · staging a1b2c3d" (staging).
 - **Something was deployed while MOVA stayed open:** a part that loads later (Wrapped, a sheet) cannot be fetched any more → a calm "MOVA was updated in the meantime" + **RELOAD** in place of that part, never the crash screen (§3.4).
 
 ---
@@ -229,31 +230,34 @@ At 0.25×: no row at two places; a leaving row never overlaps a gliding row; the
 
 ## 8. Version number and release rule (Q11, Q14, Q15)
 
-### 8.1 Scheme
+### 8.1 Scheme (Q14)
 
-- **MAJOR.MINOR.** Every release to `main` (every merge `staging` → `main`) bumps **MINOR** (1.0 → 1.1 → 1.2 …), also for pure fixes (Q14). **MAJOR** changes only when the user decides a big milestone (2.0 resets MINOR to 0).
-- **First versioned release: 1.0 = the phase 8 release** (Q15). No retroactive tags.
+- **MAJOR.MINOR.PATCH** (semantic versioning). Every release to `main` (every merge `staging` → `main`) bumps exactly one part:
+  - **PATCH** for a bug-fix-only release (1.1.0 → 1.1.1);
+  - **MINOR** for a release with features or a phase, PATCH resets to 0 (1.1.3 → 1.2.0);
+  - **MAJOR** only when the user decides a big milestone, MINOR and PATCH reset to 0 (→ 2.0.0).
+- **Current state (Q15):** 1.0.0 is released (2026-12-22, tag `v1.0.0` on `31adfda`). **Phase 8 is a MINOR release: 1.1.0.**
 
 ### 8.2 Source of truth and display
 
-- `package.json` `"version"` is the only source, written as `MAJOR.MINOR.0` (npm requires three parts; the patch digit stays `0` while Q14 is "no").
-- `vite.config.ts` reads it at build time and defines `__APP_VERSION__` = `"1.0"` (MAJOR.MINOR only), plus `__APP_BUILD__` = first 7 characters of `VERCEL_GIT_COMMIT_SHA` (or `local`) and `__APP_ENV__` from `VERCEL_ENV` (`production` / `preview` / missing → `dev`). Declared in `vite-env.d.ts`. No runtime fetch.
+- `package.json` `"version"` is the only source (`1.0.0` today).
+- `vite.config.ts` reads it at build time and defines `__APP_VERSION__` = the full version (e.g. `"1.1.0"`), plus `__APP_BUILD__` = first 7 characters of `VERCEL_GIT_COMMIT_SHA` (or `local`) and `__APP_ENV__` from `VERCEL_ENV` (`production` / `preview` / missing → `dev`). Declared in `vite-env.d.ts`. No runtime fetch.
 - **Profile sheet,** last line after LOG OUT, centred, `type-body-s` `--text-low`, not interactive:
-  - production: "MOVA 1.0"
-  - staging (and any preview): "MOVA 1.0 · staging a1b2c3d" (staging runs unreleased code on top of the last release, so the commit is shown)
-  - local: "MOVA 1.0 · dev"
+  - production: "MOVA 1.1.0"
+  - staging (and any preview): "MOVA 1.1.0 · staging a1b2c3d" (staging runs unreleased code on top of the last release, so the commit is shown; before the release commit it shows the last released version, e.g. "MOVA 1.0.0 · staging a1b2c3d")
+  - local: "MOVA 1.1.0 · dev"
 - `/dev/ui` shows the same three values in its header.
 
 ### 8.3 Release procedure (every merge to `main`)
 
-1. On `staging`, after the user's OK: bump `package.json` (and `package-lock.json`) with `npm version <x.y.0> --no-git-tag-version`, commit `chore(release): v1.1`, push `staging`.
+1. On `staging`, after the user's OK: bump `package.json` and `package-lock.json` with `npm version <x.y.z> --no-git-tag-version` (phase 8: `npm version 1.1.0 --no-git-tag-version`), commit `chore(release): v1.1.0`, push `staging`.
 2. Merge `staging` into `main` with `--no-ff` (a merge commit) and push.
-3. Tag the merge commit on `main`: annotated `git tag -a v1.1 -m "MOVA 1.1: <one-line summary>"`, then `git push origin v1.1`. Tag format `vMAJOR.MINOR`.
+3. Tag the merge commit on `main`: annotated `git tag -a v1.1.0 -m "MOVA 1.1.0: <one-line summary>"`, then `git push origin v1.1.0`. Tag format `vMAJOR.MINOR.PATCH`.
 4. Never bump on feature branches; never tag `staging`.
 
-### 8.4 Rule for `CLAUDE.md` (to add to the branch flow section, by the main session)
+### 8.4 Release rule in `CLAUDE.md`
 
-> - Releases: every merge `staging` → `main` is a release. Before merging, bump `version` in package.json on `staging` (MINOR + 1, e.g. 1.3.0 → 1.4.0; MAJOR only when the user says so) in a commit `chore(release): vX.Y`. Merge with `--no-ff`, tag the merge commit on `main` with an annotated tag `vX.Y`, push the tag. Never bump or tag on feature branches.
+The rule is **already in `CLAUDE.md`** (branch flow section, added by the main session with the PATCH scheme). It is the binding version; §8.1 and §8.3 describe the same procedure. If the two ever differ, `CLAUDE.md` wins and this spec gets a correction.
 
 ---
 
@@ -311,7 +315,7 @@ Frequency check: F20/F21 happen a few times a week and are the reward for loggin
 
 | File | Change |
 |---|---|
-| `package.json`, `package-lock.json` | `version` set to `1.0.0` in the **release commit** (§8.3), not earlier |
+| `package.json`, `package-lock.json` | Already `1.0.0`. Bump to `1.1.0` only in the phase 8 **release commit** (§8.3), not earlier |
 | `vite.config.ts` | `codeSplitting` groups; `__APP_VERSION__`, `__APP_BUILD__`, `__APP_ENV__` defines |
 | `src/vite-env.d.ts` | Declarations of the three globals |
 | `vercel.json` | `/assets` immutable header (§3.5) |
@@ -336,7 +340,7 @@ Frequency check: F20/F21 happen a few times a week and are the reward for loggin
 5. **F20/F21** on Today (§6).
 6. **Crew refinement** (§7): CW2 leave first, then CW6/CW6b, then CW3 (the smallest visible difference) last.
 7. **iPhone test on staging** (§17) → **splash delay tuning** (§4) → fixes.
-8. **Release 1.0** with the procedure in §8.3.
+8. **Release 1.1.0** with the procedure in §8.3 (`chore(release): v1.1.0`, tag `v1.1.0`).
 
 Commits: small, Conventional Commits (`perf:`, `fix(a11y):`, `feat(today):`, `feat(crew):`, `feat(profile):`, `chore(release):`).
 
@@ -347,11 +351,11 @@ Commits: small, Conventional Commits (`perf:`, `fix(a11y):`, `feat(today):`, `fe
 **`docs/decisions.md`** (already added by the advisor: "PWA dropped" and "Wrapped delights with the 2027 edition"). To add after approval:
 - Phase 8 scope: performance, a11y + reduced motion, splash tuning, F20/F21 on Today, crew animation refinement, version number; remaining nice-to-haves later.
 - Crew animations CW2/CW3/CW6/CW6b refined as spec 08 §6 originally defined (reverts review 08 deviations 5a, 5b, 5d).
-- Versioning: MAJOR.MINOR from `package.json`; every release to `main` bumps MINOR (also fixes), MAJOR by user decision; annotated tag `vX.Y` on the `--no-ff` merge commit; first versioned release 1.0 = phase 8 (Q14/Q15 as answered).
+- Versioning (already added by the advisor with v3): MAJOR.MINOR.PATCH from `package.json`; 1.0.0 released 2026-12-22; phase 8 = 1.1.0.
 - Code-splitting rules: Focus Flow (workout + summary) is one lazy chunk, prefetched after boot; GSAP plugins registered where used; vendor groups; `/assets` immutable.
 
 **Other docs:**
-- `CLAUDE.md`: release rule (§8.4), by the main session.
+- `CLAUDE.md`: release rule already added (§8.4). `PLAN.md` §2 and §14 row 8: already updated by the main session.
 - `PLAN.md` (main session, wording only): §2 "Later": replace "PWA (install to home screen)" by "~~PWA~~ dropped (user decision 2026-12-22): MOVA stays a browser web app"; §14 row 8: "Reduced motion, a11y, performance, PWA" → "Reduced motion, a11y, performance, animation polish, versioning"; §5.2 step 6 (release) may point to the release rule.
 - `docs/NEXT.md`: tick phase 8 items at release; move §19 into "Small open items (from phase 8)".
 - Spec 06 F20/F21 and spec 08 §6 CW2/CW3/CW6/CW6b: one amendment line each pointing here. Spec 04 §8/§10 and spec 09 §11: one line "PWA dropped (decision 2026-12-22)".
@@ -379,8 +383,8 @@ Commits: small, Conventional Commits (`perf:`, `fix(a11y):`, `feat(today):`, `fe
 11. [ ] CW2: a leaving row fades out in place before the rest Flips; CW3: tags crossfade in one cell; CW6/CW6b: true crossfades between goals line and gold line; all with their reduced versions; `/dev/ui` replays cover them and respect reduced motion.
 
 **Version**
-12. [ ] Profile shows "MOVA 1.0" on production, "MOVA 1.0 · staging <sha>" on staging, "· dev" locally; `/dev/ui` shows the same.
-13. [ ] The release of this phase: `package.json` `1.0.0` in `chore(release): v1.0` on `staging`, `--no-ff` merge to `main`, annotated tag `v1.0` on the merge commit, pushed. `CLAUDE.md` contains the release rule.
+12. [ ] Profile shows the full version: "MOVA 1.1.0" on production, "MOVA 1.1.0 · staging <sha>" on staging, "MOVA 1.1.0 · dev" locally; `/dev/ui` shows the same.
+13. [ ] The release of this phase: `package.json` `1.1.0` in `chore(release): v1.1.0` on `staging`, `--no-ff` merge to `main`, annotated tag `v1.1.0` on the merge commit, pushed (per the `CLAUDE.md` release rule).
 
 ---
 
@@ -389,7 +393,7 @@ Commits: small, Conventional Commits (`perf:`, `fix(a11y):`, `feat(today):`, `fe
 Do this on **staging**, then a short repeat on production after the release.
 
 **Speed and version**
-- [ ] Profile → last line: "MOVA 1.0 · staging …" (production after release: "MOVA 1.0").
+- [ ] Profile → last line: "MOVA 1.0.0 · staging …" before the release commit, "MOVA 1.1.0 · staging …" after it (production after release: "MOVA 1.1.0").
 - [ ] Open MOVA a few times: it feels at least as fast as before; no white flash.
 - [ ] Reload about 10× → `/dev/ui` → Motion → tell us the median (for the splash delay).
 

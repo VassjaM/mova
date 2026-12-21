@@ -82,9 +82,9 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next step: phase 8 – Polish
 
-Goal (PLAN §14, row 8): reduced motion, a11y, performance, animation polish, version number; done when MOVA feels great on the iPhone. **No PWA** (user decision 2026-12-22). Spec: `docs/specs/10-polish.md` (Draft v2; open: Q14 PATCH part, Q15 starting version). Scope: code-splitting, a11y + reduced-motion audit with 8 review fixes, splash tuning, Flip on Today (F20/F21), crew animation refinement (CW2/CW3/CW6/CW6b), version number MAJOR.MINOR with release tags. Flow: user answers Q14/Q15 and approves → `coder` on `feature/polish` → review → `staging` → release 1.0 to `main`.
+Goal (PLAN §14, row 8): reduced motion, a11y, performance, animation polish, version number; done when MOVA feels great on the iPhone. **No PWA** (user decision 2026-12-22). Spec: `docs/specs/10-polish.md` (**approved v3, 2026-12-22**). Scope: code-splitting, a11y + reduced-motion audit with 8 review fixes, splash tuning, Flip on Today (F20/F21), crew animation refinement (CW2/CW3/CW6/CW6b), version line in Profile (MAJOR.MINOR.PATCH from `package.json`). MOVA 1.0.0 is released (tag `v1.0.0`); phase 8 releases as **1.1.0**. Flow: `coder` on `feature/polish` (build order spec 10 §14) → review → `staging` (iPhone checklist §17, splash tuning) → release 1.1.0 to `main` per the `CLAUDE.md` release rule.
 
-**Note for Claude when resuming:** if spec 10 is not approved yet, show the user Q14/Q15 of `docs/specs/10-polish.md` §0.1 in simple German (# | Thema | Vorschlag).
+**Note for Claude when resuming:** spec 10 is approved; the coder starts with spec 10 §14 step 1 (baseline) on `feature/polish`.
 
 ## How to resume with Claude
 
