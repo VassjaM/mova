@@ -1,5 +1,5 @@
 [
-  { "id": "rise-start", "enter": "rise", "align": "start" },
+  { "id": "rise-center", "enter": "rise", "align": "center" },
   { "id": "wipe-center", "enter": "wipe", "align": "center" },
-  { "id": "split-start", "enter": "split", "align": "start" }
+  { "id": "split-center", "enter": "split", "align": "center" }
 ]

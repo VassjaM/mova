@@ -212,7 +212,7 @@ Palette F has one hue, so a theme varies **motion and layout**, never colour (sp
 | `enter` | `rise` \| `wipe` \| `split` | How titles and subtitles enter (W5, §8) |
 | `align` | `start` \| `center` | Text alignment of all slides (left-aligned or centred) |
 
-v1 themes: `{ "id": "rise-start", "enter": "rise", "align": "start" }`, `{ "id": "wipe-center", "enter": "wipe", "align": "center" }`, `{ "id": "split-start", "enter": "split", "align": "start" }`. Data animations (bars, rows, badge, count-up) are the same in every theme.
+v1 themes: `{ "id": "rise-center", "enter": "rise", "align": "center" }`, `{ "id": "wipe-center", "enter": "wipe", "align": "center" }`, `{ "id": "split-center", "enter": "split", "align": "center" }`. Amendment (user, 2026-12-22, after the iPhone test): all themes are centered, because left-aligned slides looked off-center. `align: "start"` stays supported in code. Data animations (bars, rows, badge, count-up) are the same in every theme.
 
 ### 4.5 `wrapped/fixtures.json` (fake personas)
 

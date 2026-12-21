@@ -27,7 +27,7 @@ export interface BuildOptions {
   demo?: boolean
 }
 
-const FALLBACK_THEME: ThemeDef = { id: 'rise-start', enter: 'rise', align: 'start' }
+const FALLBACK_THEME: ThemeDef = { id: 'rise-center', enter: 'rise', align: 'center' }
 const DEFAULT_PRIORITY = 2
 
 const priorityOf = (slide: SlideDef): number => slide.priority ?? DEFAULT_PRIORITY
