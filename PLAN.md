@@ -45,7 +45,7 @@ animation, but information stays quick to take in.
 - Wrapped (1 Dec – 31 Jan, data-driven, see §11 and spec 09)
 - Streaks, badges/achievements
 - Live updates on the dashboard (Supabase Realtime) as a bonus
-- PWA (install to home screen)
+- ~~PWA (install to home screen)~~ dropped (user decision 2026-12-22): MOVA stays a browser web app
 - Cardio/running (distance, pace) – **not in v1**
 
 ### Not planned
@@ -546,7 +546,7 @@ looks different every year/for every person.
 | 5 – Progress & goals | Exercise detail, chart, PRs, weekly goal ring (x workouts per Mon–Sun week), optional splits/routines (e.g. PPL, upper/lower, full body) in the start sheet | Progress + goal visible and animated |
 | 6 – Crew dashboard | Advisor spec (§8), `crew_overview()` / `crew_member()`, UI | Friends visible with fair stats |
 | 7 – Wrapped | Engine, JSON, layouts, preview page | Wrapped with fake data runs |
-| 8 – Polish | Reduced motion, a11y, performance, PWA | Feels great on the iPhone |
+| 8 – Polish | Reduced motion, a11y, performance, animation polish, versioning | Feels great on the iPhone |
 
 Optional: Realtime on the dashboard after phase 6.
 
