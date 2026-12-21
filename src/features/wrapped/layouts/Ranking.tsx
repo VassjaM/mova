@@ -1,0 +1,31 @@
+import { alignClass } from './align'
+import { MissingNote, TextBlock } from './parts'
+import type { LayoutProps } from './types'
+
+export function Ranking({ slide, theme, showMissing }: LayoutProps) {
+  return (
+    <div data-layout="ranking" className={`flex h-full flex-col justify-center gap-6 ${alignClass(theme)}`}>
+      <MissingNote slide={slide} show={showMissing} />
+      <TextBlock slide={slide} />
+      <ol className="flex w-full flex-col gap-4 text-left">
+        {(slide.rows ?? []).map((row, i) => (
+          <li key={row.name} data-row className="flex flex-col gap-2">
+            <div className="flex items-baseline gap-3">
+              <span className="type-label-s w-4 shrink-0 text-text-low">{i + 1}</span>
+              <span className="type-title-s min-w-0 flex-1 truncate text-text-hi">{row.name}</span>
+              <span className="type-display-xs shrink-0 text-text-hi">{row.valueText}</span>
+            </div>
+            {/* The bar is a quantity: it grows from the left (W7) */}
+            <span aria-hidden="true" className="block pl-7">
+              <span
+                data-bar
+                className="block h-2 origin-left rounded-full bg-primary-60"
+                style={{ transform: `scaleX(${row.ratio})` }}
+              />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}

@@ -1,0 +1,37 @@
+import { Avatar } from '../../../components/Avatar'
+import { fitClass } from '../fit'
+import { alignClass } from './align'
+import { MissingNote, Subtitle } from './parts'
+import type { LayoutProps } from './types'
+
+/** The last word gets its own line, fitted: "Your 2026" becomes "Your" and "2026". */
+function splitLast(title: string): [string, string] {
+  const at = title.lastIndexOf(' ')
+  return at === -1 ? ['', title] : [title.slice(0, at), title.slice(at + 1)]
+}
+
+export function Intro({ slide, theme, avatarName, showMissing }: LayoutProps) {
+  const [prefix, last] = splitLast(slide.title)
+  return (
+    <div data-layout="intro" className={`flex h-full flex-col justify-center gap-6 ${alignClass(theme)}`}>
+      <MissingNote slide={slide} show={showMissing} />
+      <div data-intro-avatar>
+        <Avatar username={avatarName} size="l" />
+      </div>
+      <p data-intro-label className="type-label text-text-mid">
+        WRAPPED
+      </p>
+      <h2 data-w="title" className="flex flex-col text-text-hi">
+        {prefix ? (
+          <span data-intro-chars className="type-display-m">
+            {prefix}
+          </span>
+        ) : null}
+        <span data-intro-chars className={fitClass(last.length)}>
+          {last}
+        </span>
+      </h2>
+      <Subtitle>{slide.subtitle}</Subtitle>
+    </div>
+  )
+}
