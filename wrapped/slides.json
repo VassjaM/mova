@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "rules": { "minWorkouts": 3, "demoPersona": "regular", "minSlides": 5, "maxSlides": 10 },
+  "slides": [
+    {
+      "id": "intro",
+      "layout": "intro",
+      "variants": [
+        { "title": "Your {{year}}", "subtitle": "Here is how you trained." },
+        { "title": "Your {{year}}", "subtitle": "A year of showing up." },
+        { "title": "Your {{year}}", "subtitle": "Let's look back." }
+      ]
+    },
+    {
+      "id": "total-workouts",
+      "layout": "big-number",
+      "priority": 3,
+      "conditions": { "totalWorkouts": { "gte": 1 } },
+      "value": "totalWorkouts",
+      "unit": "WORKOUTS",
+      "variants": [
+        { "title": "You showed up.", "subtitle": "Every one of them counted." },
+        { "title": "That's a habit.", "subtitle": "{{trainingDays|day|days}} with training." }
+      ]
+    },
+    {
+      "id": "training-days",
+      "layout": "big-number",
+      "group": "rhythm",
+      "priority": 1,
+      "conditions": { "trainingDays": { "gte": 10 } },
+      "value": "trainingDays",
+      "unit": "DAYS WITH TRAINING",
+      "variants": [{ "title": "Day after day." }]
+    },
+    {
+      "id": "months",
+      "layout": "chart",
+      "group": "rhythm",
+      "priority": 2,
+      "gold": true,
+      "conditions": { "activeMonths": { "gte": 3 } },
+      "series": "monthlyWorkouts",
+      "highlight": "strongestMonth.month",
+      "variants": [
+        { "title": "Your year, month by month.", "subtitle": "{{strongestMonth.month}} was the big one." },
+        { "title": "Your year, month by month." }
+      ]
+    },
+    {
+      "id": "weekday",
+      "layout": "chart",
+      "group": "rhythm",
+      "priority": 2,
+      "gold": true,
+      "conditions": { "favoriteWeekday": { "exists": true } },
+      "series": "weekdayWorkouts",
+      "highlight": "favoriteWeekday.isodow",
+      "variants": [
+        { "title": "Your day: {{favoriteWeekday.isodow}}." },
+        { "title": "Your day: {{favoriteWeekday.isodow}}.", "subtitle": "{{favoriteWeekday.workouts|workout|workouts}} on that day." }
+      ]
+    },
+    {
+      "id": "total-lifted",
+      "layout": "big-number",
+      "group": "volume",
+      "priority": 2,
+      "conditions": { "totalLiftedKg": { "gte": 1000 } },
+      "value": "totalLiftedKg",
+      "unit": "KG LIFTED",
+      "footnote": "Lifted weight only.",
+      "variants": [
+        { "title": "Moved.", "subtitle": "That's about {{volumeComparison}}." },
+        { "title": "Moved.", "subtitle": "Every rep added up." }
+      ]
+    },
+    {
+      "id": "total-reps",
+      "layout": "big-number",
+      "group": "volume",
+      "priority": 1,
+      "conditions": { "totalReps": { "gte": 500 } },
+      "value": "totalReps",
+      "unit": "REPS",
+      "variants": [{ "title": "Rep after rep." }]
+    },
+    {
+      "id": "holds",
+      "layout": "big-number",
+      "priority": 1,
+      "conditions": { "totalHoldSec": { "gte": 300 } },
+      "value": "totalHoldSec",
+      "unit": "HOLDING",
+      "variants": [{ "title": "Steady." }]
+    },
+    {
+      "id": "favorite-exercise",
+      "layout": "quote",
+      "group": "exercises",
+      "priority": 2,
+      "conditions": { "favoriteExercise.sessions": { "gte": 3 } },
+      "hero": "{{favoriteExercise.name}}",
+      "variants": [
+        { "title": "Your go-to.", "subtitle": "{{favoriteExercise.sessions|session|sessions}}." }
+      ]
+    },
+    {
+      "id": "top-exercises",
+      "layout": "ranking",
+      "group": "exercises",
+      "priority": 2,
+      "conditions": { "topExercises.length": { "gte": 3 } },
+      "list": "topExercises",
+      "variants": [{ "title": "Your top exercises." }]
+    },
+    {
+      "id": "muscle-groups",
+      "layout": "ranking",
+      "priority": 1,
+      "conditions": { "topMuscleGroups.length": { "gte": 2 } },
+      "list": "topMuscleGroups",
+      "variants": [{ "title": "Where the work went." }]
+    },
+    {
+      "id": "heaviest-lift",
+      "layout": "big-number",
+      "priority": 2,
+      "gold": true,
+      "conditions": { "heaviestLift": { "exists": true } },
+      "value": "heaviestLift.weightKg",
+      "unit": "KG",
+      "variants": [
+        {
+          "title": "{{heaviestLift.exerciseName}}",
+          "subtitle": "{{heaviestLift.reps|rep|reps}} on {{heaviestLift.date}}. Your heaviest."
+        }
+      ]
+    },
+    {
+      "id": "records",
+      "layout": "badge",
+      "priority": 3,
+      "gold": true,
+      "conditions": { "recordsCount": { "gte": 1 } },
+      "badge": "{{recordsCount}}",
+      "unit": "RECORDS",
+      "variants": [
+        { "title": "{{recordsCount|new record|new records}}.", "subtitle": "Stronger than last time." }
+      ]
+    },
+    {
+      "id": "streak",
+      "layout": "badge",
+      "group": "consistency",
+      "priority": 2,
+      "gold": true,
+      "conditions": { "longestWeekStreak": { "gte": 4 } },
+      "badge": "{{longestWeekStreak}}",
+      "unit": "WEEKS",
+      "variants": [
+        { "title": "{{longestWeekStreak|week|weeks}} in a row.", "subtitle": "At least one workout every week." }
+      ]
+    },
+    {
+      "id": "goal-weeks",
+      "layout": "badge",
+      "group": "consistency",
+      "priority": 2,
+      "gold": true,
+      "conditions": { "goalWeeksMet": { "gte": 4 } },
+      "badge": "{{goalWeeksMet}}",
+      "unit": "GOAL WEEKS",
+      "variants": [{ "title": "Goal met {{goalWeeksMet|time|times}}." }]
+    },
+    {
+      "id": "first-workout",
+      "layout": "quote",
+      "priority": 1,
+      "conditions": { "firstWorkout": { "exists": true }, "firstYear": { "eq": true } },
+      "hero": "{{firstWorkout.date}}",
+      "variants": [{ "title": "Where it started: {{firstWorkout.exerciseName}}." }]
+    },
+    {
+      "id": "crew",
+      "layout": "big-number",
+      "priority": 2,
+      "conditions": { "crew.workouts": { "exists": true } },
+      "value": "crew.workouts",
+      "unit": "CREW WORKOUTS",
+      "footnote": "Crew members who share. Rounded down.",
+      "variants": [
+        {
+          "title": "Together.",
+          "subtitle": "The crew trained more than {{crew.workouts}} times and lifted more than {{crew.liftedKg}} kg."
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "layout": "outro",
+      "variants": [{ "title": "See you in {{nextYear}}", "subtitle": "Keep showing up." }]
+    }
+  ],
+  "comparisons": [
+    { "id": "piano", "kg": 400, "one": "grand piano", "many": "grand pianos" },
+    { "id": "polar-bear", "kg": 450, "one": "polar bear", "many": "polar bears" },
+    { "id": "car", "kg": 1500, "one": "small car", "many": "small cars" },
+    { "id": "elephant", "kg": 6000, "one": "African elephant", "many": "African elephants" },
+    { "id": "t-rex", "kg": 8000, "one": "T. rex", "many": "T. rexes" },
+    { "id": "bus", "kg": 12000, "one": "city bus", "many": "city buses" },
+    { "id": "blue-whale", "kg": 150000, "one": "blue whale", "many": "blue whales" }
+  ]
+}

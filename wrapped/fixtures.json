@@ -1,0 +1,515 @@
+[
+  {
+    "id": "beginner",
+    "name": "Sam Sample",
+    "username": "sam_sample",
+    "userId": "00000000-0000-4000-8000-000000000001",
+    "stats": {
+      "year": 2026,
+      "activeMonths": 2,
+      "goalWeeksMet": 0,
+      "totalHoldSec": 0,
+      "recordsCount": 0,
+      "crew": null,
+      "firstYear": true,
+      "totalWorkouts": 5,
+      "trainingDays": 5,
+      "activeWeeks": 4,
+      "longestWeekStreak": 2,
+      "totalSets": 30,
+      "totalReps": 300,
+      "totalLiftedKg": 2400,
+      "exerciseCount": 4,
+      "favoriteExercise": {
+        "name": "Bench Press",
+        "sessions": 4
+      },
+      "topExercises": [
+        {
+          "name": "Bench Press",
+          "sessions": 4
+        },
+        {
+          "name": "Squat",
+          "sessions": 3
+        },
+        {
+          "name": "Overhead Press",
+          "sessions": 2
+        },
+        {
+          "name": "Barbell Row",
+          "sessions": 2
+        }
+      ],
+      "topMuscleGroups": [
+        {
+          "label": "Chest",
+          "sets": 10
+        },
+        {
+          "label": "Legs",
+          "sets": 8
+        },
+        {
+          "label": "Back",
+          "sets": 6
+        },
+        {
+          "label": "Shoulders",
+          "sets": 6
+        }
+      ],
+      "monthlyWorkouts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        3,
+        0
+      ],
+      "strongestMonth": {
+        "month": 11,
+        "workouts": 3
+      },
+      "weekdayWorkouts": [
+        1,
+        0,
+        2,
+        0,
+        1,
+        1,
+        0
+      ],
+      "favoriteWeekday": {
+        "isodow": 3,
+        "workouts": 2
+      },
+      "heaviestLift": {
+        "exerciseName": "Bench Press",
+        "weightKg": 60,
+        "reps": 8,
+        "date": "2026-11-12"
+      },
+      "firstWorkout": {
+        "date": "2026-10-05",
+        "exerciseName": "Bench Press"
+      }
+    }
+  },
+  {
+    "id": "regular",
+    "name": "Robin Regular",
+    "username": "robin_regular",
+    "userId": "00000000-0000-4000-8000-000000000002",
+    "stats": {
+      "year": 2026,
+      "activeMonths": 12,
+      "goalWeeksMet": 24,
+      "totalHoldSec": 420,
+      "recordsCount": 12,
+      "crew": {
+        "members": 4,
+        "workouts": 410,
+        "liftedKg": 1204000
+      },
+      "firstYear": false,
+      "totalWorkouts": 90,
+      "trainingDays": 88,
+      "activeWeeks": 40,
+      "longestWeekStreak": 11,
+      "totalSets": 1260,
+      "totalReps": 11800,
+      "totalLiftedKg": 48240,
+      "exerciseCount": 22,
+      "favoriteExercise": {
+        "name": "Back Squat",
+        "sessions": 41
+      },
+      "topExercises": [
+        {
+          "name": "Back Squat",
+          "sessions": 41
+        },
+        {
+          "name": "Bench Press",
+          "sessions": 38
+        },
+        {
+          "name": "Deadlift",
+          "sessions": 30
+        },
+        {
+          "name": "Pull-up",
+          "sessions": 27
+        },
+        {
+          "name": "Overhead Press",
+          "sessions": 22
+        }
+      ],
+      "topMuscleGroups": [
+        {
+          "label": "Legs",
+          "sets": 312
+        },
+        {
+          "label": "Chest",
+          "sets": 240
+        },
+        {
+          "label": "Back",
+          "sets": 228
+        },
+        {
+          "label": "Shoulders",
+          "sets": 150
+        },
+        {
+          "label": "Arms",
+          "sets": 120
+        }
+      ],
+      "monthlyWorkouts": [
+        6,
+        7,
+        8,
+        9,
+        8,
+        7,
+        6,
+        5,
+        8,
+        9,
+        10,
+        7
+      ],
+      "strongestMonth": {
+        "month": 11,
+        "workouts": 10
+      },
+      "weekdayWorkouts": [
+        14,
+        18,
+        15,
+        12,
+        13,
+        10,
+        8
+      ],
+      "favoriteWeekday": {
+        "isodow": 2,
+        "workouts": 18
+      },
+      "heaviestLift": {
+        "exerciseName": "Deadlift",
+        "weightKg": 140,
+        "reps": 3,
+        "date": "2026-09-18"
+      },
+      "firstWorkout": {
+        "date": "2026-01-05",
+        "exerciseName": "Back Squat"
+      }
+    }
+  },
+  {
+    "id": "beast",
+    "name": "Blake Beast",
+    "username": "blake_beast",
+    "userId": "00000000-0000-4000-8000-000000000003",
+    "stats": {
+      "year": 2026,
+      "activeMonths": 12,
+      "goalWeeksMet": 45,
+      "totalHoldSec": 1500,
+      "recordsCount": 60,
+      "crew": {
+        "members": 7,
+        "workouts": 1240,
+        "liftedKg": 6420000
+      },
+      "firstYear": false,
+      "totalWorkouts": 240,
+      "trainingDays": 236,
+      "activeWeeks": 51,
+      "longestWeekStreak": 30,
+      "totalSets": 3900,
+      "totalReps": 38000,
+      "totalLiftedKg": 1850000,
+      "exerciseCount": 41,
+      "favoriteExercise": {
+        "name": "Deadlift",
+        "sessions": 96
+      },
+      "topExercises": [
+        {
+          "name": "Deadlift",
+          "sessions": 96
+        },
+        {
+          "name": "Back Squat",
+          "sessions": 90
+        },
+        {
+          "name": "Bench Press",
+          "sessions": 88
+        },
+        {
+          "name": "Barbell Row",
+          "sessions": 70
+        },
+        {
+          "name": "Overhead Press",
+          "sessions": 64
+        }
+      ],
+      "topMuscleGroups": [
+        {
+          "label": "Legs",
+          "sets": 1100
+        },
+        {
+          "label": "Back",
+          "sets": 900
+        },
+        {
+          "label": "Chest",
+          "sets": 760
+        },
+        {
+          "label": "Shoulders",
+          "sets": 540
+        },
+        {
+          "label": "Arms",
+          "sets": 400
+        }
+      ],
+      "monthlyWorkouts": [
+        18,
+        20,
+        22,
+        21,
+        20,
+        19,
+        18,
+        17,
+        22,
+        23,
+        21,
+        19
+      ],
+      "strongestMonth": {
+        "month": 10,
+        "workouts": 23
+      },
+      "weekdayWorkouts": [
+        40,
+        38,
+        36,
+        34,
+        42,
+        30,
+        20
+      ],
+      "favoriteWeekday": {
+        "isodow": 5,
+        "workouts": 42
+      },
+      "heaviestLift": {
+        "exerciseName": "Deadlift",
+        "weightKg": 260,
+        "reps": 2,
+        "date": "2026-10-09"
+      },
+      "firstWorkout": {
+        "date": "2026-01-02",
+        "exerciseName": "Deadlift"
+      }
+    }
+  },
+  {
+    "id": "bodyweight",
+    "name": "Bailey Bodyweight",
+    "username": "bailey_bodyweight",
+    "userId": "00000000-0000-4000-8000-000000000004",
+    "stats": {
+      "year": 2026,
+      "activeMonths": 12,
+      "goalWeeksMet": 18,
+      "totalHoldSec": 5400,
+      "recordsCount": 9,
+      "crew": {
+        "members": 3,
+        "workouts": 150,
+        "liftedKg": 98000
+      },
+      "firstYear": false,
+      "totalWorkouts": 70,
+      "trainingDays": 70,
+      "activeWeeks": 36,
+      "longestWeekStreak": 9,
+      "totalSets": 700,
+      "totalReps": 9000,
+      "totalLiftedKg": 3400,
+      "exerciseCount": 5,
+      "favoriteExercise": {
+        "name": "Pull-up",
+        "sessions": 52
+      },
+      "topExercises": [
+        {
+          "name": "Pull-up",
+          "sessions": 52
+        },
+        {
+          "name": "Dip",
+          "sessions": 44
+        },
+        {
+          "name": "Plank",
+          "sessions": 30
+        }
+      ],
+      "topMuscleGroups": [
+        {
+          "label": "Back",
+          "sets": 300
+        },
+        {
+          "label": "Chest",
+          "sets": 240
+        },
+        {
+          "label": "Core",
+          "sets": 160
+        }
+      ],
+      "monthlyWorkouts": [
+        5,
+        6,
+        6,
+        7,
+        6,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "strongestMonth": {
+        "month": 4,
+        "workouts": 7
+      },
+      "weekdayWorkouts": [
+        14,
+        10,
+        12,
+        10,
+        12,
+        6,
+        6
+      ],
+      "favoriteWeekday": {
+        "isodow": 1,
+        "workouts": 14
+      },
+      "heaviestLift": null,
+      "firstWorkout": {
+        "date": "2026-01-03",
+        "exerciseName": "Pull-up"
+      }
+    }
+  },
+  {
+    "id": "edge",
+    "name": "Eddie Edge",
+    "username": "eddie_edge",
+    "userId": "00000000-0000-4000-8000-000000000005",
+    "stats": {
+      "year": 2026,
+      "activeMonths": 3,
+      "goalWeeksMet": 0,
+      "totalHoldSec": 0,
+      "recordsCount": 0,
+      "crew": null,
+      "firstYear": true,
+      "totalWorkouts": 3,
+      "trainingDays": 3,
+      "activeWeeks": 3,
+      "longestWeekStreak": 1,
+      "totalSets": 9,
+      "totalReps": 90,
+      "totalLiftedKg": 900,
+      "exerciseCount": 2,
+      "favoriteExercise": {
+        "name": "Single Arm Cable Crossover Rotation Hold",
+        "sessions": 3
+      },
+      "topExercises": [
+        {
+          "name": "Single Arm Cable Crossover Rotation Hold",
+          "sessions": 3
+        },
+        {
+          "name": "Squat",
+          "sessions": 2
+        }
+      ],
+      "topMuscleGroups": [
+        {
+          "label": "Other",
+          "sets": 6
+        },
+        {
+          "label": "Legs",
+          "sets": 3
+        }
+      ],
+      "monthlyWorkouts": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "strongestMonth": null,
+      "weekdayWorkouts": [
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "favoriteWeekday": null,
+      "heaviestLift": {
+        "exerciseName": "Single Arm Cable Crossover Rotation Hold",
+        "weightKg": 40,
+        "reps": 10,
+        "date": "2026-03-09"
+      },
+      "firstWorkout": {
+        "date": "2026-03-09",
+        "exerciseName": "Single Arm Cable Crossover Rotation Hold"
+      }
+    }
+  }
+]
