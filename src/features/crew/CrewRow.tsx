@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
-import { Avatar } from '../../components/Avatar'
 import { Card } from '../../components/Card'
 import { EmptyValue } from '../../components/EmptyValue'
+import { LivingBlob } from '../../components/LivingBlob'
 import { ProgressRing } from '../../components/ProgressRing'
 import { RollingNumber } from '../../components/RollingNumber'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease } from '../../lib/motion'
+import { crewMood } from '../blob/mood'
 import { displayName, rowAriaLabel, subline, thisWeekCount, type CrewRow as Row, type CrewTag } from './crew'
 
 export function TagChip({ tag }: { tag: CrewTag }) {
@@ -59,7 +60,16 @@ export function CrewRow({ row, today, tag, showCounts, ringReady, animate, onOpe
   return (
     <Card pressable compact onClick={onOpen} aria-label={rowAriaLabel(row, today, showCounts ? tag : null, showCounts)} className="min-h-18">
       <span className="flex items-center gap-3">
-        <Avatar username={row.username} size="m" ring={row.is_me} />
+        {/* The face only repeats this row's text: the tag chip and "Goal met" (spec 16 section 5.3) */}
+        <LivingBlob
+          username={row.username}
+          size="m"
+          ring={row.is_me}
+          panel="crew"
+          own={row.is_me}
+          playList="rows"
+          mood={crewMood({ plain: false, tag, goalMet: sub.goalMet, showCounts })}
+        />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex items-center gap-2">
             <span className="type-title-s truncate text-text-hi">{displayName(row)}</span>

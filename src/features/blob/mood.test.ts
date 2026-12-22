@@ -1,7 +1,8 @@
 // Run with `npm test` (node's built-in runner, no extra dependency).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { RESTING_DAYS_OWN, POSES, crewMood, expressionOf, ownMood, summaryMood, type OwnMoodInput } from './mood.ts'
+import { RESTING_DAYS_OWN, POSES, crewMood, expressionOf, ownMood, type OwnMoodInput } from './mood.ts'
+import { summaryMood } from './summaryMood.ts'
 
 const TODAY = '2026-12-22'
 const base: OwnMoodInput = { ready: true, goal: 3, count: 1, lastDate: '2026-12-20', today: TODAY, awake: false }

@@ -43,7 +43,7 @@ export function pickScene(random: () => number = Math.random): SceneKind {
  * one may react, then both return to their data face. Returns null under reduced motion: no scenes then.
  * Call inside useGSAP / contextSafe so unmount kills it.
  */
-export function buildScene(kind: SceneKind, a: BlobHandle, b: BlobHandle, axis: Axis, reduced: boolean): Scene | null {
+export function buildScene(kind: SceneKind, a: BlobHandle, b: BlobHandle, axis: Axis, reduced: boolean, reactor: 'a' | 'b' = 'a'): Scene | null {
   if (reduced) return null
   const vertical = axis === 'vertical'
   const tl = gsap.timeline()
@@ -78,14 +78,16 @@ export function buildScene(kind: SceneKind, a: BlobHandle, b: BlobHandle, axis: 
     tl.call(() => blob.setPose(pose), [], at)
     tl.to(blob.body, { ...settle, duration: duration.base, ease: ease.soft }, at)
   }
+  // a and b only fix who looks up or down; either one may be the blob that reacts first (the scheduler flips a coin)
+  const [first, second] = reactor === 'a' ? [a, b] : [b, a]
   let end = lookEnd
   if (kind === 'wink') {
-    pop(a, 'wink', lookEnd)
-    relax(b, 'happy', lookEnd + duration.fast)
+    pop(first, 'wink', lookEnd)
+    relax(second, 'happy', lookEnd + duration.fast)
     end = lookEnd + play.reactHold
   } else if (kind === 'wow') {
-    pop(a, 'wow', lookEnd)
-    relax(b, 'happy', lookEnd + play.answerDelay)
+    pop(first, 'wow', lookEnd)
+    relax(second, 'happy', lookEnd + play.answerDelay)
     end = lookEnd + play.reactHold
   } else if (kind === 'giggle') {
     const wiggle = (blob: BlobHandle, at: number) => {
@@ -94,8 +96,8 @@ export function buildScene(kind: SceneKind, a: BlobHandle, b: BlobHandle, axis: 
       const steps = play.wiggle.map((rotation) => ({ rotation, duration: play.wiggleStep, ease: ease.soft }))
       tl.to(blob.body, { keyframes: steps }, at)
     }
-    wiggle(a, lookEnd)
-    wiggle(b, lookEnd + play.giggleStagger)
+    wiggle(first, lookEnd)
+    wiggle(second, lookEnd + play.giggleStagger)
     end = lookEnd + play.reactHold
   }
 
@@ -112,6 +114,28 @@ export function buildScene(kind: SceneKind, a: BlobHandle, b: BlobHandle, axis: 
     gsap.set(bodies, { clearProps: 'transform' })
     a.setPose(null)
     b.setPose(null)
+  }
+  return { timeline: tl, cancel }
+}
+
+/**
+ * BL8: every running crew blob hops once while "EVERYONE HIT THEIR GOAL" builds, in DOM order with the
+ * non-uniform row delays (later blobs reuse the last one). Pose unchanged. Null under reduced motion (the gold line carries it).
+ */
+export function buildCrewHop(blobs: readonly BlobHandle[], reduced: boolean): Scene | null {
+  if (reduced || blobs.length === 0) return null
+  const { rowDelays } = sequence.crew
+  const bodies = blobs.map((b) => b.body)
+  const tl = gsap.timeline()
+  gsap.set(bodies, { transformOrigin: '50% 100%' })
+  blobs.forEach((blob, i) => {
+    const at = rowDelays[Math.min(i, rowDelays.length - 1)] ?? 0
+    tl.to(blob.body, { y: sequence.blob.crewHopY, duration: duration.fast, ease: ease.snappy }, at)
+    tl.to(blob.body, { y: 0, duration: duration.slow, ease: ease.bouncy, clearProps: 'transform' }, at + duration.fast)
+  })
+  const cancel = () => {
+    tl.kill()
+    gsap.set(bodies, { clearProps: 'transform' })
   }
   return { timeline: tl, cancel }
 }

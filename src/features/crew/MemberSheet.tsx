@@ -1,16 +1,17 @@
 import { useMemo } from 'react'
 import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
-import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/Button'
+import { LivingBlob } from '../../components/LivingBlob'
 import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
 import { useSignedIn } from '../auth/useAuth'
 import { readCatalogCache } from '../exercises/catalog'
+import { crewMood } from '../blob/mood'
 import { useToday } from '../workouts/useToday'
 import { weekStartOf } from '../workouts/week'
 import { CardioBlock, DaysBlock, MuscleBlock, RecordsBlock, ThisWeekBlock, WeeksBlock } from './MemberBlocks'
 import { TagChip } from './CrewRow'
-import { displayName, tagFor, viewerShares, withOwnPending } from './crew'
+import { displayName, subline, tagFor, viewerShares, withOwnPending } from './crew'
 import { useCrew, useOwnPendingDates } from './useCrew'
 import { useCrewMember } from './useCrewMember'
 
@@ -106,7 +107,15 @@ export function MemberSheet({ params }: { tab: TabId; params: Record<string, str
       ) : null}
 
       <div className="flex items-center gap-4">
-        <Avatar username={row.username} size="l" ring={isMe} />
+        {/* Same rule as the row: the face repeats the tag chip and the "Goal met" line of THIS WEEK below */}
+        <LivingBlob
+          username={row.username}
+          size="l"
+          ring={isMe}
+          label={isMe ? 'Your blob' : `${name}'s blob`}
+          own={isMe}
+          mood={crewMood({ plain: !full, tag, goalMet: full && subline(row, today).goalMet, showCounts: !stale })}
+        />
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="type-title-l text-text-hi [overflow-wrap:anywhere]">{name}</h2>
           <p className="type-body-s text-text-low">

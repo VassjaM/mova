@@ -3,7 +3,9 @@ import { useReducedMotion } from '../animations/useReducedMotion'
 import { ShellContext } from '../app/ShellContext'
 import type { TabId } from '../app/tabs'
 import { registerBlob, type BlobRegistration } from '../features/blob/blobRegistry'
+import { CrewPlayContext } from '../features/blob/crewPlayContext'
 import type { BlobPose, Mood } from '../features/blob/mood'
+import { useGazeFollow } from '../features/blob/useGazeFollow'
 import { wakeBlob } from '../features/blob/useOwnMood'
 import { gsap, useGSAP } from '../lib/gsap'
 import { duration, ease, sequence } from '../lib/motion'
@@ -32,6 +34,8 @@ export interface LivingBlobProps {
   panel?: TabId
   /** Your own blob takes a running slot first when more blobs are on screen than the cap allows. */
   own?: boolean
+  /** Crew only: the list this blob belongs to. Blobs are play neighbours (and hop together) inside the Crew panel; the key carries no data. */
+  playList?: string
   ring?: boolean
   /** Fires one cheer when it changes to a new cue. */
   cheer?: CheerCue | null
@@ -43,13 +47,14 @@ export interface LivingBlobProps {
  * With a `label` it is a real button: press squashes it, a tap hops with a happy face, then a wink, rapid taps giggle.
  * Our motion runs on the wrapper (`transform`, composited); the library animates the SVG itself.
  */
-export function LivingBlob({ username, size, mood = 'idle', label, panel, own = false, ring = false, cheer = null }: LivingBlobProps) {
+export function LivingBlob({ username, size, mood = 'idle', label, panel, own = false, playList, ring = false, cheer = null }: LivingBlobProps) {
   const rootRef = useRef<HTMLElement>(null)
   const bodyRef = useRef<HTMLSpanElement>(null)
   const descId = useId()
   const prefs = usePrefs()
   const reduced = useReducedMotion()
   const shell = useContext(ShellContext)
+  const crewPlay = useContext(CrewPlayContext)
   const still = !prefs.livingBlobs || reduced
   const covered = panel !== undefined && shell !== null && (shell.tab !== panel || shell.sheetOpen)
   const allowed = !still && !covered
@@ -57,11 +62,16 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
   const [running, setRunning] = useState(false)
   // A tap or cheer face on top of the data face; null = show the data face
   const [reaction, setReaction] = useState<BlobPose | null>(null)
+  // A face from the crew hop or play scene (never data); null = none
+  const [playPose, setPlayPose] = useState<BlobPose | null>(null)
   // Latest values for timer callbacks that outlive a render
   const live = useRef({ running, still })
   useEffect(() => {
     live.current = { running, still }
   })
+
+  // Big blobs only, fine pointer only, only while running (own lazy chunk)
+  useGazeFollow(rootRef, { size, running, still, seed: username })
 
   const registration = useRef<BlobRegistration | null>(null)
   useEffect(() => {
@@ -77,6 +87,16 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
   useEffect(() => {
     registration.current?.setAllowed(allowed)
   }, [allowed, username])
+
+  // Crew blobs hand the group only a handle: wrapper, pose setter, running state (spec 16 section 6.3)
+  useEffect(() => {
+    const body = bodyRef.current
+    if (!crewPlay || !playList || !body) return
+    return crewPlay.register({ list: playList, body, setPose: setPlayPose, isRunning: () => live.current.running })
+  }, [crewPlay, playList, username])
+  useEffect(() => {
+    crewPlay?.changed()
+  }, [crewPlay, running])
 
   const tap = useRef({
     down: null as { x: number; y: number } | null,
@@ -217,13 +237,14 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
     { dependencies: [cheer], scope: rootRef },
   )
 
-  const classes = ['inline-block', 'rounded-full', still ? 'blob-still' : '', running ? '' : 'blob-paused', label ? 'blob-button' : ''].join(' ')
-  const face = reaction ?? mood
+  // Non-interactive blobs (crew rows) are flex boxes, so no line-height strut adds height under the 40 px blob
+  const classes = [label ? 'inline-block' : 'inline-flex', 'rounded-full', still ? 'blob-still' : '', running ? '' : 'blob-paused', label ? 'blob-button' : ''].join(' ')
+  const face = reaction ?? playPose ?? mood
 
   if (!username?.trim()) return <Avatar size={size} />
 
   const body = (
-    <span ref={bodyRef} data-blob-body className="inline-block">
+    <span ref={bodyRef} data-blob-body className={label ? 'inline-block' : 'flex'}>
       <Avatar username={username} size={size} ring={ring} animated expression={face} />
     </span>
   )

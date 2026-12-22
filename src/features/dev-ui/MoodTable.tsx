@@ -1,5 +1,6 @@
 import { Avatar } from '../../components/Avatar'
-import { crewMood, ownMood, summaryMood, type CrewMoodInput, type Mood, type OwnMoodInput, type SummaryMoodInput } from '../blob/mood'
+import { crewMood, ownMood, type CrewMoodInput, type Mood, type OwnMoodInput } from '../blob/mood'
+import { summaryMood, type SummaryMoodInput } from '../blob/summaryMood'
 import { Caption, Note } from './Section'
 
 // Fake inputs only: nothing here reads storage or the network. A Monday, like the Crew fixtures.

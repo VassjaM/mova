@@ -1,7 +1,7 @@
 import { useId, useRef } from 'react'
 import { useReducedMotion } from '../../animations/useReducedMotion'
-import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/Button'
+import { LivingBlob } from '../../components/LivingBlob'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { displayName, type CrewRow } from './crew'
@@ -48,7 +48,7 @@ export function CrewBreakGroup({ rows, open, onToggle, onOpenMember }: Props) {
               aria-label={`${row.is_me ? 'You' : displayName(row)}. Open`}
               className="pressable flex min-h-14 w-full items-center gap-3 rounded-m px-1 text-left"
             >
-              <Avatar username={row.username} size="s" ring={row.is_me} />
+              <LivingBlob username={row.username} size="s" ring={row.is_me} panel="crew" own={row.is_me} playList="break" />
               <span className="type-body-m min-w-0 truncate text-text-mid">{row.is_me ? 'You' : displayName(row)}</span>
             </button>
           </li>
