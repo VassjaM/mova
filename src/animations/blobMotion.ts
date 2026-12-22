@@ -3,7 +3,7 @@
  * They only see blob handles (an element and a pose setter), never crew data (privacy guard, §6.3).
  * Our motion runs on the HTML wrapper (`transform`, composited); the library animates the SVG itself.
  */
-import type { BlobPose } from '../features/blob/mood'
+import type { PlayFace } from '../features/blob/mood'
 import { gsap } from '../lib/gsap'
 import { duration, ease, sequence } from '../lib/motion'
 
@@ -13,7 +13,7 @@ const play = sequence.blob.play
 export interface BlobHandle {
   /** The wrapper (`data-blob-body`), not the SVG. */
   body: HTMLElement
-  setPose: (pose: BlobPose | null) => void
+  setPose: (pose: PlayFace | null) => void
 }
 
 export type SceneKind = keyof typeof play.scenes
@@ -23,8 +23,8 @@ export type Axis = 'vertical' | 'horizontal'
 
 export interface Scene {
   timeline: gsap.core.Timeline
-  /** Stops at once and puts both blobs back (poses and transforms). */
-  cancel: () => void
+  /** Stops and puts both blobs back (poses and transforms): at once, or with `smooth` gliding home in `duration.fast` (input while the scene is visible). */
+  cancel: (smooth?: boolean) => void
 }
 
 /** Weighted random scene, uniform for everyone (no data input). */
@@ -69,12 +69,12 @@ export function buildScene(kind: SceneKind, a: BlobHandle, b: BlobHandle, axis: 
   // 2. Reaction (Hello has none)
   const settle = { xPercent: 0, yPercent: 0, rotation: 0 }
   // The reacting blob hops from its glance position and lands in place
-  const pop = (blob: BlobHandle, pose: BlobPose, at: number) => {
+  const pop = (blob: BlobHandle, pose: PlayFace, at: number) => {
     tl.call(() => blob.setPose(pose), [], at)
     tl.to(blob.body, { yPercent: play.popY, xPercent: 0, rotation: 0, duration: duration.fast, ease: ease.snappy }, at)
     tl.to(blob.body, { yPercent: 0, duration: duration.slow, ease: ease.bouncy }, at + duration.fast)
   }
-  const relax = (blob: BlobHandle, pose: BlobPose, at: number) => {
+  const relax = (blob: BlobHandle, pose: PlayFace, at: number) => {
     tl.call(() => blob.setPose(pose), [], at)
     tl.to(blob.body, { ...settle, duration: duration.base, ease: ease.soft }, at)
   }
@@ -109,11 +109,12 @@ export function buildScene(kind: SceneKind, a: BlobHandle, b: BlobHandle, axis: 
   tl.to(bodies, { ...settle, duration: duration.slow, ease: ease.soft }, end)
   tl.call(() => void gsap.set(bodies, { clearProps: 'transform' }), [], end + duration.slow)
 
-  const cancel = () => {
+  const cancel = (smooth = false) => {
     tl.kill()
-    gsap.set(bodies, { clearProps: 'transform' })
     a.setPose(null)
     b.setPose(null)
+    if (smooth) gsap.to(bodies, { ...settle, duration: duration.fast, ease: ease.snappy, overwrite: true, clearProps: 'transform' })
+    else gsap.set(bodies, { clearProps: 'transform' })
   }
   return { timeline: tl, cancel }
 }

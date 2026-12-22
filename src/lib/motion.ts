@@ -170,6 +170,8 @@ export const sequence = {
     crewHopY: -4, // BL8: crew blobs hop small when everyone hit their goal
     wiggle: [0, 4, -4, 3, 0], // BL5: rotate keyframes in degrees (first value = start)
     reactHold: 1.2, // s: a reaction face stays this long (BL4, BL5, BL7)
+    // BL12: a running blob rests on idle and shows its happy / wink data face as a short moment (random per blob, same for everyone)
+    moment: { first: [1, 3], gap: [6, 14], hold: 1.6 }, // s: first after, then every, shown for
     wowHold: 0.6, // s: "wow" before happy on a record (summary, spec 16 section 5.4)
     rapidTaps: 3, // BL5: this many taps ...
     rapidWindow: 1.5, // s: ... within this window = giggle

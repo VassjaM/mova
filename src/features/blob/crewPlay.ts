@@ -34,7 +34,8 @@ export interface CrewPlayController extends CrewPlay {
 
 /** A running scene or hop, as far as the scheduler cares. */
 export interface ActiveScene {
-  cancel: () => void
+  /** `smooth`: glide back instead of snapping (a scroll or tap during a visible scene). */
+  cancel: (smooth?: boolean) => void
   /** Called once when it has played to the end. */
   onDone: (done: () => void) => void
 }
@@ -148,8 +149,8 @@ export function createCrewPlay({
     if (timer !== null) clearTimer(timer)
     timer = null
   }
-  const cancelScene = () => {
-    scene?.active.cancel()
+  const cancelScene = (smooth = false) => {
+    scene?.active.cancel(smooth)
     scene = null
   }
   const arm = (range: readonly [number, number]) => {
@@ -208,7 +209,7 @@ export function createCrewPlay({
   const onInput = () => {
     lastInput = now()
     if (scene) {
-      cancelScene()
+      cancelScene(true)
       arm(timing.gap)
     }
   }
