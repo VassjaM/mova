@@ -1,6 +1,7 @@
 # Spec 12 – Cardio
 
-> Status: **Approved v2 (user, 2026-12-22).** All 13 questions of Draft v1 are answered (decisions in **§0**). v2 changes: decisions folded into the body; live tracking (GPS, live timer) and imports (Apple Health, Strava, …) are **permanent non-goals**, not later items (§1, §2.3, §21.3); the required fixes to existing behaviour are collected in §9.10; release number moved to 1.3.0 because the landing page (spec 11) ships as 1.2.0.
+> Status: **Released in v1.3.0 (2026-12-22): smoke test 51/51 PASS, iPhone checklist passed; the user keeps the two Today buttons START WORKOUT + LOG CARDIO.** Amended after review 12 (`docs/reviews/12-cardio-review.md` §3–§4): §6.2.1 hold disabled at 0:00 (M2), §8 C4 wording (instant out, `fast` in), §9.5 `metric` in `crew_member` record rows and `days[].cardio` (M4, decision 7), §9.7 optional `SetValues` fields (decision 3), §11.1 `timeInput.ts` moved to `src/lib/` (N1), §11.3 quick sheet uses the shared record functions (M3), §12 ± labels (S2), §14 / acceptance 22 bundle budget ≤ 5 kB gzip for this phase (decision 1).
+> Previous status: **Approved v2 (user, 2026-12-22).** All 13 questions of Draft v1 are answered (decisions in **§0**). v2 changes: decisions folded into the body; live tracking (GPS, live timer) and imports (Apple Health, Strava, …) are **permanent non-goals**, not later items (§1, §2.3, §21.3); the required fixes to existing behaviour are collected in §9.10; release number moved to 1.3.0 because the landing page (spec 11) ships as 1.2.0.
 > Author: advisor · Date: 2026-12-21 (v1), 2026-12-22 (v2) · Branch: `feature/cardio` (from `staging`, after the landing page is merged to `staging`) · Release: **1.3.0** (MINOR, new feature; 1.2.0 is the landing page, spec 11. If the landing page is not released first, this becomes the next free MINOR version)
 > Sources: `CLAUDE.md` (rule "Units: kg only") · PLAN.md §2 ("Later: Cardio/running"), §7, §8, §9, §16 ("Cardio … needs its own planning before any spec") · `docs/NEXT.md` · `docs/decisions.md` (2026-12-16 units, 2026-12-18 cardio out of v1, week model, volume, 2026-12-21 crew rules, 2026-12-22 no PWA / code-splitting) · specs 06 (§0 Q13, §4.4, §9.3–9.4, §10), 07 (§4.4, §4.12, §7.5–7.6, §9.2), 08 (§0 Q3, §4, §7, §8.3 P1–P7), 09 (§9.2), 10 (§3) · `supabase/migrations/20261217000400_focus_flow.sql`, `…0500_progress_goals.sql`, `…0600_crew.sql`, `…0700_wrapped.sql` · `src/features/exercises/{types,catalog}.ts` and the 20 files that branch on `ExerciseKind` · web research §2 (sources in §22).
 > Numbering: spec 11 is the landing page (`docs/specs/11-landing.md`); nothing in this spec depends on it.
@@ -182,7 +183,7 @@ All screens use only tokens, `type-*` utilities and existing components (`Steppe
 
 ### 6.1 LOG CARDIO sheet (`/:tab/cardio`, sheet id `cardio`, `CardioSheet.tsx`)
 
-**Entry point:** Today's CTA area: **LOG CARDIO** (`secondary m`, full width, below START WORKOUT; in the aside on wide tiers). Shown **only when START WORKOUT is shown** (no open or closed draft): with a draft, cardio goes into that workout instead, so one session never becomes two workouts by accident. A direct URL with a draft redirects like `/:tab/start` does (to `/workout`).
+**Entry point:** Today's CTA area: **LOG CARDIO** (`secondary m`, full width, below START WORKOUT; in the aside on wide tiers). After the 1.3.0 iPhone test the user keeps these two buttons as they are (2026-12-22). Shown **only when START WORKOUT is shown** (no open or closed draft): with a draft, cardio goes into that workout instead, so one session never becomes two workouts by accident. A direct URL with a draft redirects like `/:tab/start` does (to `/workout`).
 
 | Block | Content |
 |---|---|
@@ -228,7 +229,7 @@ All screens use only tokens, `type-*` utilities and existing components (`Steppe
 | Switch | `SegmentedControl` (`secondary s` segments, `aria-pressed`), part of the sliding exercise area, `data-swipe-ignore` |
 | Steppers | `CardioInputs` (§6.2.2), `layout="column"` for distance + time, `layout="row"` for time only |
 | Derived line | As §6.1. Hidden while distance is "–". At viewport height < 700 px it is hidden (the chip and summary still show pace) so the hold button never moves |
-| Hold button | `label` "Log entry, 5.2 kilometres in 28 minutes 30 seconds, treadmill". `announcement` "Entry logged. Pace 5 minutes 29 seconds per kilometre." Helper after the first entry: "HOLD TO LOG ANOTHER ENTRY" |
+| Hold button | `label` "Log entry, 5.2 kilometres in 28 minutes 30 seconds, treadmill". `announcement` "Entry logged. Pace 5 minutes 29 seconds per kilometre." Helper after the first entry: "HOLD TO LOG ANOTHER ENTRY". **Disabled while the time is 0:00** with the helper "ADD A TIME TO LOG"; in edit mode SAVE CHANGES is disabled the same way (amended after review 12 M2: a 0 s entry would make the server refuse the whole workout, strength sets included) |
 | Planned sets | Cardio exercises have `targetSets = 1`; the overview's planned-sets stepper is hidden for them. Overview row meta: "5.20 km · 28:30" / "Not started" |
 | Edit an entry | As spec 06 §4.4.4 (tap chip → edit mode with the entry's values, incl. the switch) |
 | Rest timer (times on) | Not started after a cardio entry (a cardio entry is not a set between sets) |
@@ -329,7 +330,7 @@ cardio: {
 | C1 | Distance / time value change | ± tap, auto-repeat, typed commit, activity switch prefill | existing `RollingNumber` digit roll (spec 06 F7); ":" and "." slots do not roll | `fast` | `snappy` | instant swap (existing) |
 | C2 | Derived pace / speed line | Any value change | **not animated** (text swap): it changes on every ± tap, Emil's frequency rule | – | – | – |
 | C3 | Switch OUTDOOR / TREADMILL | Segment tap | existing `SegmentedControl` behaviour (background / colour) | existing | `ease.color` | existing (colour only) |
-| C4 | Activity change in the quick sheet | Activity chip tap | chip background colour (`fast`, `ease.color`); the inputs block crossfades: opacity 1 → 0 → 1 while the field set changes (distance column / switch appear or disappear); no height animation, the content below moves at once | 2 × `fast` | `snappy` | opacity only, same |
+| C4 | Activity change in the quick sheet | Activity chip tap | chip background colour (`fast`, `ease.color`); the inputs block swaps: the old field set leaves **instantly** (opacity 0 at once), the new field set fades in opacity 0 → 1 (distance column / switch appear or disappear); no height animation, the content below moves at once (amended after review 12: exit faster than entry, never two field sets at once) | out instant, in `fast` | `snappy` | opacity only, same |
 | C5 | New entry chip, gold PR chip | Hold completes | existing spec 06 F10 / spec 07 R1 | existing | existing | existing |
 | C6 | Quick sheet saved (+ record) | SAVE succeeds | label morph SAVE → SAVED (A8: opacity + `blur(--blur-morph)`); with a record: gold `label` line "NEW RECORD · LONGEST 12.10 KM" opacity 0 → 1, `y` 4 → 0, then the sheet closes after `prHold` | morph `fast`; line `base` | morph `ease`; line `snappy` | morph opacity only; line opacity only; same hold time (the text must be readable) |
 | C7 | Card arrives on Today | Quick sheet closes after SAVE | existing F20 (Flip, spec 10) | existing | existing | existing |
@@ -340,7 +341,7 @@ cardio: {
 
 **Not animated on purpose:** the derived line, the plausibility hint, typed digits filling from the right, the day chips' content, the "1 LOGGED" label (it swaps), the CARDIO tile appearing or disappearing when data change.
 
-**Quality gate (0.25× slow motion):** C4 never shows two field sets at once (crossfade through 0); C6's gold line is fully readable before the sheet moves; C8's time count-up ends exactly on "28:30" (no "28:29.6"); the hold button sits at the same position on a cardio and a strength exercise of the same workout (layout check at 375 × 667 and 390 × 844).
+**Quality gate (0.25× slow motion):** C4 never shows two field sets at once (the old set is gone before the new one fades in); C6's gold line is fully readable before the sheet moves; C8's time count-up ends exactly on "28:30" (no "28:29.6"); the hold button sits at the same position on a cardio and a strength exercise of the same workout (layout check at 375 × 667 and 390 × 844).
 
 ---
 
@@ -408,7 +409,7 @@ Functions whose **result columns change** must be dropped and re-created (`creat
 | `exercise_records` | + `max_distance_m`, `best_sec_per_km` (drop / create) |
 | `recent_records` and `private.member_records` | new PR type **`'distance'`** (`max_distance_m > prev`); type order everywhere becomes `weight, e1rm, reps, added, distance, duration` (also in `crew_member`'s `array_position`). Keep both in sync (spec 08 C9 must still return 0 rows). The existing `'duration'` type stays generic in SQL (it already picks up cardio `duration_sec`, which is wanted: "longest time"), but the wording must depend on the kind (§9.10 F1) |
 | `crew_overview` | `week_sets` non-cardio only; + `week_cardio_sec int[]` (12 weeks, newest first, null before joining, same rules as `week_counts`), **null for invisible members** (reciprocity, `case when m.visible`). `week_lifted_kg` formula unchanged (cardio has no reps → 0). Drop / create |
-| `crew_member` | `days[].sets` non-cardio, `days[].muscle_groups` without cardio, + `days[].cardio` `[{ exercise_name, distance_m, duration_sec }]` (per activity per day, summed; `exercise_name` null for own activities); `muscle_sets` without cardio; + top-level `cardio` `[{ exercise_name, metric, entries, distance_m, duration_sec }]` for this week; records incl. `'distance'` and + `kind` per record row (also for own activities, whose name stays null; the kind is not identifying) so the client can word `'duration'` as "Longest time" vs. "Longest hold" (§9.10 F1). **Never** `indoor`, `logged_at` or per-entry rows. Same signature (`create or replace`) |
+| `crew_member` | `days[].sets` non-cardio, `days[].muscle_groups` without cardio, + `days[].cardio` `[{ exercise_name, metric, distance_m, duration_sec }]` (per activity per day, summed; `exercise_name` null for own activities); `muscle_sets` without cardio; + top-level `cardio` `[{ exercise_name, metric, entries, distance_m, duration_sec }]` for this week; records incl. `'distance'` and + `kind` **and `metric`** per record row (also for own activities, whose name stays null; kind and metric are not identifying: they are the same for everyone using that activity) so the client can word `'duration'` as "Longest time" vs. "Longest hold" (§9.10 F1) and show km vs. m without guessing from the name (amended after review 12 M4 / decision 7; `metric` null for non-cardio rows, unknown values parsed as null). **Never** `indoor`, `logged_at` or per-entry rows. Same signature (`create or replace`) |
 | `get_wrapped_stats` | `totalHoldSec` sums **timed** sets only (today it would sum cardio; required fix F2, §9.10); `totalSets` and `topMuscleGroups` exclude cardio. No new keys in MVP (§21.2). **Must ship in the same migration**: the Wrapped window is open until 31 Jan |
 | `wrapped_crew_stats` | unchanged (lifted kg only; cardio adds 0) |
 
@@ -416,7 +417,7 @@ Functions whose **result columns change** must be dropped and re-created (`creat
 The 10 activities of §3 with `user_id null`, slug, name, `kind 'cardio'`, `muscle_group 'cardio'`, `cardio_metric`, `indoor_option`. `on conflict (slug) do update set name = excluded.name` only (kind, metric and option never change once sets exist; a later correction is its own migration).
 
 ### 9.7 Types
-`src/lib/database.types.ts` (hand-written): the new columns, the changed function results. `ExerciseKind` gains `'cardio'`; `CatalogExercise` gains `cardioMetric` and `indoorOption`; `SetValues` gains `distanceM: number | null` and `indoor: boolean | null`. **`toKind()` in `catalog.ts` must map `'cardio'`** (today any unknown kind becomes `'weighted'`; required fix F3, §9.10).
+`src/lib/database.types.ts` (hand-written): the new columns, the changed function results. `ExerciseKind` gains `'cardio'`; `CatalogExercise` gains `cardioMetric` and `indoorOption`; `SetValues` gains **optional** `distanceM?: number | null` and `indoor?: boolean | null` (amended after review 12 decision 3: drafts and outbox items from 1.1.0 / 1.2.0 do not have the keys, §9.8; always read them with `?? null`). **`toKind()` in `catalog.ts` must map `'cardio'`** (today any unknown kind becomes `'weighted'`; required fix F3, §9.10).
 
 ### 9.8 Outbox and draft compatibility
 - Draft `v` stays **1**. New optional fields (`DraftExercise.cardioMetric`, `.indoorOption`; `SetValues.distanceM`, `.indoor`) default to null when missing, so drafts and outbox items written by pre-cardio versions (1.1.0 / 1.2.0) load unchanged.
@@ -454,14 +455,14 @@ Found while reading the current code (Draft v1 §9.5 / §9.7). Without these, ca
 ### 11.1 Pure modules (unit-tested, no React)
 - `src/features/cardio/format.ts`: `formatDistance(m, metric, context)`, `formatEntryTime(sec)`, `formatTotalTime(sec)`, `formatPace(sec, m, metric)`, `formatSpeed(sec, m)`; all of §4.2.
 - `src/features/cardio/pace.ts`: `secPerKm`, `paceFor(metric)`, `speedKmh`, `plausibilityLimit(slug)`; `PACE_MIN_DISTANCE_M` per metric (1000 / 100 / 500), matching SQL.
-- `src/features/cardio/timeInput.ts`: `digitsToSeconds('2830') = 1710`, `secondsToDigits`, clamping to 24 h.
+- `src/lib/timeInput.ts` (moved from `src/features/cardio/` after review 12 N1, because the generic `Stepper` component uses it): `digitsToSeconds('2830') = 1710`, `secondsToDigits`, clamping to 24 h.
 - `src/features/cardio/indoor.ts`: `INDOOR_LABELS = { treadmill: ['OUTDOOR', 'TREADMILL'], indoor_bike: ['OUTDOOR', 'INDOOR'], pool: ['OPEN WATER', 'POOL'] }`, defaults (pool → true, others → false).
 
 ### 11.2 Changes to existing modules (all files that branch on `ExerciseKind`)
 `catalog.ts` (`toKind`, columns incl. `cardio_metric, indoor_option`, `createExercise` with metric), `types.ts`, `draft.ts`, `suggest.ts` (cardio defaults, last-time text), `summary.ts` (`setVolume` returns 0 for cardio; new `strengthSetCount`, `cardioSeconds`; `vsLastTime` cardio branch), `outbox.ts` (payload + meta), `FocusScreen.tsx`, `SummaryPage.tsx`, `WorkoutDetailSheet.tsx`, `TodayPanel.tsx` (LOG CARDIO, card meta), `ExercisePicker.tsx` (CARDIO chip comes from data), `CreateExerciseForm.tsx` (type CARDIO + metric), `records.ts` (PrType `'distance'`; `prTypesFor` cardio branch: distance (unless `time`) and duration; labels by kind, "Longest time" for cardio vs. "Longest hold" for timed; `Bests.distanceM`; §9.10 F1), `ExerciseList.tsx`, `ExerciseDetailSheet.tsx`, `RecordsTiles.tsx`, `ExerciseChart.tsx` + `chartData.ts` (DISTANCE / TIME / PACE / SPEED, inverted pace), `ExerciseHistory.tsx`, `goal.ts` (no change in counting; verify), `stats.ts` / `StatsDashboard.tsx` (F block, C exclusion), crew `crew.ts` (`SHARED_ITEMS`, totals incl. cardio, own pending outbox cardio for your row), `MemberSheet.tsx`, `crewMember.ts`, `title.ts` (§11.4), `calendar` rows.
 
 ### 11.3 Live PR on cardio
-`liveRecordSet` works per type as today; for cardio the compared values are the entry's `distance_m` and `duration_sec` against `mova.records` (`max_distance_m`, `max_duration_sec`). The quick sheet runs the same check before SAVE to decide C6 (the record must beat the best before this entry; first session = baseline, no record).
+`liveRecordSet` works per type as today; for cardio the compared values are the entry's `distance_m` and `duration_sec` against `mova.records` (`max_distance_m`, `max_duration_sec`). The quick sheet runs the same check before SAVE to decide C6 (the record must beat the best before this entry; first session = baseline, no record). It must reuse the shared functions (`liveRecordSet` for the decision, `recordHeadline` for the gold line and the spoken text), never its own rule: a missing earlier distance counts as 0, exactly like the focus screen and the SQL (amended after review 12 M3).
 
 ### 11.4 Auto title (`title.ts`)
 1. Muscle groups of the workout **without** `cardio`; if any remain → the existing rule.
@@ -488,7 +489,7 @@ SQL `muscle_groups` already excludes `cardio` (§9.5), so client and server agre
 
 ## 12. Accessibility
 
-- Steppers are spinbuttons with `aria-valuetext`: "5.2 kilometres", "1500 metres", "no distance", "28 minutes 30 seconds", "1 hour 5 minutes".
+- Steppers are spinbuttons with `aria-valuetext`: "5.2 kilometres", "1500 metres", "no distance", "28 minutes 30 seconds", "1 hour 5 minutes". The time stepper's − / + buttons read "Decrease time by 1 minute" / "Increase time by 1 minute" (`Stepper` `stepText`, amended after review 12 S2; the step is 60 s, not "60 minutes").
 - Derived line: plain text, read as "Pace 5 minutes 29 seconds per kilometre" / "Speed 28.4 kilometres per hour" via a visually hidden expansion; not a live region (it changes on every tap).
 - Switch: a group with `aria-label="Where"` and two `aria-pressed` buttons ("Outdoor", "Treadmill").
 - Activity and day chips: `aria-pressed`, the row has a `label` text as its group name.
@@ -537,7 +538,7 @@ SQL `muscle_groups` already excludes `cardio` (§9.5), so client and server agre
 ## 14. Performance and bundle (spec 10 rules)
 
 - No new dependency. New code: `CardioSheet` (lazy sheet chunk like the other sheets, **added to the after-boot prefetch** so LOG CARDIO works offline, spec 10 §3 P4), `CardioInputs` + `src/features/cardio/*` (shared by the Focus Flow chunk and the cardio sheet chunk).
-- P1 stays: no chunk over 500 kB. The `/today` cold-load entry chunk may grow by **at most 1 kB gzip** (only the LOG CARDIO button and its sheet registration; the sheet body is lazy). Record before/after numbers in the PR.
+- P1 stays: no chunk over 500 kB. The `/today` cold-load entry chunk may grow by **at most 5 kB gzip for this phase** (amended after review 12 decision 1; Draft v2 said ≤ 1 kB). Shipped: **+4.7 kB gzip** (about +1.9 % on ~243 kB of `/today` JS). Why accepted: the extra code sits in the Today, Crew and Me **panels**, which spec 10 keeps in the entry on purpose so a pager swipe never hits a Suspense fallback; lazy-loading those cardio parts would show a blank block or a late pop-in on the first swipe. The heavy parts (LOG CARDIO sheet, Focus Flow, `/dev/ui`) stay lazy. Later phases return to the spec 10 rule: say the entry budget in the spec, record before/after numbers in the PR.
 - SQL: the new joins on `exercises` (kind) in summaries and crew functions use the primary key; `explain analyze` of `crew_overview` before / after with real data goes into spec 08 §14's open item.
 
 ---
@@ -548,7 +549,7 @@ SQL `muscle_groups` already excludes `cardio` (§9.5), so client and server agre
 |---|---|
 | `supabase/migrations/<date>000900_cardio.sql` | §9 (one file; run after 0800) |
 | `supabase/snippets/smoke_test_all_in_one.sql` | Append CA1–CA13 (§18); update C6 and C9 for the new type order and the `indoor` scan |
-| `src/features/cardio/{format,pace,timeInput,indoor}.ts` + tests | §11.1 |
+| `src/features/cardio/{format,pace,indoor}.ts`, `src/lib/timeInput.ts` + tests | §11.1 |
 | `src/features/cardio/CardioInputs.tsx` | §6.2.2 |
 | `src/features/cardio/CardioSheet.tsx` | §6.1 |
 | `src/app/sheets.ts` | sheet `cardio` (`cardio`, title "Log cardio"), lazy + prefetched |
@@ -626,7 +627,7 @@ with
 | CA6 | A (sharing) | `crew_overview` after B logs a 30 min run | B: `week_sets` unchanged, `week_lifted_kg` unchanged, `week_cardio_sec[1] = 1800`; C (private): null; as C (not sharing): everyone but C has null `week_cardio_sec` |
 | CA7 | postgres | source scan of `crew_overview`, `crew_member`, `private.member_records`, `private.assert_crew_call` | no `indoor`, no `logged_at` in output builders, no body weight (C6 extended) |
 | CA8 | A | B: run 10.00 km, then 12.10 km; `crew_member('b')` records | one `distance` record 12100 (previous 10000); `member_records(B) = recent_records` as B (C9) |
-| CA9 | A | own cardio activity "Skipping rope" in B's records via `crew_member` | `exercise_name` null |
+| CA9 | A | own cardio activity "Skipping rope" in B's records via `crew_member` | `exercise_name` null; the record row has a `metric` key (§9.5, review 12 M4) |
 | CA10 | A | `get_wrapped_stats(2026)` after a 1 h run and a 60 s plank | `totalHoldSec = 60`; `totalSets` excludes the run |
 | CA11 | anon | call every dropped-and-recreated function | permission denied for each |
 | CA12 | A | `save_workout` with a pre-cardio payload (no `distance_m` / `indoor` keys) for a strength workout; then the same id again | saved; second call returns the id (idempotent) |
@@ -637,6 +638,8 @@ Delete the test workouts afterwards (shared database, spec 06 §16.5).
 ---
 
 ## 19. Acceptance criteria
+
+> Release note (2026-12-22): all criteria were checked in review 12 (fix round M1–M4, S1–S3, N1–N6), by the smoke test (51/51 PASS) and the iPhone checklist on staging before 1.3.0. The boxes below stay as the original checklist.
 
 1. [ ] Migration runs cleanly after 0800 and is re-runnable for the seed; it contains the required fixes F1, F2, F4, F5 (§9.10); CA1–CA13 and the existing smoke tests (C1–C13, W1–W8, IC1–IC8) pass.
 2. [ ] The picker shows a **CARDIO** filter chip with the 10 activities of Q3 (Running, Walking, Hiking, Cycling, Swimming, Rowing machine, Elliptical, Stair stepper, Jump rope, HIIT), each treated as cardio by the client (`toKind()` maps `'cardio'`, F3); own CARDIO activities can be created with KM · PACE / KM · SPEED / METRES / NONE.
@@ -661,7 +664,7 @@ Delete the test workouts afterwards (shared database, spec 06 §16.5).
 19. [ ] Drafts and outbox items from pre-cardio versions (1.1.0 / 1.2.0) load and save after the update.
 20. [ ] Every animation follows §8 incl. reduced motion; no new animation on the derived line.
 21. [ ] VoiceOver reads distance, time, pace and the switch as in §12.
-22. [ ] Bundle: no chunk > 500 kB; `/today` entry +≤ 1 kB gzip; the cardio sheet is prefetched after boot.
+22. [ ] Bundle: no chunk > 500 kB; `/today` entry +≤ 5 kB gzip for this phase (§14, amended after review 12; shipped +4.7 kB); the cardio sheet is prefetched after boot.
 23. [ ] `LINKS.md`, `decisions.md`, `NEXT.md` updated; `CLAUDE.md` / PLAN text changed by the main session exactly as §16.1–16.2 (before the coder starts).
 24. [ ] No GPS, geolocation, live timer / stopwatch for cardio and no import code or dependency anywhere (Q11, Q12); `navigator.geolocation` is not referenced.
 25. [ ] A cardio-only workout counts for the weekly goal (Q9); all cardio values use only the metric formats of §4.2, no miles, yards or pounds anywhere (Q2).

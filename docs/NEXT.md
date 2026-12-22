@@ -50,7 +50,7 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 - [x] Offline save test on the iPhone passed (phase 8 test, 2026-12-22): NOT UPLOADED while offline, uploaded after airplane mode off.
 - [x] F20/F21 Flip on Today and code-splitting done in phase 8. Still later: Pager onto `useHorizontalSwipe` (review 06 N1), other small animation simplifications.
 - Note: number drag on steppers removed after the iPhone test (spec 06 §5.3); the `draggable` prop stays in `Stepper`.
-- [ ] Cardio (running, stair stepper, cycling) needs its own planning later (PLAN §16).
+- [x] Cardio (running, stair stepper, cycling) needs its own planning later (PLAN §16): done as spec 12, released in 1.3.0.
 - [ ] Drag reorder for the split and the routine editor (phase 5 ships ↑ / ↓ buttons only; spec 07 acceptance 15 "(drag)" stays open).
 
 
@@ -98,8 +98,18 @@ MOVA **1.3.0** is live (phases 0–8, start page, cardio). No feature is in plan
 - [x] User keeps the two Today buttons (START WORKOUT + LOG CARDIO below) for now (2026-12-22).
 
 ### Open after 1.3.0
-- [ ] Advisor: spec 12 amendments from review 12 §4 (§14 budget to ≤ 5 kB for this phase, §9.7 optional fields, §9.5 `metric` in crew records, C4 wording); `NEXT.md` cardio open items from spec 12 §21.1.
+- [x] Advisor: spec 12 amendments from review 12 §4 (§14 budget to ≤ 5 kB for this phase, §9.7 optional fields, §9.5 `metric` in crew records, C4 wording, plus M2 / M3 / S2 / N1 notes); status "Released in v1.3.0"; `decisions.md` entries; cardio open items below (2026-12-22).
 - [ ] Delete the smoke/iPhone test workouts and test accounts (Supabase → Authentication → Users), never the admin account.
+
+### Cardio later items (spec 12 §21.1; each needs a short spec or amendment, pick with the user)
+- [ ] **Extras per entry** (optional, collapsed under "MORE"): incline % and speed for treadmill, level / resistance, calories typed from the machine (owner-only), average heart rate, floors, jumps, pool length (25 / 50 m) with laps.
+- [ ] **Best times** for 5K / 10K / half marathon (entries within +2 % of the bracket); decide gold then.
+- [ ] **Weekly cardio minutes goal** (optional, e.g. 150 min, WHO) as a second ring.
+- [ ] **Outdoor-only / treadmill-only filter** in charts and records (the `indoor` flag is already stored).
+- [ ] **More activities** as row-only migrations (ski erg, air bike, skating, outdoor rowing, padel, …).
+- [ ] **Editing saved cardio entries**, together with the general "edit saved workouts" feature (spec 06 §4.7).
+- [ ] **Cardio in Wrapped**: stats and slide ideas in spec 12 §21.2, with the 2027 edition.
+- Never (do not list as later items): GPS / maps / live timer, imports from Apple Health / Strava / Garmin / Health Connect, calorie estimates from body weight (spec 12 §21.3).
 
 ### Later (pick with the user)
 - invite friends from production and watch real use (then: split staging/production databases F7, crew performance checks spec 08 §14);
