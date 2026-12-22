@@ -53,6 +53,8 @@ export interface LineChartProps {
   extendToToday?: boolean
   /** The y range spans at least this much (body weight: 4 kg). */
   minSpan?: number
+  /** Smaller values sit higher (pace: faster is up, spec 12 §6.4). */
+  invertY?: boolean
   /** x domain, 'YYYY-MM-DD'. */
   from: string
   to: string
@@ -73,6 +75,7 @@ export function LineChart({
   carryIn = null,
   extendToToday = false,
   minSpan = 0,
+  invertY = false,
   from,
   to,
   drawKey = 0,
@@ -103,7 +106,8 @@ export function LineChart({
 
   const values = [...points.map((p) => p.y), ...(curve === 'step' && carryIn !== null ? [carryIn] : [])]
   const domain = values.length > 0 ? yDomain(values, minSpan) : { min: 0, max: 1 }
-  const yOf = (v: number) => plotBottom - ((v - domain.min) / (domain.max - domain.min)) * (plotBottom - plotTop)
+  const yShare = (v: number) => (v - domain.min) / (domain.max - domain.min)
+  const yOf = (v: number) => (invertY ? plotTop + yShare(v) * (plotBottom - plotTop) : plotBottom - yShare(v) * (plotBottom - plotTop))
   const ticks = values.length > 0 ? niceTicks(domain.min, domain.max, 3) : []
 
   const single = points.length === 1 && !(curve === 'step' && carryIn !== null)

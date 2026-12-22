@@ -2,7 +2,10 @@
  * Dashboard numbers (spec 07 §9.8). Pure: dates are 'YYYY-MM-DD' strings, no storage, no network.
  * Weeks run Monday to Sunday.
  */
+import type { CardioSummary } from '../../lib/database.types'
 import { goalFor, goalMet, type GoalRow } from '../goals/goal'
+import { toMetric } from '../cardio/metric'
+import type { CardioMetric } from '../exercises/types'
 import { addDays, weekStartOf } from '../workouts/week'
 
 export interface DayRow {
@@ -10,6 +13,8 @@ export interface DayRow {
   workout_count: number
   set_count: number
   volume_kg: number
+  /** Seconds of cardio that day; missing in caches from before cardio. */
+  cardio_sec?: number
 }
 export interface MuscleSetRow {
   workout_date: string
@@ -65,20 +70,22 @@ export interface Window {
   workouts: number
   sets: number
   volume: number
+  cardioSec: number
 }
 
 /** Last 28 days including today vs the 28 days before. */
 export function rolling(days: readonly DayRow[], today: string, size = 28): { now: Window; before: Window } {
   const startNow = addDays(today, -(size - 1))
   const startBefore = addDays(today, -(2 * size - 1))
-  const now: Window = { workouts: 0, sets: 0, volume: 0 }
-  const before: Window = { workouts: 0, sets: 0, volume: 0 }
+  const now: Window = { workouts: 0, sets: 0, volume: 0, cardioSec: 0 }
+  const before: Window = { workouts: 0, sets: 0, volume: 0, cardioSec: 0 }
   for (const d of days) {
     const target = d.workout_date >= startNow && d.workout_date <= today ? now : d.workout_date >= startBefore && d.workout_date < startNow ? before : null
     if (!target) continue
     target.workouts += d.workout_count
     target.sets += d.set_count
     target.volume += Number(d.volume_kg)
+    target.cardioSec += d.cardio_sec ?? 0
   }
   return { now, before }
 }
@@ -104,6 +111,7 @@ export function muscleRows(sets: readonly MuscleSetRow[], groups: readonly { key
   const avgStart = addDays(currentWeek, -28)
   const total = new Map<string, { week: number; avg: number; any: boolean }>()
   for (const s of sets) {
+    if (s.muscle_group === 'cardio') continue // cardio is not a muscle group (spec 12 §6.5)
     const key = s.muscle_group ?? OTHER_KEY
     const entry = total.get(key) ?? { week: 0, avg: 0, any: false }
     entry.any = true
@@ -111,7 +119,7 @@ export function muscleRows(sets: readonly MuscleSetRow[], groups: readonly { key
     else if (s.workout_date >= avgStart) entry.avg += s.set_count
     total.set(key, entry)
   }
-  const ordered = [...groups].sort((a, b) => a.sortOrder - b.sortOrder).map((g) => ({ key: g.key, label: g.label }))
+  const ordered = [...groups].filter((g) => g.key !== 'cardio').sort((a, b) => a.sortOrder - b.sortOrder).map((g) => ({ key: g.key, label: g.label }))
   ordered.push({ key: OTHER_KEY, label: 'Other' })
   const shown: MuscleRow[] = []
   const untrained: string[] = []
@@ -124,7 +132,7 @@ export function muscleRows(sets: readonly MuscleSetRow[], groups: readonly { key
   return { shown, untrained, max }
 }
 
-const TYPE_ORDER = ['weight', 'e1rm', 'reps', 'added', 'duration']
+const TYPE_ORDER = ['weight', 'e1rm', 'reps', 'added', 'distance', 'duration']
 
 export interface DashboardRecord {
   exerciseId: string
@@ -162,8 +170,10 @@ export interface PendingWorkout {
   date: string
   sets: number
   volume: number
-  /** One muscle group key (or null) per logged set. */
+  /** One muscle group key (or null) per logged strength set (cardio entries are not sets). */
   groupPerSet: readonly (string | null)[]
+  /** Seconds of cardio in the workout. */
+  cardioSec?: number
 }
 
 /** Merges not-yet-uploaded workouts into the day rows so a just-saved offline workout shows at once. */
@@ -176,7 +186,8 @@ export function mergePending(days: readonly DayRow[], muscleSets: readonly Muscl
       day.workout_count += 1
       day.set_count += item.sets
       day.volume_kg = Number(day.volume_kg) + item.volume
-    } else nextDays.push({ workout_date: item.date, workout_count: 1, set_count: item.sets, volume_kg: item.volume })
+      day.cardio_sec = (day.cardio_sec ?? 0) + (item.cardioSec ?? 0)
+    } else nextDays.push({ workout_date: item.date, workout_count: 1, set_count: item.sets, volume_kg: item.volume, cardio_sec: item.cardioSec ?? 0 })
     for (const group of item.groupPerSet) {
       const row = nextSets.find((s) => s.workout_date === item.date && s.muscle_group === group)
       if (row) row.set_count += 1
@@ -184,4 +195,40 @@ export function mergePending(days: readonly DayRow[], muscleSets: readonly Muscl
     }
   }
   return { days: nextDays, muscleSets: nextSets }
+}
+
+// ---------- F · CARDIO (spec 12 §6.5) ----------
+
+/** A saved or pending workout's cardio activities, by date. */
+export interface CardioWorkout {
+  date: string
+  cardio: readonly CardioSummary[]
+}
+
+export interface CardioActivityRow {
+  key: string
+  name: string
+  metric: CardioMetric
+  /** Workouts that contained the activity. */
+  sessions: number
+  /** Summed metres; null when no entry had a distance. */
+  distanceM: number | null
+  durationSec: number
+}
+
+/** Activities of the last 28 days by time, most first. Distances are never summed across activities. */
+export function cardioActivityRows(workouts: readonly CardioWorkout[], today: string): CardioActivityRow[] {
+  const start = addDays(today, -27)
+  const byKey = new Map<string, CardioActivityRow>()
+  for (const w of workouts) {
+    if (w.date < start || w.date > today) continue
+    for (const c of w.cardio) {
+      const row = byKey.get(c.exercise_id) ?? { key: c.exercise_id, name: c.name, metric: toMetric(c.metric), sessions: 0, distanceM: null, durationSec: 0 }
+      row.sessions += 1
+      row.durationSec += c.duration_sec
+      if (c.distance_m) row.distanceM = (row.distanceM ?? 0) + c.distance_m
+      byKey.set(c.exercise_id, row)
+    }
+  }
+  return [...byKey.values()].sort((a, b) => b.durationSec - a.durationSec || a.name.localeCompare(b.name))
 }

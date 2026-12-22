@@ -3,13 +3,15 @@ import { CACHE_KEYS, createCacheStore, useCacheValue } from '../../lib/cacheStor
 import { supabase } from '../../lib/supabase'
 import { onWorkoutSaved } from '../workouts/outbox'
 import { addDays, weekStartOf } from '../workouts/week'
-import type { DayRow, MuscleSetRow, RecordRow } from './stats'
+import type { CardioWorkout, DayRow, MuscleSetRow, RecordRow } from './stats'
 
 interface StatsCache {
   at: number
   days: DayRow[]
   muscleSets: MuscleSetRow[]
   records: RecordRow[]
+  /** Cardio of the last 8 weeks per workout (F block); missing in caches from before cardio. */
+  cardioWorkouts?: CardioWorkout[]
 }
 
 export const statsStore = createCacheStore<StatsCache>(CACHE_KEYS.stats)
@@ -20,13 +22,18 @@ export const statsFrom = (today: string): string => addDays(weekStartOf(today), 
 export async function loadStats(userId: string, today: string): Promise<boolean> {
   if (!supabase) return false
   const from = statsFrom(today)
-  const [days, sets, records] = await Promise.all([
+  const [days, sets, records, summaries] = await Promise.all([
     supabase.rpc('training_days', { p_from: from }),
     supabase.rpc('muscle_group_sets', { p_from: from }),
     supabase.rpc('recent_records', { p_since: addDays(today, -90) }),
+    supabase.rpc('workout_summaries_between', { p_from: addDays(today, -55), p_to: today }),
   ])
   if (days.error || sets.error || records.error) return false
-  statsStore.set(userId, { at: Date.now(), days: days.data, muscleSets: sets.data, records: records.data })
+  // The cardio rows are an extra: a failure there leaves the F block empty, not the whole dashboard
+  const cardioWorkouts: CardioWorkout[] = summaries.error
+    ? []
+    : summaries.data.filter((w) => w.cardio && w.cardio.length > 0).map((w) => ({ date: w.workout_date, cardio: w.cardio ?? [] }))
+  statsStore.set(userId, { at: Date.now(), days: days.data, muscleSets: sets.data, records: records.data, cardioWorkouts })
   return true
 }
 

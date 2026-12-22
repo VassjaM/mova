@@ -13,7 +13,9 @@ import { ExerciseHistory } from './ExerciseHistory'
 import { RecordsTiles } from './RecordsTiles'
 import { useExerciseProgress } from './useExerciseProgress'
 
-const KIND_LABEL = { weighted: 'Weights', bodyweight: 'Bodyweight', timed: 'Time' } as const
+const KIND_LABEL = { weighted: 'Weights', bodyweight: 'Bodyweight', timed: 'Time', cardio: 'Cardio' } as const
+
+const CARDIO_LABEL = { km_pace: 'km · pace', km_speed: 'km · speed', m_pace100: 'm · pace per 100 m', m_pace500: 'm · pace per 500 m', time: 'time' } as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 type Loaded = { exercise: CatalogExercise; archived: boolean }
@@ -73,7 +75,12 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
   const rows = progress.rows
   const own = exercise.userId !== null
   const group = groups.find((g) => g.key === exercise.muscleGroup)?.label ?? 'Other'
-  const kindLabel = exercise.kind === 'bodyweight' && exercise.allowsAddedWeight ? 'Bodyweight + kg' : KIND_LABEL[exercise.kind]
+  const kindLabel =
+    exercise.kind === 'cardio'
+      ? `Cardio · ${CARDIO_LABEL[exercise.cardioMetric ?? 'time']}`
+      : exercise.kind === 'bodyweight' && exercise.allowsAddedWeight
+        ? 'Bodyweight + kg'
+        : KIND_LABEL[exercise.kind]
 
   return (
     <div className="flex flex-col gap-6 pb-2">
@@ -81,7 +88,7 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
 
       <div className="flex flex-col gap-1">
         <p className="type-body-m text-text-mid">
-          {group} · {kindLabel}
+          {exercise.kind === 'cardio' ? kindLabel : `${group} · ${kindLabel}`}
         </p>
         <div className="flex gap-2">
           {own ? <span className="type-label-s text-text-mid">YOURS</span> : null}
@@ -93,9 +100,9 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
         <p className="type-body-m text-text-mid">No sessions yet. Log it in a workout to see your progress here.</p>
       ) : (
         <>
-          <RecordsTiles rows={rows} kind={exercise.kind} />
-          <ExerciseChart rows={rows} kind={exercise.kind} today={today} />
-          <ExerciseHistory exerciseId={id} kind={exercise.kind} rows={rows} />
+          <RecordsTiles rows={rows} kind={exercise.kind} cardioMetric={exercise.cardioMetric} />
+          <ExerciseChart rows={rows} kind={exercise.kind} today={today} cardioMetric={exercise.cardioMetric} />
+          <ExerciseHistory exerciseId={id} kind={exercise.kind} rows={rows} cardioMetric={exercise.cardioMetric} indoorOption={exercise.indoorOption} />
         </>
       )}
 
