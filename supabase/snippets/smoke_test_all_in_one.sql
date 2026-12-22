@@ -314,7 +314,7 @@ begin
     j := public.wrapped_crew_stats(2026);
     if d_trained then
       ok := j is not null
-        and (select array_agg(k order by k) from jsonb_object_keys(j) k) = array['liftedKg', 'members', 'workouts']
+        and (select array_agg(jk.key order by jk.key) from jsonb_object_keys(j) as jk(key)) = array['liftedKg', 'members', 'workouts']
         and (j ->> 'workouts')::numeric % 10 = 0 and (j ->> 'liftedKg')::numeric % 1000 = 0;
       detail := 'test1 trained, expect rounded totals: ' || coalesce(j::text, 'null');
     else
