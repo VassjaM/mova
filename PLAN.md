@@ -46,12 +46,14 @@ animation, but information stays quick to take in.
 - Streaks, badges/achievements
 - Live updates on the dashboard (Supabase Realtime) as a bonus
 - ~~PWA (install to home screen)~~ dropped (user decision 2026-12-22): MOVA stays a browser web app
-- Cardio/running (distance, pace) – **not in v1**
+- Cardio (running, walking, cycling, swimming, gym machines; manual entry of time and optional distance): **spec 12** (approved 2026-12-22, release 1.3.0)
 
 ### Not planned
 - Social feed, comments, chat
 - Native app
 - Payment features
+- GPS tracking, maps or a live timer / stopwatch for cardio (spec 12 Q11, user 2026-12-22: not in general)
+- Imports from Apple Health, Strava, Garmin or Health Connect (spec 12 Q12)
 
 > ⚠️ Detailed specs for animations, workflow and features will follow.
 > Placeholders are marked with `TODO(spec)`.
@@ -206,7 +208,7 @@ You implement approved specs for MOVA. Rules:
 - Mobile first. Gestures always have a button alternative.
 - Every animation respects prefers-reduced-motion.
 - Colors, typography and motion only from design tokens (src/styles/tokens.css, src/lib/motion.ts).
-- Units: kg only.
+- Units: metric only. Weight in kg; distance in km (running, walking, hiking, cycling) or m (swimming, rowing); time as h:mm:ss; pace in min/km, min/100 m, min/500 m; speed in km/h. No miles, yards or pounds.
 ```
 
 ### 5.4 Design skill
@@ -333,7 +335,7 @@ exercises (
   id uuid primary key,
   user_id uuid null references profiles,
   name text not null,
-  kind text check (kind in ('weighted','bodyweight','timed')),
+  kind text check (kind in ('weighted','bodyweight','timed','cardio')),   -- cardio: spec 12 (cardio_metric, indoor_option; workout_sets.distance_m, indoor)
   muscle_group text
 )
 
@@ -634,7 +636,7 @@ Then create `.claude/agents/advisor.md`, `.claude/agents/coder.md`,
 - [x] Typography: Bebas Neue for display/numbers + a readable text font
 - [x] Navigation: gesture-first (swipe), always with buttons, optimized for mobile
 - [x] Log flow: "Focus Flow" (one focus screen per exercise, swipe between exercises)
-- [x] Units: kg only; no running/cardio in v1
+- [x] Units: metric only (kg; km or m; h:mm:ss; min/km, min/100 m, min/500 m; km/h), no miles, yards or pounds. Cardio: spec 12 (2026-12-22)
 - [x] Sign-up: invite-only, invites created only by me (admin)
 
 ### Open
@@ -643,7 +645,7 @@ Then create `.claude/agents/advisor.md`, `.claude/agents/coder.md`,
 - [x] Final text font: Plus Jakarta Sans
 - [x] Crew dashboard rules → spec 08 (approved and released 2026-12-21): no ranking, own-goal fairness, positive tags only, sharing is reciprocal (private members see only names)
 - [x] Rest-timer defaults and editing workouts afterwards → spec 06 §0 Q1, Q2: rest timer off by default (device setting "Times and rest timer"); saved workouts can be deleted in v1, editing comes later and respects the week lock
-- [ ] Cardio (running, stair stepper, cycling): out of v1. Needs its own planning before any spec: distance, pace, machines, how to operate it sensibly (spec 06 §0 Q13)
+- [x] Cardio → spec 12 (approved 2026-12-22): one activity per sport with an indoor/outdoor switch, time required and distance optional, crew sees minutes and distance per activity, records = longest distance and longest time. Never: GPS, live timer, imports (Q11, Q12)
 - [x] Weekly frequency goal (x workouts per Mon–Sun week) and optional splits/routines: phase 5; spec 06 keeps `week_start` and the start sheet's "START FROM" row open for them. Spec 07 §0 answered (goal carries over to later weeks, visible goal changes, calendar, stats dashboard on Me, sparse body weight log); routines stay fully optional, a spontaneous workout stays the default path (spec 07 §0.2). Spec 07 approved 2026-12-18.
 - [ ] Editing saved workouts (after phase 4; only while the workout's week is open)
 - [ ] Domain later (e.g. own domain instead of `*.vercel.app`)

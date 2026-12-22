@@ -90,13 +90,15 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 MOVA **1.1.0** is live (all planned phases 0–8 done). Two new features are in planning (user request 2026-12-22), in this order:
 
-### 1. Landing page (spec 11) – in progress
+### 1. Landing page (spec 11) – on staging, waiting for the iPhone test
 
-`docs/specs/11-landing.md`, **approved v2** by the user (direction B "Poster + moments", more Blobatars, headline "SHOW UP. LOG IT. TOGETHER.", no link preview image now, no `/dev/landing` preview). Login and sign-up stay unchanged; nothing in the signed-in app changes. Next: `coder` on `feature/landing` → review → staging → release **1.2.0**.
+`docs/specs/11-landing.md` **approved v2**. Built on `feature/landing`, reviewed (`reviews/11-landing-review.md`: M1, M2, S1–S3, N2–N5, N7 fixed in `bd2dbe4`; N1 skipped; N6 = short pass through `/` when swiping back after login, left as is unless the user minds it, the fix would touch LoginPage), merged into `staging` on 2026-12-22. Next: user runs the 18-step iPhone checklist at the end of the review (signed out / private tab on staging) → fixes if needed → release **1.2.0**. Open for the advisor: amend spec 11 §6.5 (`touch-pan-y`, `setArc` instead of DrawSVG).
 
-### 2. Cardio (spec 12) – open questions for the user
+### 2. Cardio (spec 12) – approved, starts after 1.2.0
 
-`docs/specs/12-cardio.md` is **Draft v1** with thorough research (Strava, Apple, Garmin, Health Connect, Hevy, Fitbod …, sources in §22). The user answers these next time (advisor's recommendation in the right column):
+`docs/specs/12-cardio.md` **Approved v2 (user, 2026-12-22)**, release **1.3.0**. All 13 questions answered as recommended; Q11 (GPS / live timer) and Q12 (imports) are permanent non-goals. `CLAUDE.md` units rule and `PLAN.md` updated (spec 12 §16.1/§16.2). Still to do before the coder: advisor updates `decisions.md` and the spec 08 note (§16.3). Then `coder` on `feature/cardio` (from `staging` after 1.2.0) → review → staging → release 1.3.0.
+
+Answered questions (for reference, all "passt" from the user):
 
 | # | Thema | Vorschlag |
 |---|---|---|
@@ -123,7 +125,7 @@ Also noted in spec 12 §9.5/§9.7: current PR functions and `get_wrapped_stats` 
 - link preview image for the landing page (spec 11 Q8);
 - the small nice-to-haves (reviews 05–10).
 
-**Note for Claude when resuming:** if the landing page is not released yet, continue it first (coder / review / staging / release 1.2.0). Then show the user the cardio table above in simple German, collect the answers, let the advisor finalize spec 12, and continue with the usual flow (coder on `feature/cardio` → review → staging → release). Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
+**Note for Claude when resuming:** if the landing page is not released yet, ask the user for the iPhone test result on staging, fix what comes up, then release 1.2.0. Then the advisor does spec 12 §16.3 (decisions.md, spec 08 note), and continue with the usual flow (coder on `feature/cardio` → review → staging → release). Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
 
 ## How to resume with Claude
 

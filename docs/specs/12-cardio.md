@@ -1,29 +1,31 @@
 # Spec 12 – Cardio
 
-> Status: **Draft v1, for the user's review.** The open questions in §0 each have a recommended default, so "all as recommended" is a complete answer. No code before approval.
-> Author: advisor · Date: 2026-12-21 · Branch (after approval): `feature/cardio` (from `staging`) · Release: **1.2.0** (MINOR, new feature)
+> Status: **Approved v2 (user, 2026-12-22).** All 13 questions of Draft v1 are answered (decisions in **§0**). v2 changes: decisions folded into the body; live tracking (GPS, live timer) and imports (Apple Health, Strava, …) are **permanent non-goals**, not later items (§1, §2.3, §21.3); the required fixes to existing behaviour are collected in §9.10; release number moved to 1.3.0 because the landing page (spec 11) ships as 1.2.0.
+> Author: advisor · Date: 2026-12-21 (v1), 2026-12-22 (v2) · Branch: `feature/cardio` (from `staging`, after the landing page is merged to `staging`) · Release: **1.3.0** (MINOR, new feature; 1.2.0 is the landing page, spec 11. If the landing page is not released first, this becomes the next free MINOR version)
 > Sources: `CLAUDE.md` (rule "Units: kg only") · PLAN.md §2 ("Later: Cardio/running"), §7, §8, §9, §16 ("Cardio … needs its own planning before any spec") · `docs/NEXT.md` · `docs/decisions.md` (2026-12-16 units, 2026-12-18 cardio out of v1, week model, volume, 2026-12-21 crew rules, 2026-12-22 no PWA / code-splitting) · specs 06 (§0 Q13, §4.4, §9.3–9.4, §10), 07 (§4.4, §4.12, §7.5–7.6, §9.2), 08 (§0 Q3, §4, §7, §8.3 P1–P7), 09 (§9.2), 10 (§3) · `supabase/migrations/20261217000400_focus_flow.sql`, `…0500_progress_goals.sql`, `…0600_crew.sql`, `…0700_wrapped.sql` · `src/features/exercises/{types,catalog}.ts` and the 20 files that branch on `ExerciseKind` · web research §2 (sources in §22).
-> Numbering: this is spec 12 as requested; there is no spec 11.
+> Numbering: spec 11 is the landing page (`docs/specs/11-landing.md`); nothing in this spec depends on it.
 
 ---
 
-## 0. Open questions (each with a recommended default)
+## 0. Decisions (user, 2026-12-22)
 
-| # | Topic | Recommended default | Why (short) | Sections |
+All 13 questions of Draft v1 were answered on 2026-12-22. Q1–Q10 and Q13 as recommended; Q11 and Q12 were made stricter by the user (permanent non-goals, not "later"). Nothing is open.
+
+| # | Topic | Decision | Why | Sections |
 |---|---|---|---|---|
-| Q1 | **Treadmill vs. outdoor run** | **One activity "Running" with an OUTDOOR / TREADMILL switch per entry** (remembered from last time). Same for Walking (OUTDOOR / TREADMILL), Cycling (OUTDOOR / INDOOR) and Swimming (POOL / OPEN WATER). Totals, charts and records combine both; the switch is stored, so a filter can come later | Apple (one type + indoor flag) and Strava (one "Run" + `trainer` flag) do it this way; you think "I ran 5 km", not "I did a treadmill". One catalog row instead of two, no extra tap because the switch remembers. Android Health Connect and Garmin keep them separate, mainly because their sensors measure differently, which MOVA (manual entry) does not | §2.2, §3, §6.2 |
-| Q2 | **Units rule** (`CLAUDE.md` "Units: kg only") | Change it to: **"Units: metric only. Weight in kg; distance in km (running, walking, hiking, cycling) or m (swimming, rowing); time as h:mm:ss; pace in min/km, min/100 m, min/500 m; speed in km/h. No miles, yards or pounds."** Applied by the main session after approval (the advisor may only edit `docs/`) | Cardio needs distance; staying metric keeps MOVA's "no unit settings" simplicity | §4, §16 |
-| Q3 | **Activities in the first version** | **10:** Running, Walking, Hiking, Cycling, Swimming, Rowing machine, Elliptical, Stair stepper, Jump rope, HIIT. Plus own activities (custom exercises of type CARDIO) | Covers what the big trackers list under cardio for gym-goers and runners; anything else is one custom exercise away | §3 |
-| Q4 | **How to log** | **Both:** (a) cardio exercises inside the normal Focus Flow (for a mixed session, e.g. 10 min bike warm-up + strength), and (b) a fast **LOG CARDIO** sheet on Today for a standalone run or swim: pick activity, distance, time, SAVE (about 5 taps) | (a) is needed for mixed sessions; (b) is what makes "I just ran 5 km" quick | §5, §6.1, §6.2 |
-| Q5 | **Required fields** | **Time is required, distance is optional** (only offered for distance activities). Pace / speed is computed, never typed. No calories, heart rate, incline or steps in the first version | Strava's API needs elapsed time but not distance; Apple Health's manual form has distance as one optional field. Minimum effort, still correct | §3, §6.2 |
-| Q6 | **What the crew sees** | **Yes to cardio on Crew:** cardio **minutes** per week (totals + member sheet) and **distance per activity** ("Running 12.4 km"). Never summed across activities, no explicit pace, no treadmill flag. This **amends spec 08** ("not shown: durations"): the workout clock stays private, the logged time of a cardio entry is shared like reps. The "What your crew sees" card shows once more with the new line | Minutes are the one number that is fair across activities; distances are only comparable within one activity (Strava was criticised for lumping them) | §6.6, §10 |
-| Q7 | **Cardio records (PRs)** | **Longest distance** and **longest time** per activity get the gold PR moment. **Best pace** is shown (records tile, chart) but is **not** a gold record. Fastest 5K / 10K come later | Same as Hevy (PRs = longest distance, longest time). A manual pace record is too easy to get by accident (a short sprint, a typo) | §6.4, §9.5 |
-| Q8 | **"Sets" and cardio** | A cardio entry is **not a set**: set counts (Today cards, summary, dashboard, crew, Wrapped) count strength sets only; cardio shows minutes and distance instead | "1 set" for a 10 km run is meaningless and would inflate set totals | §6, §9 |
-| Q9 | **Weekly goal** | **Unchanged: every saved workout counts**, also a cardio-only one (a run, a swim, a walk) | Spec 07: "Every saved workout counts, whatever you trained." A walk is training | §6.3 |
-| Q10 | **Release window** (staging and production share one database) | **Accept a short window:** run the migration, test on staging, release to production the same day or within days. Until then, production 1.1.0 lists the new cardio exercises in the picker but cannot log them (it treats an unknown type as "weights", so the save is refused and stays on the phone as "couldn't be saved"). Nobody else uses MOVA yet | The alternative (seed the catalog in a second step at release) means staging can only be tested with own activities, not the real catalog | §9.9, §17 |
-| Q11 | **Live tracking** | **No GPS, no live timer in the first version.** You type what the treadmill, watch or bike computer shows. A stopwatch on the focus screen is a later option | A browser page cannot track GPS reliably with the screen locked (WebKit stops background pages); a timer that only runs with the screen on is of little use outdoors | §2.3, §21 |
-| Q12 | **Imports from Apple Health / Strava** | **Out of scope** (not planned) | Apple Health has no web API (native iOS apps only). Strava's API terms (since Nov 2024) forbid showing a user's Strava data to other users, which is exactly what the crew does; new Strava apps also start limited to 1 athlete | §2.3 |
-| Q13 | **Which days can LOG CARDIO use** | **Today and earlier days of the current week** (Mon–Sun), nothing from a closed week | Same week lock as every workout (spec 06 §0 Q8); a run from last Sunday cannot be added on Monday | §6.1, §13 |
+| Q1 | Treadmill vs. outdoor run | **One activity "Running" with an OUTDOOR / TREADMILL switch per entry** (remembered from last time). Same for Walking (OUTDOOR / TREADMILL), Cycling (OUTDOOR / INDOOR) and Swimming (POOL / OPEN WATER). Totals, charts and records combine both sides; the switch is stored, so a filter can come later | Apple (one type + indoor flag) and Strava (one "Run" + `trainer` flag) do it this way; you think "I ran 5 km", not "I did a treadmill". One catalog row instead of two, no extra tap because the switch remembers. Health Connect and Garmin split them because their sensors measure differently; MOVA has no sensors | §2.2, §3, §6.2 |
+| Q2 | Units rule | `CLAUDE.md` "Units: kg only." becomes **"Units: metric only. Weight in kg; distance in km (running, walking, hiking, cycling) or m (swimming, rowing); time as h:mm:ss; pace in min/km, min/100 m, min/500 m; speed in km/h. No miles, yards or pounds."** Applied by the main session (exact text in §16) | Cardio needs distance; staying metric keeps MOVA free of unit settings | §4, §16 |
+| Q3 | Activities in the first version | **10 global activities:** Running, Walking, Hiking, Cycling, Swimming, Rowing machine, Elliptical, Stair stepper, Jump rope, HIIT. Plus own activities (custom exercises of type CARDIO) | Covers what the big trackers list under cardio for gym-goers and runners; anything else is one own activity away | §3 |
+| Q4 | How to log | **Both:** (a) cardio exercises inside the normal Focus Flow (mixed session, e.g. 10 min bike warm-up + strength) and (b) a fast **LOG CARDIO** sheet on Today for a standalone run or swim (about 5 taps, 2 when repeating last time) | (a) is needed for mixed sessions; (b) makes "I just ran 5 km" quick | §5, §6.1, §6.2 |
+| Q5 | Required fields | **Only the time is required.** Distance is optional and only offered for distance activities. Pace / speed is computed, never typed or stored. No calories, heart rate, incline or steps | Works technically: every entry has a time, pace appears as soon as a distance exists and is simply hidden without one (§6.1, §13). Strava's API needs elapsed time but not distance; Apple Health's manual form has distance as an optional field | §3, §4.2, §6.2 |
+| Q6 | What the crew sees | **Cardio minutes per week** (totals + member sheet) and **distance per activity** ("Running 12.4 km"). Never summed across activities, no pace column, no treadmill flag, no per-entry rows. **Amends spec 08** ("not shown: durations"): the workout clock stays private, the logged time of a cardio entry is shared like reps. The "What your crew sees" card shows once more with the new line | Minutes are the one number that is fair across activities; distances are only comparable within one activity (Strava was criticised for lumping them) | §6.6, §10 |
+| Q7 | Cardio records | **Longest distance** and **longest time** per activity get the gold record moment. **Best pace** is shown (records tile, chart) but is **not** a gold record. Best times for 5K / 10K are a later option | Same as Hevy. A typed pace record is too easy to get by accident (a short sprint, a typo) | §6.4, §9.5 |
+| Q8 | "Sets" and cardio | A cardio entry is **not a set**. Set counts (Today cards, summary, dashboard, crew, Wrapped) count strength sets only; cardio shows minutes and distance instead | "1 set" for a 10 km run is meaningless and would inflate set totals | §6, §9 |
+| Q9 | Weekly goal | **Unchanged: every saved workout counts**, also a cardio-only one (a run, a swim, a walk) | Spec 07: "Every saved workout counts, whatever you trained." | §6.3 |
+| Q10 | Transition (staging and production share one database) | **Accept a short window:** run the migration, test on staging, release to production soon after. Until then the production version lists the cardio activities in its picker but cannot log them (the save is refused and stays on the phone as "couldn't be saved"; nothing is damaged). The user notes that nobody uses MOVA in production yet, so the window has no practical risk | Seeding the catalog in a second step would mean staging can only be tested with own activities, not the real catalog | §9.9, §17 |
+| Q11 | Live tracking | **No GPS tracking and no live timer / stopwatch for cardio, permanently** (user: "not in general", not just "not in v1"). You type what the treadmill, watch or bike computer shows. This is a non-goal, not a later item | A browser page cannot track GPS reliably with the screen locked (WebKit stops background pages); a timer that only runs with the screen on is of little use outdoors; MOVA logs results, other devices measure | §1, §2.3, §21.3 |
+| Q12 | Imports (Apple Health, Strava, …) | **Not needed, permanently out of scope** (also Garmin, Health Connect). Not a later item | Apple Health has no web API (native iOS apps only). Strava's API terms (since Nov 2024) forbid showing a user's Strava data to other users, which is exactly what the crew does | §1, §2.3, §21.3 |
+| Q13 | Which days LOG CARDIO can use | **Today and earlier days of the current week** (Mon–Sun), nothing from a closed week | Same week lock as every workout (spec 06 §0 Q8) | §6.1, §13 |
 
 ---
 
@@ -37,13 +39,15 @@
 |---|---|
 | New exercise kind `cardio` with a per-activity metric (km + pace, km + speed, m + pace per 100 m, m + pace per 500 m, time only) | Extras: incline, resistance / level, calories, average heart rate, floors, jumps, pool length / laps |
 | 10 global activities + own (custom) cardio activities | More activities (ski erg, air bike, skating, outdoor rowing, …) as row-only migrations |
-| OUTDOOR / TREADMILL (and similar) switch per entry, stored | Filtering charts or records by treadmill / outdoor |
-| Cardio entries in the Focus Flow (steppers, tap-to-type, hold-to-log) | Live stopwatch on the focus screen; GPS tracking (not possible reliably in a browser) |
+| OUTDOOR / TREADMILL (and similar) switch per entry, stored | – |
+| Cardio entries in the Focus Flow (steppers, tap-to-type, hold-to-log) | Outdoor-only / treadmill-only filter in charts and records (the flag is stored) |
 | LOG CARDIO quick sheet on Today | Editing saved entries (comes with "edit saved workouts", spec 06 §4.7) |
 | Pace / speed derived at read time | Best times for 5K / 10K / half marathon (distance brackets) |
 | Records: longest distance, longest time; best pace shown (no gold) | A weekly cardio-minutes goal (e.g. WHO 150 min) next to the workout goal |
 | Me: CARDIO dashboard block, cardio activities in the exercise list and detail (DISTANCE / TIME / PACE charts) | Wrapped cardio slides (km run, hours on the bike, …) – stats proposed in §21.2 |
-| Crew: cardio minutes in totals and member sheet, distance per activity, cardio records | Imports from Apple Health, Strava, Garmin (§2.3: not planned) |
+| Crew: cardio minutes in totals and member sheet, distance per activity, cardio records | – |
+
+**Never (permanent non-goals, user 2026-12-22, Q11 / Q12):** GPS tracking, maps and routes; a live timer or stopwatch for cardio; imports from Apple Health, Strava, Garmin or Health Connect. Also not planned: calorie estimates from body weight (§2.3). Specs and reviews must not reintroduce these as "later" items.
 
 **Data model changes (§9):** `exercises.kind` gains `'cardio'`; new columns `exercises.cardio_metric`, `exercises.indoor_option`; new columns `workout_sets.distance_m`, `workout_sets.indoor`; the `duration_sec` limit rises from 1 h to 24 h (holds keep their 60 min limit in the trigger); one new muscle group row `cardio`; 10 seeded activities; the set trigger, `save_workout`, the read functions (summaries, last sets, progress, records, dashboard, crew, Wrapped) learn about cardio. One migration file.
 
@@ -76,13 +80,13 @@
 6. **Pace conventions per sport:** running/walking in min/km, cycling in km/h, swimming in min/100 m (Garmin pool swims, pool length matters), rowing in min/500 m (Concept2: "split = 500 × time / distance") [C1], [G3].
 7. **Pace and similar details can be sensitive:** Strava lets members hide pace/speed from others. MOVA's crew is invite-only friends, so distance and time are shared (pace is derivable), but no pace column, no per-entry list, and no treadmill flag reach others (Q6).
 
-### 2.3 Platform limits (why no imports, GPS or calories)
+### 2.3 Platform limits (why no imports, GPS, live timer or calories)
 
 | Topic | Finding | Consequence for MOVA |
 |---|---|---|
-| **Apple Health import** | HealthKit runs only inside native iOS apps; there is no web API. The only browser path is the manual "Export all health data" XML archive, which the user would have to upload by hand and which can be very large | Not planned (Q12) [A4] |
-| **Strava import** | OAuth needs a server-side secret (an Edge Function); new API apps start in "Single Player Mode" (athlete capacity 1) and need a review for more; and **since November 2024 apps may not display a user's Strava data to other users** | The crew is the point of MOVA, so imported runs could not be shown to friends. Not planned (Q12) [S7], [S8] |
-| **GPS tracking in the browser** | WebKit does not keep pages running in the background with the screen off; `watchPosition` works only in the foreground | No live run tracking; MOVA logs results, the watch or treadmill measures (Q11) [W1] |
+| **Apple Health import** | HealthKit runs only inside native iOS apps; there is no web API. The only browser path is the manual "Export all health data" XML archive, which the user would have to upload by hand and which can be very large | Never (Q12, permanent non-goal) [A4] |
+| **Strava import** | OAuth needs a server-side secret (an Edge Function); new API apps start in "Single Player Mode" (athlete capacity 1) and need a review for more; and **since November 2024 apps may not display a user's Strava data to other users** | The crew is the point of MOVA, so imported runs could not be shown to friends. Never (Q12, permanent non-goal) [S7], [S8] |
+| **GPS tracking in the browser** | WebKit does not keep pages running in the background with the screen off; `watchPosition` works only in the foreground | No live run tracking and no live timer, permanently; MOVA logs results, the watch or treadmill measures (Q11) [W1] |
 | **Decimal keyboard on iOS** | Safari's decimal keypad does not reliably follow the German comma convention (WebKit bug 247242, regression reports on iOS 26.2+) | Accept both "," and "." everywhere (already the MOVA rule, spec 06 §4.4.3) [W2] |
 | **Colon on the number pad** | `inputmode="numeric"` / `"decimal"` keypads have no ":" key | Time is typed as digits that fill from the right (2-8-3-0 → 28:30), §6.2.3 |
 | **Calories** | Calorie estimates use MET × body weight (kg) × time (Compendium of Physical Activities); the values are rough and need body weight | Not in MVP: MOVA's body weight is owner-only (spec 06 P2) and estimates would mislead [M1] |
@@ -123,7 +127,7 @@ All activities are **global exercises** (slug-keyed, like spec 06 §7.3) with `k
 ## 4. Units, formats and input grids
 
 ### 4.1 Rule change (Q2)
-`CLAUDE.md` "Units: kg only." becomes the sentence in Q2. PLAN §16 "Units: kg only; no running/cardio in v1" gets the same text plus "cardio: spec 12". Both are applied by the main session after approval (§16).
+`CLAUDE.md` "Units: kg only." becomes the sentence in Q2. PLAN.md gets the same rule plus the cardio scope and non-goals. The exact old → new text for both files is in §16; the main session applies it (the advisor only edits `docs/`). The coder starts only after these edits are in, so code and rules never disagree.
 
 ### 4.2 Display formats (one pure module `src/features/cardio/format.ts`)
 
@@ -392,7 +396,7 @@ Adds, keeping every current rule:
 
 ### 9.5 Read functions
 
-Functions whose **result columns change** must be dropped and re-created (`create or replace` cannot change a return type) **and their grants re-applied** (`revoke all … from public, anon; grant execute … to authenticated`). Old 1.1.0 clients keep working: they ignore extra columns.
+Functions whose **result columns change** must be dropped and re-created (`create or replace` cannot change a return type) **and their grants re-applied** (`revoke all … from public, anon; grant execute … to authenticated`). Pre-cardio clients (1.1.0 / 1.2.0) keep working: they ignore extra columns.
 
 | Function | Change |
 |---|---|
@@ -402,24 +406,35 @@ Functions whose **result columns change** must be dropped and re-created (`creat
 | `muscle_group_sets` | excludes cardio exercises (same signature) |
 | `exercise_progress` | per session + `max_distance_m int` (longest entry), `best_sec_per_km numeric` (min of `duration_sec / distance_m × 1000` over entries with distance ≥ the metric's minimum: 1000 m for `km_*`, 100 m for `m_pace100`, 500 m for `m_pace500`; null otherwise), `pr_distance boolean` (strict ">" against all earlier sessions, first session = baseline). `pr_duration` stays and now also covers cardio ("longest time"). Drop / create |
 | `exercise_records` | + `max_distance_m`, `best_sec_per_km` (drop / create) |
-| `recent_records` and `private.member_records` | new PR type **`'distance'`** (`max_distance_m > prev`); type order everywhere becomes `weight, e1rm, reps, added, distance, duration` (also in `crew_member`'s `array_position`). Keep both in sync (spec 08 C9 must still return 0 rows) |
+| `recent_records` and `private.member_records` | new PR type **`'distance'`** (`max_distance_m > prev`); type order everywhere becomes `weight, e1rm, reps, added, distance, duration` (also in `crew_member`'s `array_position`). Keep both in sync (spec 08 C9 must still return 0 rows). The existing `'duration'` type stays generic in SQL (it already picks up cardio `duration_sec`, which is wanted: "longest time"), but the wording must depend on the kind (§9.10 F1) |
 | `crew_overview` | `week_sets` non-cardio only; + `week_cardio_sec int[]` (12 weeks, newest first, null before joining, same rules as `week_counts`), **null for invisible members** (reciprocity, `case when m.visible`). `week_lifted_kg` formula unchanged (cardio has no reps → 0). Drop / create |
-| `crew_member` | `days[].sets` non-cardio, `days[].muscle_groups` without cardio, + `days[].cardio` `[{ exercise_name, distance_m, duration_sec }]` (per activity per day, summed; `exercise_name` null for own activities); `muscle_sets` without cardio; + top-level `cardio` `[{ exercise_name, metric, entries, distance_m, duration_sec }]` for this week; records incl. `'distance'`. **Never** `indoor`, `logged_at` or per-entry rows. Same signature (`create or replace`) |
-| `get_wrapped_stats` | `totalHoldSec` sums **timed** sets only (today it would sum cardio); `totalSets` and `topMuscleGroups` exclude cardio. No new keys in MVP (§21.2). **Must ship in the same migration**: the Wrapped window is open until 31 Jan |
+| `crew_member` | `days[].sets` non-cardio, `days[].muscle_groups` without cardio, + `days[].cardio` `[{ exercise_name, distance_m, duration_sec }]` (per activity per day, summed; `exercise_name` null for own activities); `muscle_sets` without cardio; + top-level `cardio` `[{ exercise_name, metric, entries, distance_m, duration_sec }]` for this week; records incl. `'distance'` and + `kind` per record row (also for own activities, whose name stays null; the kind is not identifying) so the client can word `'duration'` as "Longest time" vs. "Longest hold" (§9.10 F1). **Never** `indoor`, `logged_at` or per-entry rows. Same signature (`create or replace`) |
+| `get_wrapped_stats` | `totalHoldSec` sums **timed** sets only (today it would sum cardio; required fix F2, §9.10); `totalSets` and `topMuscleGroups` exclude cardio. No new keys in MVP (§21.2). **Must ship in the same migration**: the Wrapped window is open until 31 Jan |
 | `wrapped_crew_stats` | unchanged (lifted kg only; cardio adds 0) |
 
 ### 9.6 Seed (last, re-runnable)
 The 10 activities of §3 with `user_id null`, slug, name, `kind 'cardio'`, `muscle_group 'cardio'`, `cardio_metric`, `indoor_option`. `on conflict (slug) do update set name = excluded.name` only (kind, metric and option never change once sets exist; a later correction is its own migration).
 
 ### 9.7 Types
-`src/lib/database.types.ts` (hand-written): the new columns, the changed function results. `ExerciseKind` gains `'cardio'`; `CatalogExercise` gains `cardioMetric` and `indoorOption`; `SetValues` gains `distanceM: number | null` and `indoor: boolean | null`. **`toKind()` in `catalog.ts` must map `'cardio'`** (today any unknown kind becomes `'weighted'`).
+`src/lib/database.types.ts` (hand-written): the new columns, the changed function results. `ExerciseKind` gains `'cardio'`; `CatalogExercise` gains `cardioMetric` and `indoorOption`; `SetValues` gains `distanceM: number | null` and `indoor: boolean | null`. **`toKind()` in `catalog.ts` must map `'cardio'`** (today any unknown kind becomes `'weighted'`; required fix F3, §9.10).
 
 ### 9.8 Outbox and draft compatibility
-- Draft `v` stays **1**. New optional fields (`DraftExercise.cardioMetric`, `.indoorOption`; `SetValues.distanceM`, `.indoor`) default to null when missing, so drafts and outbox items written by 1.1.0 load unchanged.
+- Draft `v` stays **1**. New optional fields (`DraftExercise.cardioMetric`, `.indoorOption`; `SetValues.distanceM`, `.indoor`) default to null when missing, so drafts and outbox items written by pre-cardio versions (1.1.0 / 1.2.0) load unchanged.
 - Payload sets gain `distance_m` and `indoor` (null for non-cardio).
 
-### 9.9 Shared database and the release window (Q10)
-Staging and production use one database (spec 05 F7). After the migration, production (1.1.0) shows the cardio activities in its picker under CARDIO and maps them to "weights"; a set logged there is refused by the trigger and stays on the phone as "couldn't be saved" (DISCARD clears it). No data is damaged. Keep the window short (§17 step 2 → step 12). Release notes for friends: "Don't pick cardio until MOVA shows version 1.2.0."
+### 9.9 Shared database and the transition window (Q10, accepted)
+Staging and production use one database (spec 05 F7). After the migration, the production version before cardio (1.2.0, or 1.1.0 if the landing page is not released yet) shows the cardio activities in its picker under CARDIO and maps them to "weights" (`toKind()`); a set logged there is refused by the trigger and stays on the phone as "couldn't be saved" (DISCARD clears it). No data is damaged. Keep the window short (§17 step 2 → step 12). Accepted by the user: nobody uses MOVA in production yet, so the window has no practical risk. Only rule for the user himself: don't log cardio on the production URL until the Profile version line shows 1.3.0.
+
+### 9.10 Required fixes to existing behaviour (must ship in the same migration / release)
+Found while reading the current code (Draft v1 §9.5 / §9.7). Without these, cardio would be counted or labelled wrong the moment the first entry exists. Each one has a smoke test or acceptance criterion.
+
+| # | Today's behaviour | Fix | Check |
+|---|---|---|---|
+| F1 | The PR functions (`exercise_progress`, `exercise_records`, `recent_records`, `private.member_records`, and `crew_member` through it) take `max(duration_sec)` for **any** kind, so a cardio entry becomes a `'duration'` record, and the client words every `'duration'` record as "Longest hold" (`src/features/progress/records.ts`) | SQL: keep the generic `'duration'` type (it is the wanted "longest time"), add `'distance'` (§9.5). Client: `prTypesFor()` (today cardio would fall into its bodyweight branch and get `['reps']`) gains the cardio metric as input and returns `['distance', 'duration']` for cardio (`['duration']` for the `time` metric); labels by kind: timed → "Longest hold", cardio → "Longest time" / "Longest" (distance). `crew_member` record rows carry `kind` (§9.5). The `'reps'` record condition (`top_weight_kg is null and max_duration_sec is null`) already excludes cardio (no reps); keep it | CA8, CA13; acceptance 12 |
+| F2 | `get_wrapped_stats` sums **every** `duration_sec` into `totalHoldSec` and counts every set in `totalSets` / `topMuscleGroups` | `totalHoldSec` sums sets of `timed` exercises only; `totalSets` and `topMuscleGroups` exclude cardio. Ships in this migration because the Wrapped window is open until 31 Jan | CA10; acceptance 18 |
+| F3 | `toKind()` in `src/features/exercises/catalog.ts` maps any unknown kind to `'weighted'` | Map `'cardio'` explicitly; keep `'weighted'` as the fallback for truly unknown values | Unit test; acceptance 2 |
+| F4 | `workout_sets.duration_sec` is capped at 3600 s (1 h) by its column check | Column check 1 – 86 400 s (24 h); the trigger keeps `timed` at ≤ 3600 s (§9.2, §9.3) | CA3 |
+| F5 | Set counts (`workout_summaries*`, `training_days`, `crew_overview.week_sets`, `crew_member` days) count every set | Count non-cardio sets only (Q8, §9.5) | CA5, CA6; acceptance 9 |
 
 ---
 
@@ -443,7 +458,7 @@ Staging and production use one database (spec 05 F7). After the migration, produ
 - `src/features/cardio/indoor.ts`: `INDOOR_LABELS = { treadmill: ['OUTDOOR', 'TREADMILL'], indoor_bike: ['OUTDOOR', 'INDOOR'], pool: ['OPEN WATER', 'POOL'] }`, defaults (pool → true, others → false).
 
 ### 11.2 Changes to existing modules (all files that branch on `ExerciseKind`)
-`catalog.ts` (`toKind`, columns incl. `cardio_metric, indoor_option`, `createExercise` with metric), `types.ts`, `draft.ts`, `suggest.ts` (cardio defaults, last-time text), `summary.ts` (`setVolume` returns 0 for cardio; new `strengthSetCount`, `cardioSeconds`; `vsLastTime` cardio branch), `outbox.ts` (payload + meta), `FocusScreen.tsx`, `SummaryPage.tsx`, `WorkoutDetailSheet.tsx`, `TodayPanel.tsx` (LOG CARDIO, card meta), `ExercisePicker.tsx` (CARDIO chip comes from data), `CreateExerciseForm.tsx` (type CARDIO + metric), `records.ts` (PrType `'distance'`; cardio types: distance (unless `time`) and duration; `Bests.distanceM`), `ExerciseList.tsx`, `ExerciseDetailSheet.tsx`, `RecordsTiles.tsx`, `ExerciseChart.tsx` + `chartData.ts` (DISTANCE / TIME / PACE / SPEED, inverted pace), `ExerciseHistory.tsx`, `goal.ts` (no change in counting; verify), `stats.ts` / `StatsDashboard.tsx` (F block, C exclusion), crew `crew.ts` (`SHARED_ITEMS`, totals incl. cardio, own pending outbox cardio for your row), `MemberSheet.tsx`, `crewMember.ts`, `title.ts` (§11.4), `calendar` rows.
+`catalog.ts` (`toKind`, columns incl. `cardio_metric, indoor_option`, `createExercise` with metric), `types.ts`, `draft.ts`, `suggest.ts` (cardio defaults, last-time text), `summary.ts` (`setVolume` returns 0 for cardio; new `strengthSetCount`, `cardioSeconds`; `vsLastTime` cardio branch), `outbox.ts` (payload + meta), `FocusScreen.tsx`, `SummaryPage.tsx`, `WorkoutDetailSheet.tsx`, `TodayPanel.tsx` (LOG CARDIO, card meta), `ExercisePicker.tsx` (CARDIO chip comes from data), `CreateExerciseForm.tsx` (type CARDIO + metric), `records.ts` (PrType `'distance'`; `prTypesFor` cardio branch: distance (unless `time`) and duration; labels by kind, "Longest time" for cardio vs. "Longest hold" for timed; `Bests.distanceM`; §9.10 F1), `ExerciseList.tsx`, `ExerciseDetailSheet.tsx`, `RecordsTiles.tsx`, `ExerciseChart.tsx` + `chartData.ts` (DISTANCE / TIME / PACE / SPEED, inverted pace), `ExerciseHistory.tsx`, `goal.ts` (no change in counting; verify), `stats.ts` / `StatsDashboard.tsx` (F block, C exclusion), crew `crew.ts` (`SHARED_ITEMS`, totals incl. cardio, own pending outbox cardio for your row), `MemberSheet.tsx`, `crewMember.ts`, `title.ts` (§11.4), `calendar` rows.
 
 ### 11.3 Live PR on cardio
 `liveRecordSet` works per type as today; for cardio the compared values are the entry's `distance_m` and `duration_sec` against `mova.records` (`max_distance_m`, `max_duration_sec`). The quick sheet runs the same check before SAVE to decide C6 (the record must beat the best before this entry; first session = baseline, no record).
@@ -506,9 +521,11 @@ SQL `muscle_groups` already excludes `cardio` (§9.5), so client and server agre
 | A run and a gym session on the same day | Two workouts (calendar shows the 2+ dot), as with two strength workouts |
 | Own cardio activity in Crew | Name hidden ("Own activity"), values shown |
 | Member not sharing / caller not sharing | No cardio data at all (null arrays, locked member sheet) – unchanged reciprocity |
-| Wrapped during the window | Holds and set totals exclude cardio after the migration (§9.5); cardio slides come later |
-| Older outbox item or draft (1.1.0) | Loads and saves unchanged (§9.8) |
-| Production 1.1.0 between migration and release | §9.9 |
+| Wrapped during the window | Holds and set totals exclude cardio after the migration (§9.5, §9.10 F2); cardio slides come later |
+| Plank (timed) and Running records side by side | Plank's record reads "Longest hold", Running's "Longest time" (§9.10 F1), on Me, in the summary and on Crew |
+| Wish for a stopwatch / GPS / import | Not offered, by decision (Q11, Q12); the user types the values the device shows |
+| Older outbox item or draft (1.1.0 / 1.2.0) | Loads and saves unchanged (§9.8) |
+| Production (pre-cardio version) between migration and release | §9.9: cardio can't be saved there, nothing is damaged; accepted (Q10) |
 | Catalog cache from before the migration | No CARDIO chip until the catalog refreshes (normal background refresh on opening the start sheet) |
 | Routines / REPEAT LAST with a cardio exercise | Works: one planned entry; values from last time |
 | Editing an own activity's muscle group | Hidden for cardio; the check constraint blocks it anyway |
@@ -530,7 +547,7 @@ SQL `muscle_groups` already excludes `cardio` (§9.5), so client and server agre
 | File | Purpose |
 |---|---|
 | `supabase/migrations/<date>000900_cardio.sql` | §9 (one file; run after 0800) |
-| `supabase/snippets/smoke_test_all_in_one.sql` | Append CA1–CA12 (§18); update C6 and C9 for the new type order and the `indoor` scan |
+| `supabase/snippets/smoke_test_all_in_one.sql` | Append CA1–CA13 (§18); update C6 and C9 for the new type order and the `indoor` scan |
 | `src/features/cardio/{format,pace,timeInput,indoor}.ts` + tests | §11.1 |
 | `src/features/cardio/CardioInputs.tsx` | §6.2.2 |
 | `src/features/cardio/CardioSheet.tsx` | §6.1 |
@@ -542,14 +559,39 @@ SQL `muscle_groups` already excludes `cardio` (§9.5), so client and server agre
 
 ---
 
-## 16. Doc and config updates (after approval)
+## 16. Doc and config updates (now approved; before the coder starts)
+
+### 16.1 `CLAUDE.md` (main session; the advisor may only edit `docs/`)
+
+Replace the line
+
+```
+- Units: kg only.
+```
+
+with
+
+```
+- Units: metric only. Weight in kg; distance in km (running, walking, hiking, cycling) or m (swimming, rowing); time as h:mm:ss; pace in min/km, min/100 m, min/500 m; speed in km/h. No miles, yards or pounds.
+```
+
+### 16.2 `PLAN.md` (main session)
+
+| Where (current text) | New text |
+|---|---|
+| §2 Scope → Later: `- Cardio/running (distance, pace) – **not in v1**` | `- Cardio (running, walking, cycling, swimming, gym machines; manual entry of time and optional distance): **spec 12** (approved 2026-12-22, release 1.3.0)` |
+| §2 Scope → Not planned: add two lines after `- Payment features` | `- GPS tracking, maps or a live timer / stopwatch for cardio (spec 12 Q11, user 2026-12-22: not in general)` and `- Imports from Apple Health, Strava, Garmin or Health Connect (spec 12 Q12)` |
+| §5.3 (the `CLAUDE.md` template block): `- Units: kg only.` | Same line as §16.1 |
+| §9 Data model draft, `exercises`: `kind text check (kind in ('weighted','bodyweight','timed')),` | `kind text check (kind in ('weighted','bodyweight','timed','cardio')),   -- cardio: spec 12 (cardio_metric, indoor_option; workout_sets.distance_m, indoor)` |
+| §16 Decided: `- [x] Units: kg only; no running/cardio in v1` | `- [x] Units: metric only (kg; km or m; h:mm:ss; min/km, min/100 m, min/500 m; km/h), no miles, yards or pounds. Cardio: spec 12 (2026-12-22)` |
+| §16 Open: `- [ ] Cardio (running, stair stepper, cycling): out of v1. Needs its own planning before any spec: …` | `- [x] Cardio → spec 12 (approved 2026-12-22): one activity per sport with an indoor/outdoor switch, time required and distance optional, crew sees minutes and distance per activity, records = longest distance and longest time. Never: GPS, live timer, imports (Q11, Q12)` |
+
+### 16.3 Other files
 
 | File | Change | Who |
 |---|---|---|
-| `CLAUDE.md` | "Units: kg only." → the Q2 sentence | main session (the advisor may only edit `docs/`) |
-| `PLAN.md` | §2 Later: "Cardio/running" → "Cardio: spec 12"; §9 draft `exercises.kind` + cardio columns note; §16 Decided "Units …" → Q2 text; §16 Open cardio item → done with spec 12 | main session |
-| `docs/decisions.md` | Entries for Q1–Q13 as decided | advisor |
-| `docs/NEXT.md` | Phase "Cardio (1.2.0)" row; open items (later list §21) | advisor / coder |
+| `docs/decisions.md` | Entries for Q1–Q13 as decided (§0), incl. Q11 / Q12 as permanent non-goals | advisor |
+| `docs/NEXT.md` | Replace the open-questions table under "2. Cardio (spec 12)" with "approved v2"; later a phase "Cardio (1.3.0)" row; open items (later list §21.1) | advisor / coder |
 | `LINKS.md` | New row **Log cardio** `/today/cardio` ("Sheet: log a run, ride, swim or machine session: activity, distance, time"); Today description "+ log cardio" | coder |
 | `docs/specs/08-crew-dashboard.md` | Note at §8.3 P3 and §4.1.4: "amended by spec 12 §10" | advisor |
 
@@ -557,8 +599,8 @@ SQL `muscle_groups` already excludes `cardio` (§9.5), so client and server agre
 
 ## 17. Build order
 
-1. User approves this spec (§0). Main session applies `CLAUDE.md` / PLAN changes (§16).
-2. Coder writes the migration + smoke tests (CA1–CA12). User runs it in the Supabase SQL Editor (spec 06 §16 steps), then the all-in-one smoke script. **The release window of §9.9 starts here.**
+1. Spec approved (§0, 2026-12-22). Main session applies the `CLAUDE.md` / PLAN changes (§16.1, §16.2); advisor updates `decisions.md`, `NEXT.md`, spec 08 note (§16.3). Landing page (spec 11) merged to `staging` first, so `feature/cardio` branches from a `staging` that already has it.
+2. Coder writes the migration incl. the required fixes F1–F5 (§9.10) + smoke tests (CA1–CA13). User runs it in the Supabase SQL Editor (spec 06 §16 steps), then the all-in-one smoke script. **The release window of §9.9 starts here.**
 3. Types, `toKind`, catalog columns, draft / payload fields (§9.7–9.8). Pure modules + unit tests (§11.1).
 4. `CardioInputs` + `/dev/ui` Cardio section.
 5. Focus Flow: focus screen cardio variant, chips, suggestions, edit, vs last time, overview rows, summary tiles and rows, payload.
@@ -568,7 +610,7 @@ SQL `muscle_groups` already excludes `cardio` (§9.5), so client and server agre
 9. Me dashboard: F · CARDIO block, B and C changes.
 10. Crew: totals tile + recap, member sheet tiles / CARDIO block / days / records, `SHARED_ITEMS` + intro card version.
 11. Verify Wrapped numbers on `/wrapped` (holds / sets without cardio) and `/wrapped/preview` (unchanged).
-12. Advisor review → `staging` → iPhone test (§20) → release **1.2.0** to `main` (closes the §9.9 window).
+12. Advisor review → `staging` → iPhone test (§20) → release **1.3.0** to `main` (closes the §9.9 window).
 
 ---
 
@@ -587,7 +629,8 @@ SQL `muscle_groups` already excludes `cardio` (§9.5), so client and server agre
 | CA9 | A | own cardio activity "Skipping rope" in B's records via `crew_member` | `exercise_name` null |
 | CA10 | A | `get_wrapped_stats(2026)` after a 1 h run and a 60 s plank | `totalHoldSec = 60`; `totalSets` excludes the run |
 | CA11 | anon | call every dropped-and-recreated function | permission denied for each |
-| CA12 | A | `save_workout` with a 1.1.0-style payload (no `distance_m` / `indoor` keys) for a strength workout; then the same id again | saved; second call returns the id (idempotent) |
+| CA12 | A | `save_workout` with a pre-cardio payload (no `distance_m` / `indoor` keys) for a strength workout; then the same id again | saved; second call returns the id (idempotent) |
+| CA13 | A (sharing) | B: plank 60 s then 90 s; running 20 min then 30 min (no distance); `crew_member('b')` records and `recent_records` as B | two `'duration'` records: plank with `kind = 'timed'`, running with `kind = 'cardio'`; no `'reps'` record for running; no `'distance'` record without distance (§9.10 F1) |
 
 Delete the test workouts afterwards (shared database, spec 06 §16.5).
 
@@ -595,8 +638,10 @@ Delete the test workouts afterwards (shared database, spec 06 §16.5).
 
 ## 19. Acceptance criteria
 
-1. [ ] Migration runs cleanly after 0800 and is re-runnable for the seed; CA1–CA12 and the existing smoke tests (C1–C13, W1–W8, IC1–IC8) pass.
-2. [ ] The picker shows a **CARDIO** filter chip with the 10 activities; own CARDIO activities can be created with KM · PACE / KM · SPEED / METRES / NONE.
+1. [ ] Migration runs cleanly after 0800 and is re-runnable for the seed; it contains the required fixes F1, F2, F4, F5 (§9.10); CA1–CA13 and the existing smoke tests (C1–C13, W1–W8, IC1–IC8) pass.
+2. [ ] The picker shows a **CARDIO** filter chip with the 10 activities of Q3 (Running, Walking, Hiking, Cycling, Swimming, Rowing machine, Elliptical, Stair stepper, Jump rope, HIIT), each treated as cardio by the client (`toKind()` maps `'cardio'`, F3); own CARDIO activities can be created with KM · PACE / KM · SPEED / METRES / NONE.
+2a. [ ] Running and Walking offer OUTDOOR / TREADMILL, Cycling OUTDOOR / INDOOR, Swimming POOL / OPEN WATER (default POOL); the switch defaults to the activity's last entry; totals, charts and records combine both sides (Q1).
+2b. [ ] Only the time is required: SAVE / LOG is possible with time and no distance; a distance field exists only for distance activities; pace / speed appears only when a distance is set and is never typed (Q5).
 3. [ ] A treadmill run can be logged from Today with LOG CARDIO in ≤ 5 interactions (new values) and 2 (same as last time); it appears as a card with "5.20 km · 28 min" and counts for the weekly goal.
 4. [ ] LOG CARDIO is hidden while a draft exists; its day chips offer only days of the current week; Monday offers only TODAY.
 5. [ ] LOG CARDIO works offline (outbox, NOT UPLOADED card, uploads later) after the app was loaded online.
@@ -606,18 +651,21 @@ Delete the test workouts afterwards (shared database, spec 06 §16.5).
 9. [ ] Sets are counted without cardio entries on Today, summary, detail sheet, dashboard, crew and Wrapped; volume and crew kg are unchanged by cardio.
 10. [ ] Summary shows CARDIO MIN (mixed) or TIME / DISTANCE / PACE (cardio only) with the C8 count-up ending on exact values.
 11. [ ] Auto titles: cardio-only "Running" / "Running & cycling"; mixed unchanged.
-12. [ ] Records: longest distance and longest time trigger the gold chip / summary line / quick-sheet line (C6) after a baseline session; a faster pace does not; best pace is shown in the records tile from entries ≥ the minimum distance.
+12. [ ] Records: longest distance and longest time trigger the gold chip / summary line / quick-sheet line (C6) after a baseline session; a faster pace does not; best pace is shown in the records tile from entries ≥ the minimum distance. Cardio time records read "Longest time", timed records still "Longest hold", also on Crew for own activities (F1, CA13).
 13. [ ] Exercise detail for cardio: records tiles, DISTANCE / TIME / PACE (or SPEED) charts with pace inverted, gold point only on DISTANCE / TIME, history with TREADMILL / INDOOR / OPEN WATER tags.
 14. [ ] Me shows F · CARDIO only with cardio in the last 12 weeks; MUSCLE GROUPS has no cardio bar.
 15. [ ] Crew totals show the CARDIO tile only when someone logged cardio this or last week; the member sheet shows CARDIO tiles / block / day parts / records; distances are never summed across activities.
 16. [ ] No crew output contains `indoor`, per-entry rows, `logged_at` or own activity names (CA7, CA9); reciprocity hides all cardio from and for non-sharing members (CA6).
 17. [ ] The "What your crew sees" card shows once more with "Cardio: activity, distance and time"; the Profile list says the same.
 18. [ ] Wrapped: `totalHoldSec` and `totalSets` exclude cardio (CA10); `/wrapped/preview` unchanged.
-19. [ ] Drafts and outbox items from 1.1.0 load and save after the update.
+19. [ ] Drafts and outbox items from pre-cardio versions (1.1.0 / 1.2.0) load and save after the update.
 20. [ ] Every animation follows §8 incl. reduced motion; no new animation on the derived line.
 21. [ ] VoiceOver reads distance, time, pace and the switch as in §12.
 22. [ ] Bundle: no chunk > 500 kB; `/today` entry +≤ 1 kB gzip; the cardio sheet is prefetched after boot.
-23. [ ] `LINKS.md`, `decisions.md`, `NEXT.md` updated; `CLAUDE.md` / PLAN units text changed by the main session.
+23. [ ] `LINKS.md`, `decisions.md`, `NEXT.md` updated; `CLAUDE.md` / PLAN text changed by the main session exactly as §16.1–16.2 (before the coder starts).
+24. [ ] No GPS, geolocation, live timer / stopwatch for cardio and no import code or dependency anywhere (Q11, Q12); `navigator.geolocation` is not referenced.
+25. [ ] A cardio-only workout counts for the weekly goal (Q9); all cardio values use only the metric formats of §4.2, no miles, yards or pounds anywhere (Q2).
+26. [ ] Staging was tested and 1.3.0 released to `main` within days of running the migration (Q10 window); the version line in Profile shows 1.3.0.
 
 ---
 
@@ -629,7 +677,7 @@ Delete the test workouts afterwards (shared database, spec 06 §16.5).
 4. [ ] Swimming: POOL, "1500" m, "3210" → "2:09 /100 m"; Rowing machine "2000" m, "800" → "2:00 /500 m"; Cycling INDOOR without distance.
 5. [ ] Start a workout with Cycling + Bench press: hold position identical on both, switch remembered next time, summary CARDIO MIN tile.
 6. [ ] Edit and delete a cardio entry during the workout.
-7. [ ] Record: log a longer run than ever → gold line in the quick sheet; in a workout → gold chip + NEW RECORDS.
+7. [ ] Record: log a longer run than ever → gold line in the quick sheet; in a workout → gold chip + NEW RECORDS. Running's time record reads "Longest time", a plank record still "Longest hold".
 8. [ ] Typo "52" km for a 28 min run → plausibility hint; logging still possible.
 9. [ ] Me: F · CARDIO block, MUSCLE GROUPS without cardio, Running detail with PACE chart (faster = higher), TREADMILL tags.
 10. [ ] German keyboard: "," and "." both work in distance; time keypad shows digits only and fills from the right.
@@ -646,7 +694,6 @@ Delete the test workouts afterwards (shared database, spec 06 §16.5).
 ## 21. Later steps
 
 ### 21.1 Phase 2 candidates (each needs a short spec or amendment)
-- **Live stopwatch** on the focus screen for cardio (times setting on): START / STOP fills TIME; truth is a timestamp like the rest timer; no GPS.
 - **Extras per entry** (optional, collapsed under "MORE"): incline % and speed for treadmill, level / resistance, calories (typed from the machine, owner-only), average heart rate, floors, jumps, pool length (25 / 50 m) with laps.
 - **Best times** for 5K / 10K / half marathon: entries whose distance is within +2 % of the bracket; shown as records (decide gold then).
 - **Weekly cardio minutes goal** (optional, e.g. 150 min, WHO) as a second ring.
@@ -657,8 +704,11 @@ Delete the test workouts afterwards (shared database, spec 06 §16.5).
 ### 21.2 How cardio can feed Wrapped later (spec 09 registry)
 New stats for `get_wrapped_stats` (owner-only, same window rules): `totalCardioSec`; `cardioByActivity [{ name, sessions, distanceM, durationSec }]` (≤ 5); `totalRunKm`, `totalRideKm`, `totalSwimM`; `longestRun { distanceM, date }`; `favoriteCardio { name, sessions }`. Crew: `wrapped_crew_stats.cardioHours` rounded down to 10 h (≥ 3 sharing members, as today). Slide ideas for the 2027 edition (`docs/wrapped-guide.md`): big-number "312 KM RUN" with a distance comparison from fixtures (e.g. "Berlin → Hamburg and back"), "41 HOURS ON THE BIKE", a chart of cardio minutes per month, and a crew slide "Together: 120+ hours of cardio". Every slide needs its condition (e.g. `totalRunKm ≥ 20`) so lifters never see empty cardio slides.
 
-### 21.3 Not planned
-Imports from Apple Health, Strava, Garmin or Health Connect; GPS tracking; maps; segments; calorie estimates from body weight (§2.3).
+### 21.3 Never (permanent non-goals)
+Decided by the user on 2026-12-22 as "not in general", so these are not candidates for a later phase and must not reappear in later lists:
+- **Live tracking (Q11):** GPS tracking, maps, routes, segments, and a live timer / stopwatch for cardio. (The existing rest timer between strength sets, spec 06, is unaffected.)
+- **Imports (Q12):** Apple Health, Strava, Garmin, Health Connect.
+- Also not planned: calorie estimates from body weight (§2.3).
 
 ---
 
