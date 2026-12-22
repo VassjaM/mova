@@ -20,7 +20,7 @@ Released to production (https://mova-vm.vercel.app):
 | 7 – Wrapped | Data-driven December Wrapped (`wrapped/slides.json`, `themes.json`, `fixtures.json`), story player (tap / swipe / ‹ › / keys, no autoplay), share as 1080×1920 PNG with "MOVA · WRAPPED <year>", Today card only 1 Dec – 31 Jan (server refuses outside, device cache purged), demo below 3 workouts, `/wrapped/preview` all year. Side fix: admin can remove deleted-account / expired / revoked invites | `specs/09-wrapped.md` | `reviews/09-…` |
 | 8 – Polish (**v1.1.0**) | No PWA (browser web app). Code-splitting: `/today` cold-load JS −17.5 % gzip (entry ~38 kB), Focus Flow one lazy chunk prefetched after boot (offline save safe), lazy sheets, RELOAD / TRY AGAIN chunk-error state, `/assets` immutable. Flip on Today (F20/F21), refined crew animations (CW2/CW3/CW6/CW6b), 8 a11y / review fixes, version line in Profile (`MOVA x.y.z`, staging adds the commit) | `specs/10-polish.md` | `reviews/10-…` |
 
-Releases: semantic versions with git tags (`v1.0.0` = phases 0–7, `v1.1.0` = phase 8). Rule in `CLAUDE.md`.
+Releases: semantic versions with git tags (`v1.0.0` = phases 0–7, `v1.1.0` = phase 8, `v1.2.0` = start page, spec 11). Rule in `CLAUDE.md`.
 
 Supabase: project "MOVA", free plan, region eu-west-1 (Ireland). Migrations 0100–0600 plus `20261222000700_wrapped` and `20261222000800_invites_clear` applied (2026-12-22), "Before User Created" hook on, Confirm email off, URL config set. Admin account bootstrapped and tested on staging (2026-12-17). Staging and production share the same database.
 
@@ -88,9 +88,13 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.1.0** is live (all planned phases 0–8 done). Two new features are in planning (user request 2026-12-22), in this order:
+MOVA **1.2.0** is live (phases 0–8 + start page). Two new features are in planning (user request 2026-12-22), in this order:
 
-### 1. Landing page (spec 11) – on staging, waiting for the iPhone test
+### 1. Landing page (spec 11) – released as **v1.2.0** (2026-12-22)
+
+iPhone test on staging passed, all 18 steps (user, 2026-12-22). N6: after login, swiping back simply returns to Today, which is fine (user) – closed, no LoginPage change.
+
+Build history:
 
 `docs/specs/11-landing.md` **approved v2**. Built on `feature/landing`, reviewed (`reviews/11-landing-review.md`: M1, M2, S1–S3, N2–N5, N7 fixed in `bd2dbe4`; N1 skipped; N6 = short pass through `/` when swiping back after login, left as is unless the user minds it, the fix would touch LoginPage), merged into `staging` on 2026-12-22. Next: user runs the 18-step iPhone checklist at the end of the review (signed out / private tab on staging) → fixes if needed → release **1.2.0**. Open for the advisor: amend spec 11 §6.5 (`touch-pan-y`, `setArc` instead of DrawSVG).
 
@@ -125,7 +129,7 @@ Also noted in spec 12 §9.5/§9.7: current PR functions and `get_wrapped_stats` 
 - link preview image for the landing page (spec 11 Q8);
 - the small nice-to-haves (reviews 05–10).
 
-**Note for Claude when resuming:** if the landing page is not released yet, ask the user for the iPhone test result on staging, fix what comes up, then release 1.2.0. Then the advisor does spec 12 §16.3 (decisions.md, spec 08 note), and continue with the usual flow (coder on `feature/cardio` → review → staging → release). Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
+**Note for Claude when resuming:** the landing page is released (1.2.0). Next the advisor does spec 11 §6.5 amendment and spec 12 §16.3 (decisions.md, spec 08 note), and continue with the usual flow (coder on `feature/cardio` → review → staging → release). Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
 
 ## How to resume with Claude
 
