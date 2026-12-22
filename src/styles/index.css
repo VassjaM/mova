@@ -496,6 +496,10 @@ html:has(.action-bar) {
     color: var(--text-hi);
   }
 
+  [data-nav-footer]:hover {
+    background-color: var(--surface-1);
+  }
+
   /* Cards and links are clickable with a mouse */
   a[href],
   button:not(:disabled, [aria-disabled='true']),
@@ -520,6 +524,38 @@ html:has(.action-bar) {
 
   .side-nav-col {
     display: block;
+  }
+
+  /* Sidebar footer (spec 15 §5.1): your blob at the bottom of the rail, a 48px hit area; text only in the sidebar */
+  [data-nav-footer] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    flex: none;
+    gap: 12px;
+    width: 48px;
+    height: 48px;
+    margin-top: auto;
+    border-radius: var(--radius-m);
+    color: var(--text-hi);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition:
+      background-color var(--dur-fast) ease,
+      opacity var(--dur-fast) ease;
+  }
+
+  [data-nav-footer]:active {
+    opacity: 0.7;
+  }
+
+  [data-nav-footer-text] {
+    display: none;
+    min-width: 0;
+    flex-direction: column;
+    text-align: left;
   }
 
   .pager-viewport {
@@ -560,6 +596,18 @@ html:has(.action-bar) {
     width: auto;
     height: var(--nav-row-h);
     padding-inline: 16px;
+  }
+
+  [data-nav-footer] {
+    align-self: stretch;
+    justify-content: flex-start;
+    width: auto;
+    height: var(--nav-row-h);
+    padding-inline: 16px;
+  }
+
+  [data-nav-footer-text] {
+    display: flex;
   }
 }
 

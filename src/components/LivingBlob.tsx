@@ -40,6 +40,8 @@ export interface LivingBlobProps {
   ring?: boolean
   /** Fires one cheer when it changes to a new cue. */
   cheer?: CheerCue | null
+  /** Chrome blobs (sidebar footer) stay still while any sheet is open, whatever panel they sit in (spec 15 A4). */
+  pauseUnderSheet?: boolean
 }
 
 /**
@@ -48,7 +50,7 @@ export interface LivingBlobProps {
  * With a `label` it is a real button: press squashes it, a tap hops with a happy face, then a wink, rapid taps giggle.
  * Our motion runs on the wrapper (`transform`, composited); the library animates the SVG itself.
  */
-export function LivingBlob({ username, size, mood = 'idle', label, panel, own = false, playList, ring = false, cheer = null }: LivingBlobProps) {
+export function LivingBlob({ username, size, mood = 'idle', label, panel, own = false, playList, ring = false, cheer = null, pauseUnderSheet = false }: LivingBlobProps) {
   const rootRef = useRef<HTMLElement>(null)
   const bodyRef = useRef<HTMLSpanElement>(null)
   const descId = useId()
@@ -57,7 +59,7 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
   const shell = useContext(ShellContext)
   const crewPlay = useContext(CrewPlayContext)
   const still = !prefs.livingBlobs || reduced
-  const covered = panel !== undefined && shell !== null && (shell.tab !== panel || shell.sheetOpen)
+  const covered = (panel !== undefined && shell !== null && (shell.tab !== panel || shell.sheetOpen)) || (pauseUnderSheet && shell?.sheetOpen === true)
   const allowed = !still && !covered
 
   const [running, setRunning] = useState(false)

@@ -187,6 +187,8 @@ export function domSnapshot(page) {
       }
       if (node.nodeType !== 1) return ''
       const tag = node.tagName.toLowerCase()
+      // Spec 15 R0.7: the sidebar footer lives in the nav that phones hide
+      if (node.hasAttribute('data-nav-footer')) return ''
       const attrs = [...node.attributes]
         .filter((a) => a.name === 'role' || a.name === 'type' || a.name === 'href' || a.name === 'disabled' || a.name.startsWith('aria-') || a.name.startsWith('data-'))
         // data-sticky-fits is set by a wide-only hook; everything else is part of the contract

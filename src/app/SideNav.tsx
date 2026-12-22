@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
+import { LivingBlob } from '../components/LivingBlob'
 import { CrewIcon, MeIcon, TodayIcon } from '../components/icons/TabIcons'
+import { useSignedIn } from '../features/auth/useAuth'
+import { nameOf } from '../features/auth/profileCache'
 import { navLinkClick } from './navLinkClick'
 import { useShell } from './ShellContext'
 import { TABS, type TabId } from './tabs'
@@ -17,6 +20,8 @@ const ICONS: Record<TabId, ReactNode> = {
  */
 export function SideNav() {
   const shell = useShell()
+  const { profile } = useSignedIn()
+  const name = nameOf(profile)
 
   return (
     <div className="side-nav-col">
@@ -36,6 +41,15 @@ export function SideNav() {
             </a>
           ))}
         </div>
+        {/* Who is signed in; opens Settings (spec 15 §5.1). Inside the hidden nav on phones, so it never renders or takes focus there.
+            data-nav-footer is the CSS hook (and what the phone check ignores). The blob is not a tap target of its own: the button is. */}
+        <button type="button" data-nav-footer aria-label={`Settings. Signed in as ${name}`} onClick={() => shell.openSheet('profile')}>
+          <LivingBlob username={profile.username} size="s" pauseUnderSheet />
+          <span data-nav-footer-text>
+            <span className="type-title-s truncate text-text-hi">{name}</span>
+            <span className="type-body-s truncate text-text-low">@{profile.username}</span>
+          </span>
+        </button>
       </nav>
     </div>
   )
