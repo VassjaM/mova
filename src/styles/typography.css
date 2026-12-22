@@ -15,6 +15,18 @@
   text-box: trim-both cap alphabetic;
 }
 
+/* Start page poster (spec 11 §7.1): hero recipe, tighter, size steps with the tier */
+@utility type-display-poster {
+  font-family: var(--font-display);
+  font-size: var(--fs-display-poster);
+  line-height: 0.82;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+  text-transform: uppercase;
+  font-synthesis: none;
+  text-box: trim-both cap alphabetic;
+}
+
 @utility type-display-xl {
   font-family: var(--font-display);
   font-size: 6rem;

@@ -6,6 +6,7 @@ import { lazyRoute } from './app/lazyRoute'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { ConfigGate } from './features/auth/GateScreens'
 import { RequireAuth } from './features/auth/RequireAuth'
+import { SignedOutOnly } from './features/auth/SignedOutOnly'
 import { OutboxSync } from './features/workouts/OutboxSync'
 import { WrappedPurge } from './features/wrapped/WrappedPurge'
 
@@ -13,6 +14,7 @@ import { WrappedPurge } from './features/wrapped/WrappedPurge'
 // Focus Flow (workout + summary) and the signed-out pages: one chunk each, see spec 10 §3.3
 const WorkoutPage = lazyRoute(() => import('./features/workouts/focusFlow').then((m) => ({ default: m.WorkoutPage })))
 const SummaryPage = lazyRoute(() => import('./features/workouts/focusFlow').then((m) => ({ default: m.SummaryPage })))
+const LandingPage = lazyRoute(() => import('./features/auth/authPages').then((m) => ({ default: m.LandingPage })))
 const LoginPage = lazyRoute(() => import('./features/auth/authPages').then((m) => ({ default: m.LoginPage })))
 const SignupPage = lazyRoute(() => import('./features/auth/authPages').then((m) => ({ default: m.SignupPage })))
 
@@ -94,7 +96,15 @@ function App() {
               </RequireAuth>
             }
           />
-          <Route path="/" element={<Navigate to="/today" replace />} />
+          {/* Start page for signed-out visitors; signed in, / still goes to Today (spec 11 §3) */}
+          <Route
+            path="/"
+            element={
+              <SignedOutOnly>
+                <LandingPage />
+              </SignedOutOnly>
+            }
+          />
           <Route
             path="/:tab/*"
             element={

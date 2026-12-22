@@ -1,24 +1,7 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react'
+import { buttonClass, type ButtonSize, type ButtonVariant } from './buttonClass'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
-export type ButtonSize = 'l' | 'm' | 's' | 'icon' | 'icon-l'
-
-const variantClass: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-ink hover:bg-primary-hover active:bg-primary-press',
-  secondary: 'bg-surface-2 text-text-hi hover:bg-surface-3 active:bg-surface-3',
-  ghost: 'bg-transparent text-text-hi hover:bg-surface-1 active:bg-surface-2',
-  // Never a solid danger fill (spec 01 §3.2.4): tinted background + danger text
-  danger: 'bg-danger-bg text-danger hover:bg-danger-bg-hover active:bg-danger-bg-hover',
-}
-
-// Small sizes extend their hit area to 48px with an invisible pseudo-element (§6.5)
-const sizeClass: Record<ButtonSize, string> = {
-  l: 'h-14 px-6 rounded-m',
-  m: 'h-12 px-5 rounded-m',
-  s: "relative h-10 px-4 rounded-s after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
-  icon: 'size-12 rounded-full',
-  'icon-l': 'size-14 rounded-full',
-}
+export type { ButtonSize, ButtonVariant }
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
   variant?: ButtonVariant
@@ -85,15 +68,7 @@ export function Button({
       onClick={handleClick}
       aria-disabled={inactive || undefined}
       aria-busy={loading || undefined}
-      className={[
-        'pressable type-button inline-flex select-none whitespace-nowrap items-center justify-center gap-2',
-        // Disabled: no hover or press color change (focus and the swallowed click stay for keyboard users)
-        'aria-disabled:pointer-events-none',
-        variantClass[variant],
-        sizeClass[size],
-        disabled ? 'opacity-40' : '',
-        className,
-      ].join(' ')}
+      className={[buttonClass(variant, size), disabled ? 'opacity-40' : '', className].join(' ')}
     >
       {/* Label stays in the layout while loading so the width is locked */}
       <span className={`inline-flex items-center gap-2 ${loading ? 'opacity-0' : ''}`}>

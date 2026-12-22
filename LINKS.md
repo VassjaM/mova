@@ -16,7 +16,8 @@ Current status and next steps: [docs/NEXT.md](docs/NEXT.md).
 
 | Page | Production | Staging | What it is |
 |---|---|---|---|
-| Today | [/today](https://mova-vm.vercel.app/today) | [/today](https://mova-vm-staging.vercel.app/today) | Main area 1: weekly goal ring, start or resume a workout, recent workouts by week, calendar, and from 1 Dec to 31 Jan a Wrapped card. `/` redirects here |
+| Start page | [/](https://mova-vm.vercel.app/) | [/](https://mova-vm-staging.vercel.app/) | Signed-out visitors only: poster hero ("SHOW UP. LOG IT. TOGETHER."), LOG IN, Join with a code, five illustrated moments, invite-only closing. `/?invite=CODE` forwards to sign-up. Signed in, `/` redirects to Today. To review it, open it in a private tab or log out |
+| Today | [/today](https://mova-vm.vercel.app/today) | [/today](https://mova-vm-staging.vercel.app/today) | Main area 1: weekly goal ring, start or resume a workout, recent workouts by week, calendar, and from 1 Dec to 31 Jan a Wrapped card. Signed in, `/` redirects here; signed out, `/today` shows the start page |
 | Crew | [/crew](https://mova-vm.vercel.app/crew) | [/crew](https://mova-vm-staging.vercel.app/crew) | Main area 2: crew totals for the week, everyone's progress toward their own goal, records, who is taking a break. No ranking |
 | Me | [/me](https://mova-vm.vercel.app/me) | [/me](https://mova-vm-staging.vercel.app/me) | Main area 3: stats dashboard, profile, weekly goal, routines, body weight, exercises with progress, invites for the admin |
 | Start workout | [/today/start](https://mova-vm.vercel.app/today/start) | [/today/start](https://mova-vm-staging.vercel.app/today/start) | Sheet: pick exercises (or repeat the last workout) and start. Redirects to `/workout` while a workout is open |
@@ -31,7 +32,7 @@ Current status and next steps: [docs/NEXT.md](docs/NEXT.md).
 | Routines | `/me/routines` | `/me/routines` | Sheet: optional saved exercise lists, your split and templates |
 | Routine editor | `/me/routine/<id>` | `/me/routine/<id>` | Sheet: edit a routine (`new` for a new one) |
 | Body weight | `/me/body-weight` | `/me/body-weight` | Sheet: optional dated body weight log with a step chart |
-| Login | [/login](https://mova-vm.vercel.app/login) | [/login](https://mova-vm-staging.vercel.app/login) | Email + password. Signed-out visitors of any other page land here (`/login?next=…`) |
+| Login | [/login](https://mova-vm.vercel.app/login) | [/login](https://mova-vm-staging.vercel.app/login) | Email + password. Signed-out visitors of any other page land here (`/login?next=…`); `/` and `/today` show the start page instead |
 | Sign up | `/signup?invite=CODE` | `/signup?invite=CODE` | Invite link; without a code it asks for one. Invite-only |
 | Profile sheet | [/me/profile](https://mova-vm.vercel.app/me/profile) | [/me/profile](https://mova-vm-staging.vercel.app/me/profile) | Display name, a row to the body weight sheet, share-with-crew switch, password, tap-to-log and times toggles, log out (also `/today/profile`, `/crew/profile`) |
 | Invites sheet | [/me/invites](https://mova-vm.vercel.app/me/invites) | [/me/invites](https://mova-vm-staging.vercel.app/me/invites) | Admin only: create, share, revoke invites; remove used invites of deleted accounts and old ones |

@@ -76,6 +76,8 @@
   /* Stepped display sizes for screen titles and hero numbers (spec 03 §7) */
   --fs-display-title: 4rem;
   --fs-display-hero: 9rem; /* mirrored in index.html splash (12rem at expanded) */
+  /* Start page poster (spec 11 §7.1): vw-based on phones so "TOGETHER." never wraps */
+  --fs-display-poster: min(7rem, 26vw);
   --bar-h: 60px;
   /* Content end above the fixed bottom bar (spec 02 §3.2) */
   --panel-end: calc(var(--bar-h) + env(safe-area-inset-bottom) + 32px);
@@ -122,6 +124,7 @@
     /* No bottom bar on wide tiers */
     --panel-end: 32px;
     --fs-display-title: 5rem;
+    --fs-display-poster: 10rem;
   }
 }
 

@@ -75,6 +75,13 @@ The first invite is inserted via SQL (no admin exists yet), the admin signs up w
 
 ### 4.1 Route table (changes to spec 02 §2.1)
 
+> **Amended 2026-12-22 (spec 11 §3): start page for signed-out visitors.** The `/` row and the `/today` rule below are replaced by the route table in spec 11 §3.1:
+> - **`/` signed out:** shows `LandingPage` through the new guard `SignedOutOnly`. Signed in, loading or with a profile error, it still goes to `/today` (replace). Unconfigured shows `NotConfiguredScreen`.
+> - **`/?invite=CODE`:** forwards to `/signup?invite=CODE` (replace).
+> - **`/today` signed out:** goes to `/` (replace) when the state has neither `manual` nor `notice`.
+>
+> Unchanged: deep links still go to `/login?next=…`, LOG OUT and "session ended" still go to `/login`, and `/login` / `/signup` are as described here.
+
 | URL | Renders | Access |
 |---|---|---|
 | `/login` | `LoginPage`, outside the shell | public. Signed in → redirect to `next` or `/today` (replace) |
