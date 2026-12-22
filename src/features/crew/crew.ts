@@ -6,6 +6,7 @@
  */
 import type { Database } from '../../lib/database.types'
 import { nameOf } from '../auth/profileCache'
+import { formatTotalTime } from '../cardio/format'
 import { addDays, dayMonth, shortDate, weekdayName } from '../workouts/week'
 
 export type CrewRow = Database['public']['Functions']['crew_overview']['Returns'][number]
@@ -16,6 +17,7 @@ export type CrewTag = 'PR' | 'BACK AT IT' | 'ON FIRE' | 'NEW'
 export const SHARED_ITEMS = [
   'Workouts per week and your weekly goal',
   'Sets and kg lifted (lifted weight only)',
+  'Cardio: activity, distance and time',
   'Your records (exercise and value; own exercises without their name)',
   'Muscle groups and training days',
 ] as const
@@ -38,15 +40,17 @@ export function viewerShares(rows: readonly CrewRow[]): boolean {
 }
 
 /** Workouts of this week that only exist in the outbox (dates), used for your own row. */
-export function withOwnPending(rows: readonly CrewRow[], pendingDates: readonly string[]): CrewRow[] {
+export function withOwnPending(rows: readonly CrewRow[], pendingDates: readonly string[], pendingCardioSec = 0): CrewRow[] {
   if (pendingDates.length === 0) return [...rows]
   const newest = [...pendingDates].sort().at(-1) ?? null
   return rows.map((row) => {
     if (!row.is_me || !row.week_counts) return row
     const counts = [...row.week_counts]
     counts[0] = (counts[0] ?? 0) + pendingDates.length
+    const cardio = row.week_cardio_sec ? [...row.week_cardio_sec] : row.week_cardio_sec
+    if (cardio && pendingCardioSec > 0) cardio[0] = (cardio[0] ?? 0) + pendingCardioSec
     const last = row.last_workout_date && newest && row.last_workout_date > newest ? row.last_workout_date : newest
-    return { ...row, week_counts: counts, last_workout_date: last }
+    return { ...row, week_counts: counts, week_cardio_sec: cardio, last_workout_date: last }
   })
 }
 
@@ -121,16 +125,21 @@ export interface CrewTotals {
   goalsMet: number
   lastWeekWorkouts: number
   lastWeekGoalsMet: number
+  /** Cardio seconds of sharing members, this week and last week (spec 12 §6.6). */
+  cardioSec: number
+  lastWeekCardioSec: number
 }
 
 /** Over sharing members only (private ones never, so totals cannot reveal their numbers). */
 export function crewTotals(rows: readonly CrewRow[]): CrewTotals {
-  const totals: CrewTotals = { workouts: 0, sets: 0, liftedKg: 0, goalsMet: 0, lastWeekWorkouts: 0, lastWeekGoalsMet: 0 }
+  const totals: CrewTotals = { workouts: 0, sets: 0, liftedKg: 0, goalsMet: 0, lastWeekWorkouts: 0, lastWeekGoalsMet: 0, cardioSec: 0, lastWeekCardioSec: 0 }
   for (const row of rows) {
     if (row.shares !== true) continue
     totals.workouts += thisWeekCount(row)
     totals.sets += row.week_sets ?? 0
     totals.liftedKg += row.week_lifted_kg ?? 0
+    totals.cardioSec += row.week_cardio_sec?.[0] ?? 0
+    totals.lastWeekCardioSec += row.week_cardio_sec?.[1] ?? 0
     if (goalMet(row)) totals.goalsMet += 1
     totals.lastWeekWorkouts += count(row, 1) ?? 0
     const g = goal(row, 1)
@@ -138,6 +147,12 @@ export function crewTotals(rows: readonly CrewRow[]): CrewTotals {
   }
   return totals
 }
+
+/** The CARDIO tile shows only when someone logged cardio this week or last week (spec 08 §4.0 block rule). */
+export const showCardioTile = (totals: Pick<CrewTotals, 'cardioSec' | 'lastWeekCardioSec'>): boolean => totals.cardioSec > 0 || totals.lastWeekCardioSec > 0
+
+/** Recap suffix: " · 4:00 h cardio" (under 60 min " · 45 min cardio"). */
+export const cardioRecap = (sec: number): string => (sec > 0 ? ` · ${formatTotalTime(sec, true)} cardio` : '')
 
 /** At least two sharing members with a goal, and all of them met it (the gold crew moment). */
 export function everyoneMet(rows: readonly CrewRow[]): boolean {

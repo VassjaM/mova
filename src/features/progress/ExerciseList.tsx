@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useShell } from '../../app/ShellContext'
 import { Button } from '../../components/Button'
-import { formatClock, formatNumber } from '../../lib/format'
+import { formatNumber } from '../../lib/format'
+import { formatDistance, formatEntryTime } from '../cardio/format'
 import { fetchArchivedExercises } from '../exercises/catalog'
 import type { CatalogExercise } from '../exercises/types'
 import { useCatalog } from '../exercises/useCatalog'
@@ -17,7 +18,12 @@ function metaOf(exercise: CatalogExercise, bests: Bests | undefined): string {
   if (!bests || bests.sessionCount === 0) return 'Not done yet'
   const parts = [sessionsText(bests.sessionCount)]
   if (exercise.kind === 'weighted' && bests.weightKg !== null) parts.push(`best ${formatNumber(bests.weightKg)} × ${bests.weightReps ?? 0}`)
-  else if (exercise.kind === 'timed' && bests.durationSec !== null) parts.push(`best ${formatClock(bests.durationSec)}`)
+  else if (exercise.kind === 'timed' && bests.durationSec !== null) parts.push(`best ${formatEntryTime(bests.durationSec)}`)
+  else if (exercise.kind === 'cardio') {
+    const metric = exercise.cardioMetric ?? 'time'
+    if (metric !== 'time' && bests.distanceM) parts.push(`longest ${formatDistance(bests.distanceM, metric)}`)
+    else if (bests.durationSec !== null) parts.push(`longest ${formatEntryTime(bests.durationSec)}`)
+  }
   else if (exercise.kind === 'bodyweight') {
     if (bests.addedKg !== null && bests.addedKg > 0) parts.push(`best +${formatNumber(bests.addedKg)} kg × ${bests.addedReps ?? 0}`)
     else if (bests.reps !== null) parts.push(`best ${bests.reps} reps`)

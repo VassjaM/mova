@@ -74,6 +74,10 @@ export const sequence = {
     rowY: 8, // F16: added overview row travel in px
     statY: 8, // F18: summary stat tile travel in px
   },
+  cardio: {
+    prHold: 1.2, // C6: the gold NEW RECORD line stays this long before the quick sheet closes
+    prEnterY: 4, // C6: travel of the gold line in px
+  },
   progress: {
     ringPulse: 1.12, // G3: goal ring scale at the celebration peak
     goalNumberPop: 1.18, // G3: the count in the ring pops to this scale and back

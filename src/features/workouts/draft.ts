@@ -4,7 +4,7 @@
  * subscribers. One draft per device; other users never see it.
  */
 import { useSyncExternalStore } from 'react'
-import type { CatalogExercise, ExerciseKind, LastSets, SetValues } from '../exercises/types'
+import type { CardioMetric, CatalogExercise, ExerciseKind, IndoorOption, LastSets, SetValues } from '../exercises/types'
 import { deviceTimeZone, localDateIn } from './week'
 
 export const DRAFT_KEY = 'mova.workoutDraft'
@@ -25,6 +25,11 @@ export interface DraftExercise {
   kind: ExerciseKind
   muscleGroup: string | null
   allowsAddedWeight: boolean
+  /** Cardio only; drafts from before cardio have none (spec 12 §9.8). */
+  cardioMetric?: CardioMetric | null
+  indoorOption?: IndoorOption | null
+  /** Global activity slug (cardio typo guard); missing for own activities and older drafts. */
+  slug?: string | null
   targetSets: number
   restSec: number
   last: SetValues[]
@@ -70,7 +75,11 @@ export function exerciseFromCatalog(
     kind: exercise.kind,
     muscleGroup: exercise.muscleGroup,
     allowsAddedWeight: exercise.allowsAddedWeight,
-    targetSets: targetSets ?? (lastSets.length > 0 ? lastSets.length : DEFAULT_TARGET_SETS),
+    cardioMetric: exercise.kind === 'cardio' ? (exercise.cardioMetric ?? 'time') : null,
+    indoorOption: exercise.kind === 'cardio' ? (exercise.indoorOption ?? null) : null,
+    slug: exercise.slug ?? null,
+    // a cardio exercise has entries, not planned sets (spec 12 §6.2.1)
+    targetSets: exercise.kind === 'cardio' ? 1 : (targetSets ?? (lastSets.length > 0 ? lastSets.length : DEFAULT_TARGET_SETS)),
     restSec,
     last: lastSets,
     lastDate: last?.date ?? null,

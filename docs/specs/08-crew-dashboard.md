@@ -212,6 +212,9 @@ Rows sit in a `<ul>` with the `card-grid` utility (1 / 2 / 3 columns by tier, sp
 | Coming back | Their first saved workout puts them back in the main list with **BACK AT IT** (§9.2) |
 
 #### 4.1.4 Intro card (Q10, `CrewIntroCard.tsx`)
+
+> **Amended by spec 12 §10** (and §6.6, §11.6; cardio, 2026-12-22): `SHARED_ITEMS` gains the line "Cardio: activity, distance and time"; the "Never" line is unchanged. The card is shown once more to sharing members (storage version bump) so everyone sees the new line.
+
 - Shown once on the first Crew visit and until dismissed, per user per device (`mova.crewIntro`, §10). Shown to sharing members only (non-sharing members get the §4.5 card instead).
 - `Card` with `label` "WHAT YOUR CREW SEES", then a `<ul>` of the shared things, `body-m` `--text-hi`, one per line:
   - Workouts per week and your weekly goal
@@ -772,7 +775,7 @@ grant execute on function public.crew_member(text, date) to authenticated;
 |---|---|
 | P1 | Crew RPCs never reference `body_weight_log`, `profiles_private`, `workouts.body_weight_kg`, `body_weight_at`, or any owner-only volume function (`workout_summaries*`, `training_days`, `exercise_progress`, `exercise_records`, `recent_records`). Appendix A C6 scans the function sources |
 | P2 | Crew kg = lifted weight only (§7.1 formula). A bodyweight-only workout shows 0 kg lifted for others (and for yourself on Crew), whatever your body weight is |
-| P3 | No titles, notes, `started_at` / `finished_at`, `logged_at`, `created_at`, `time_zone`, exercise lists or custom exercise names in any crew output |
+| P3 | No titles, notes, `started_at` / `finished_at`, `logged_at`, `created_at`, `time_zone`, exercise lists or custom exercise names in any crew output. **Amended by spec 12 §10** (cardio, 2026-12-22): also no `indoor` flag and no per-entry cardio rows; allowed are cardio time and distance summed per activity per day / week and cardio records (global activities by name, own activities as null name) |
 | P4 | Members with `show_on_dashboard = false` return null stats to everyone but themselves, and are excluded from crew totals on the client (§4.1.2), so differences cannot reveal their numbers |
 | P4a | **Reciprocity (Q12):** a caller with `show_on_dashboard = false` receives no stats, sharing flags, dates, tags or member extras of anyone else; enforced in both RPCs (§7.3, §7.4), presented by §4.5. Appendix A C11–C12 |
 | P5 | Email is never exposed (unchanged, spec 05 F5); roles are not shown on Crew |

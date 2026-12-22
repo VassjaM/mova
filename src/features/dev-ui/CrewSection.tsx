@@ -37,13 +37,14 @@ function fake(username: string, patch: Partial<Row> = {}): Row {
     week_prs: 0,
     last_workout_date: null,
     prev_workout_date: null,
+    week_cardio_sec: arr([0], 0),
     ...patch,
   }
 }
 
 const FAKE_ROWS: Row[] = [
   fake('me', { is_me: true, display_name: 'Me', week_counts: arr([2, 3, 2], 3), week_sets: 36, week_lifted_kg: 8420, last_workout_date: '2026-12-20', prev_workout_date: '2026-12-17' }),
-  fake('bea', { week_counts: arr([3, 3, 3, 3], 3), week_sets: 54, week_lifted_kg: 11820, week_prs: 1, last_workout_date: '2026-12-21', prev_workout_date: '2026-12-18' }),
+  fake('bea', { week_counts: arr([3, 3, 3, 3], 3), week_sets: 54, week_lifted_kg: 11820, week_prs: 1, week_cardio_sec: arr([5700, 3600], 0), last_workout_date: '2026-12-21', prev_workout_date: '2026-12-18' }),
   fake('alex', { display_name: 'Alexandrina-Bartholomew Longname', week_counts: arr([1, 4, 3], 3), week_goals: arr([4], 4), week_sets: 18, week_lifted_kg: 4250, last_workout_date: '2026-12-20' }),
   fake('chris', { week_counts: arr([2], 1), week_goals: arr([null], null), week_sets: 20, week_lifted_kg: 3100, last_workout_date: '2026-12-17' }),
   fake('dana', { joined_on: '2026-12-15', week_counts: arr([0], null), week_goals: arr([null], null) }),
@@ -51,7 +52,7 @@ const FAKE_ROWS: Row[] = [
   fake('fay', { week_counts: arr([4, 3, 3, 3], 3), week_sets: 60, week_lifted_kg: 9000, last_workout_date: '2026-12-14' }),
   fake('gus', { week_counts: arr([0], 0), last_workout_date: '2026-11-01' }),
   fake('hal', { week_counts: arr([0], 0), last_workout_date: null }),
-  fake('ana', { shares: false, week_counts: null, week_goals: null, week_sets: null, week_lifted_kg: null, week_prs: null }),
+  fake('ana', { shares: false, week_counts: null, week_goals: null, week_sets: null, week_lifted_kg: null, week_prs: null, week_cardio_sec: null }),
   fake('ben', { shares: false, week_counts: null, week_goals: null, week_sets: null, week_lifted_kg: null, week_prs: null }),
 ]
 
@@ -88,12 +89,15 @@ function checks(): Case[] {
 }
 
 const FAKE_DAYS: CrewDay[] = [
-  { date: '2026-12-15', workouts: 1, sets: 18, liftedKg: 4250, muscleGroups: ['chest', 'triceps'] },
-  { date: '2026-12-17', workouts: 2, sets: 9, liftedKg: 0, muscleGroups: ['core'] },
+  { date: '2026-12-15', workouts: 1, sets: 18, liftedKg: 4250, muscleGroups: ['chest', 'triceps'], cardio: [{ exerciseName: 'Running', metric: 'km_pace', entries: 1, distanceM: 5200, durationSec: 1710 }] },
+  { date: '2026-12-17', workouts: 2, sets: 9, liftedKg: 0, muscleGroups: ['core'], cardio: [] },
+  { date: '2026-12-18', workouts: 1, sets: 0, liftedKg: 0, muscleGroups: [], cardio: [{ exerciseName: 'Running', metric: 'km_pace', entries: 1, distanceM: 5200, durationSec: 1710 }] },
 ]
 const FAKE_RECORDS: CrewRecord[] = [
-  { exerciseName: 'Bench press', date: '2026-12-19', prType: 'weight', value: 70, reps: 5, previous: 67.5 },
-  { exerciseName: null, date: '2026-12-08', prType: 'reps', value: 12, reps: null, previous: 10 },
+  { exerciseName: 'Bench press', kind: 'weighted', metric: null, date: '2026-12-19', prType: 'weight', value: 70, reps: 5, previous: 67.5 },
+  { exerciseName: 'Running', kind: 'cardio', metric: 'km_pace', date: '2026-12-19', prType: 'distance', value: 12100, reps: null, previous: 10000 },
+  { exerciseName: 'Plank', kind: 'timed', metric: null, date: '2026-12-18', prType: 'duration', value: 90, reps: null, previous: 60 },
+  { exerciseName: null, kind: 'bodyweight', metric: null, date: '2026-12-08', prType: 'reps', value: 12, reps: null, previous: 10 },
 ]
 const groupLabel = (key: string): string => key.charAt(0).toUpperCase() + key.slice(1)
 
@@ -239,7 +243,7 @@ export function CrewSection() {
       </div>
       <CrewTotals key={momentKey} totals={totals} moment={moment} counted animate />
       <CrewTotals
-        totals={{ workouts: 0, sets: 0, liftedKg: 0, goalsMet: 0, lastWeekWorkouts: 17, lastWeekGoalsMet: 5 }}
+        totals={{ workouts: 0, sets: 0, liftedKg: 0, goalsMet: 0, lastWeekWorkouts: 17, lastWeekGoalsMet: 5, cardioSec: 0, lastWeekCardioSec: 14_400 }}
         moment="off"
         counted
         animate

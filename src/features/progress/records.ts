@@ -3,13 +3,15 @@
  * A record needs at least one earlier session of the exercise (the first session is the baseline)
  * and must beat the best so far; a tie is not a record. Body weight is never part of a record.
  */
-import { formatClock, formatNumber } from '../../lib/format'
-import type { ExerciseKind, SetValues } from '../exercises/types'
+import { formatNumber } from '../../lib/format'
+import { describeDistance, describeTime, formatDistance, formatEntryTime } from '../cardio/format'
+import { PACE_MIN_DISTANCE_M } from '../cardio/pace'
+import type { CardioMetric, ExerciseKind, SetValues } from '../exercises/types'
 
-export type PrType = 'weight' | 'e1rm' | 'reps' | 'added' | 'duration'
+export type PrType = 'weight' | 'e1rm' | 'reps' | 'added' | 'distance' | 'duration'
 
 /** Display order of record types; the first beaten type names a record in one-line places. */
-export const PR_ORDER: readonly PrType[] = ['weight', 'e1rm', 'reps', 'added', 'duration']
+export const PR_ORDER: readonly PrType[] = ['weight', 'e1rm', 'reps', 'added', 'distance', 'duration']
 
 /** All-time bests before the current workout (from `exercise_records`). */
 export interface Bests {
@@ -22,6 +24,10 @@ export interface Bests {
   addedKg: number | null
   addedReps: number | null
   durationSec: number | null
+  /** Cardio: longest entry in metres. */
+  distanceM?: number | null
+  /** Cardio: best pace in seconds per km over entries of at least the metric's minimum distance (shown, never gold). */
+  bestSecPerKm?: number | null
 }
 
 export const EMPTY_BESTS: Bests = {
@@ -34,6 +40,8 @@ export const EMPTY_BESTS: Bests = {
   addedKg: null,
   addedReps: null,
   durationSec: null,
+  distanceM: null,
+  bestSecPerKm: null,
 }
 
 const round2 = (n: number): number => Math.round(n * 100) / 100
@@ -46,9 +54,11 @@ export function e1rmKg(weight: number | null, reps: number | null): number | nul
 }
 
 /** Record types a kind can set (spec 07 §9.2). */
-export function prTypesFor(kind: ExerciseKind, allowsAddedWeight: boolean): PrType[] {
+export function prTypesFor(kind: ExerciseKind, allowsAddedWeight: boolean, cardioMetric?: CardioMetric | null): PrType[] {
   if (kind === 'weighted') return ['weight', 'e1rm']
   if (kind === 'timed') return ['duration']
+  // cardio: longest distance and longest time; best pace is shown, not a record (spec 12 Q7)
+  if (kind === 'cardio') return !cardioMetric || cardioMetric === 'time' ? ['duration'] : ['distance', 'duration']
   return allowsAddedWeight ? ['reps', 'added'] : ['reps']
 }
 
@@ -63,6 +73,8 @@ function valueOf(set: SetValues, type: PrType): number | null {
       return set.reps
     case 'added':
       return set.addedWeightKg !== null && set.addedWeightKg > 0 ? set.addedWeightKg : null
+    case 'distance':
+      return set.distanceM ? set.distanceM : null
     case 'duration':
       return set.durationSec
   }
@@ -78,6 +90,8 @@ function bestOf(bests: Bests, type: PrType): number | null {
       return bests.reps
     case 'added':
       return bests.addedKg
+    case 'distance':
+      return bests.distanceM ?? null
     case 'duration':
       return bests.durationSec
   }
@@ -120,8 +134,8 @@ function holders(bests: Bests, sets: readonly SetValues[], types: readonly PrTyp
  * one set per exercise: the holder of the first record type in PR_ORDER. A later better set takes
  * the gold from an earlier one; editing or deleting a set simply recomputes.
  */
-export function liveRecordSet(bests: Bests, sets: readonly SetValues[], kind: ExerciseKind, allowsAddedWeight: boolean): LiveRecord | null {
-  const types = prTypesFor(kind, allowsAddedWeight)
+export function liveRecordSet(bests: Bests, sets: readonly SetValues[], kind: ExerciseKind, allowsAddedWeight: boolean, cardioMetric?: CardioMetric | null): LiveRecord | null {
+  const types = prTypesFor(kind, allowsAddedWeight, cardioMetric)
   const held = holders(bests, sets, types)
   for (const type of PR_ORDER) {
     const index = held.get(type)
@@ -140,8 +154,8 @@ export interface NewRecord {
 }
 
 /** Records of a finished workout for the summary: one line per beaten type with the best value. */
-export function workoutRecords(bests: Bests, sets: readonly SetValues[], kind: ExerciseKind, allowsAddedWeight: boolean): NewRecord[] {
-  const types = prTypesFor(kind, allowsAddedWeight)
+export function workoutRecords(bests: Bests, sets: readonly SetValues[], kind: ExerciseKind, allowsAddedWeight: boolean, cardioMetric?: CardioMetric | null): NewRecord[] {
+  const types = prTypesFor(kind, allowsAddedWeight, cardioMetric)
   const held = holders(bests, sets, types)
   const records: NewRecord[] = []
   for (const type of PR_ORDER) {
@@ -154,7 +168,7 @@ export function workoutRecords(bests: Bests, sets: readonly SetValues[], kind: E
 }
 
 /** Folds the sets of a just-saved workout into the bests, so the next workout compares against it. */
-export function mergeBests(bests: Bests | undefined, sets: readonly SetValues[], date: string): Bests {
+export function mergeBests(bests: Bests | undefined, sets: readonly SetValues[], date: string, cardioMetric?: CardioMetric | null): Bests {
   const next: Bests = { ...(bests ?? EMPTY_BESTS), sessionCount: (bests?.sessionCount ?? 0) + 1, lastDate: date }
   for (const set of sets) {
     const weight = valueOf(set, 'weight')
@@ -171,6 +185,16 @@ export function mergeBests(bests: Bests | undefined, sets: readonly SetValues[],
       next.addedReps = set.reps
     }
     if (set.durationSec !== null && (next.durationSec === null || set.durationSec > next.durationSec)) next.durationSec = set.durationSec
+    const distance = valueOf(set, 'distance')
+    if (distance !== null) {
+      if (next.distanceM == null || distance > next.distanceM) next.distanceM = distance
+      // best pace only from entries long enough (same rule as the SQL), never a record
+      const minM = PACE_MIN_DISTANCE_M[cardioMetric && cardioMetric !== 'time' ? cardioMetric : 'km_pace']
+      if (set.durationSec && distance >= minM) {
+        const secPerKm = (set.durationSec / distance) * 1000
+        if (next.bestSecPerKm == null || secPerKm < next.bestSecPerKm) next.bestSecPerKm = secPerKm
+      }
+    }
   }
   return next
 }
@@ -185,13 +209,15 @@ const TYPE_NAME: Record<PrType, string> = {
   e1rm: 'estimated one-rep max',
   reps: 'most reps',
   added: 'heaviest extra weight',
+  distance: 'longest distance',
   duration: 'longest hold',
 }
 
-/** Spoken name of the first record type (hold announcement, chip label). */
-export const prTypeName = (type: PrType): string => TYPE_NAME[type]
+/** Spoken name of the first record type (hold announcement, chip label); a cardio duration is the longest time. */
+export const prTypeName = (type: PrType, kind?: ExerciseKind): string =>
+  type === 'duration' && kind === 'cardio' ? 'longest time' : TYPE_NAME[type]
 
-function valueText(type: PrType, value: number): string {
+function valueText(type: PrType, value: number, cardioMetric?: CardioMetric | null): string {
   switch (type) {
     case 'weight':
       return `${formatNumber(value)} kg`
@@ -201,8 +227,10 @@ function valueText(type: PrType, value: number): string {
       return `${formatNumber(value)}`
     case 'added':
       return `+${formatNumber(value)} kg`
+    case 'distance':
+      return formatDistance(value, cardioMetric ?? 'km_pace')
     case 'duration':
-      return formatClock(value)
+      return formatEntryTime(value)
   }
 }
 
@@ -211,26 +239,32 @@ const SHORT_NAME: Record<PrType, string> = {
   e1rm: 'Est. 1RM',
   reps: 'Most reps',
   added: 'Extra weight',
+  distance: 'Longest',
   duration: 'Longest hold',
 }
 
+/** Label of a record type by kind: timed "Longest hold", cardio "Longest time" / "Longest" (spec 12 F1). */
+export const recordLabel = (type: PrType, kind?: ExerciseKind): string =>
+  type === 'duration' && kind === 'cardio' ? 'Longest time' : SHORT_NAME[type]
+
 /** "102.5 kg × 3" (value only, with the reps when the type carries them). */
-export function recordValue(type: PrType, value: number, reps: number | null): string {
-  const base = valueText(type, value)
+export function recordValue(type: PrType, value: number, reps: number | null, cardioMetric?: CardioMetric | null): string {
+  const base = valueText(type, value, cardioMetric)
   return reps !== null && (type === 'weight' || type === 'added') ? `${base} × ${reps}` : base
 }
 
 /** "Heaviest 102.5 kg × 3" without the "was" part. */
-export const recordHeadline = (r: Pick<NewRecord, 'type' | 'value' | 'reps'>): string => `${SHORT_NAME[r.type]} ${recordValue(r.type, r.value, r.reps)}`
+export const recordHeadline = (r: Pick<NewRecord, 'type' | 'value' | 'reps'>, kind?: ExerciseKind, cardioMetric?: CardioMetric | null): string =>
+  `${recordLabel(r.type, kind)} ${recordValue(r.type, r.value, r.reps, cardioMetric)}`
 
 /** The "(was 100)" part; empty when there was nothing before. */
-export function previousText(type: PrType, previous: number | null): string {
+export function previousText(type: PrType, previous: number | null, cardioMetric?: CardioMetric | null): string {
   if (previous === null) return ''
-  return `(was ${type === 'weight' || type === 'e1rm' ? formatNumber(type === 'e1rm' ? displayE1rm(previous) : previous) : valueText(type, previous).replace(' kg', '')})`
+  return `(was ${type === 'weight' || type === 'e1rm' ? formatNumber(type === 'e1rm' ? displayE1rm(previous) : previous) : valueText(type, previous, cardioMetric).replace(/ (kg|km|m)$/, '')})`
 }
 
 /** Spoken value of a record for the hold announcement, e.g. "102.5 kilograms". */
-export function spokenRecord(type: PrType, set: SetValues): string {
+export function spokenRecord(type: PrType, set: SetValues, cardioMetric?: CardioMetric | null): string {
   const value = valueOf(set, type) ?? 0
   switch (type) {
     case 'weight':
@@ -241,8 +275,10 @@ export function spokenRecord(type: PrType, set: SetValues): string {
       return `${formatNumber(value)} reps`
     case 'added':
       return `${formatNumber(value)} kilograms extra weight`
+    case 'distance':
+      return describeDistance(value, cardioMetric ?? 'km_pace')
     case 'duration':
-      return `${formatClock(value)} minutes`
+      return describeTime(value)
   }
 }
 

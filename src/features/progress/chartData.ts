@@ -4,11 +4,11 @@
  */
 import type { Database } from '../../lib/database.types'
 import { addDays } from '../workouts/week'
-import type { ExerciseKind } from '../exercises/types'
+import type { CardioMetric, ExerciseKind } from '../exercises/types'
 
 export type ProgressRow = Database['public']['Functions']['exercise_progress']['Returns'][number]
 
-export type Metric = 'strength' | 'heaviest' | 'volume' | 'reps' | 'extra' | 'time'
+export type Metric = 'strength' | 'heaviest' | 'volume' | 'reps' | 'extra' | 'time' | 'distance' | 'pace' | 'speed'
 export type Range = '3M' | '1Y' | 'ALL'
 
 export interface ChartPoint {
@@ -26,18 +26,43 @@ export const METRIC_LABEL: Record<Metric, string> = {
   reps: 'REPS',
   extra: 'EXTRA KG',
   time: 'TIME',
+  distance: 'DISTANCE',
+  pace: 'PACE',
+  speed: 'SPEED',
 }
 
 /** Metrics of a kind, default first (spec 07 Q7). EXTRA KG only when some session had extra weight. */
-export function metricsFor(kind: ExerciseKind, hasExtraWeight: boolean): Metric[] {
+export function metricsFor(kind: ExerciseKind, hasExtraWeight: boolean, cardioMetric?: CardioMetric | null): Metric[] {
   if (kind === 'timed') return ['time']
+  if (kind === 'cardio') {
+    if (!cardioMetric || cardioMetric === 'time') return ['time']
+    return cardioMetric === 'km_speed' ? ['distance', 'time', 'speed'] : ['distance', 'time', 'pace']
+  }
   if (kind === 'weighted') return ['strength', 'heaviest', 'volume']
   return hasExtraWeight ? ['reps', 'extra', 'volume'] : ['reps', 'volume']
 }
 
-const valueOf = (row: ProgressRow, metric: Metric): number | null => {
+/** Pace metrics invert the y axis: faster (a smaller number) is higher. */
+export const isInverted = (metric: Metric): boolean => metric === 'pace'
+
+/** Best pace of a session from seconds per km: per km, per 100 m or per 500 m (speed in km/h). */
+export function paceValue(secPerKm: number, metric: Metric, cardioMetric: CardioMetric | null | undefined): number {
+  if (metric === 'speed') return 3600 / secPerKm
+  if (cardioMetric === 'm_pace100') return secPerKm / 10
+  if (cardioMetric === 'm_pace500') return secPerKm / 2
+  return secPerKm
+}
+
+const valueOf = (row: ProgressRow, metric: Metric, cardioMetric?: CardioMetric | null): number | null => {
   const n = (v: number | null) => (v === null ? null : Number(v))
   switch (metric) {
+    case 'distance':
+      return n(row.max_distance_m)
+    case 'pace':
+    case 'speed': {
+      const sec = n(row.best_sec_per_km)
+      return sec === null || sec <= 0 ? null : paceValue(sec, metric, cardioMetric)
+    }
     case 'strength':
       return n(row.best_e1rm_kg)
     case 'heaviest':
@@ -56,10 +81,10 @@ const valueOf = (row: ProgressRow, metric: Metric): number | null => {
 }
 
 /** All sessions that have a value for the metric (e.g. STRENGTH skips sessions with only > 12 reps). Oldest first. */
-export function pointsFor(rows: readonly ProgressRow[], metric: Metric): ChartPoint[] {
+export function pointsFor(rows: readonly ProgressRow[], metric: Metric, cardioMetric?: CardioMetric | null): ChartPoint[] {
   const points: ChartPoint[] = []
   for (const row of rows) {
-    const y = valueOf(row, metric)
+    const y = valueOf(row, metric, cardioMetric)
     if (y !== null) points.push({ x: row.workout_date, y, id: row.workout_id })
   }
   return points
@@ -80,7 +105,8 @@ export const inRange = (points: readonly ChartPoint[], range: Range, today: stri
  * earliest). None for VOLUME (not a record, Q5) and none when it is only the baseline session.
  */
 export function recordPointId(points: readonly ChartPoint[], metric: Metric, firstSessionId: string | undefined): string | null {
-  if (metric === 'volume' || points.length < 2) return null
+  // volume is not a record (Q5); best pace / speed is shown but never gold (spec 12 Q7)
+  if (metric === 'volume' || metric === 'pace' || metric === 'speed' || points.length < 2) return null
   let best = points[0]
   for (const p of points) if (p.y > best.y) best = p
   // The baseline is the first session (row), not the first point: sessions without an e1RM have no point (R07-N3)
@@ -88,7 +114,7 @@ export function recordPointId(points: readonly ChartPoint[], metric: Metric, fir
 }
 
 /** The metric of every row's record flags is not needed here: PR tags use the row flags directly. */
-export const isPrRow = (row: ProgressRow): boolean => row.pr_weight || row.pr_e1rm || row.pr_reps || row.pr_added || row.pr_duration
+export const isPrRow = (row: ProgressRow): boolean => row.pr_weight || row.pr_e1rm || row.pr_reps || row.pr_added || row.pr_duration || row.pr_distance
 
 /** "Nice" tick values (1, 2, 2.5, 5 x 10^n steps) covering [min, max] with about `count` lines. */
 export function niceTicks(min: number, max: number, count = 3): number[] {

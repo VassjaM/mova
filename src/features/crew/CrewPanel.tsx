@@ -19,7 +19,7 @@ import { CrewTotals, type CrewMoment } from './CrewTotals'
 import { PrivateLine } from './PrivateLine'
 import { crewTotals, everyoneMet, sortMembers, sortNamesOnly, tagFor, viewerShares, weekRangeLabel, withOwnPending, type CrewRow as Member } from './crew'
 import { breakGroupOpen, crewRevealed, markCrewRevealed, setBreakGroupOpen } from './reveal'
-import { crewIntroStore, crewMomentStore, isNetworkFresh, useCrew, useOwnPendingDates } from './useCrew'
+import { CREW_INTRO_VERSION, crewIntroStore, crewMomentStore, isNetworkFresh, useCrew, useOwnPendingCardioSec, useOwnPendingDates } from './useCrew'
 
 /** Last update shown as "10:24", with the weekday when it was not today (spec 08 §4.1 status line). */
 function updatedText(at: number, today: string): string {
@@ -55,7 +55,8 @@ export function CrewPanel() {
 
   // Your own pending (offline) workouts count in your row, exactly like Today's ring
   const pendingDates = useOwnPendingDates(userId, weekStart, crew.at)
-  const rows = useMemo(() => (rawRows ? withOwnPending(rawRows, pendingDates) : null), [rawRows, pendingDates])
+  const pendingCardioSec = useOwnPendingCardioSec(userId, weekStart, crew.at)
+  const rows = useMemo(() => (rawRows ? withOwnPending(rawRows, pendingDates, pendingCardioSec) : null), [rawRows, pendingDates, pendingCardioSec])
   const sorted = useMemo(() => (rows && sharing ? sortMembers(rows, today, weekStart) : null), [rows, sharing, today, weekStart])
   const namesOnly = useMemo(() => (rows && !sharing ? sortNamesOnly(rows) : null), [rows, sharing])
 
@@ -228,11 +229,11 @@ export function CrewPanel() {
   const moment: CrewMoment = met && storedThisWeek ? (playing ? 'play' : 'static') : 'off'
 
   // ---------- intro card (CW5) ----------
-  const showIntro = sharing && hasData && introCache === null
+  const showIntro = sharing && hasData && (introCache === null || (introCache.v ?? 1) < CREW_INTRO_VERSION)
   const dismissIntro = contextSafe(() => {
     const finish = () => {
       if (canAnimate && rootRef.current) flipState.current = Flip.getState(rootRef.current.querySelectorAll('[data-flip-id]'))
-      crewIntroStore.set(userId, { dismissed: true })
+      crewIntroStore.set(userId, { dismissed: true, v: CREW_INTRO_VERSION })
     }
     const card = introRef.current
     if (!card) return finish()

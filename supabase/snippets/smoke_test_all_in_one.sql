@@ -1,4 +1,4 @@
--- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear: ALL IN ONE.
+-- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13): ALL IN ONE.
 -- Paste everything into the Supabase SQL Editor and press Run once. Result: one table with PASS / FAIL.
 -- Nothing is changed: every check runs in its own sub-transaction that is always rolled back.
 -- Fill in the 4 UUIDs and <MONDAY> in the declare block. Wrapped checks only pass inside the window (1 Dec - 31 Jan).
@@ -7,6 +7,14 @@
 
 create temp table if not exists smoke_result (nr serial, test text, result text, detail text);
 truncate smoke_result;
+
+-- Test helper (phase 9): a one-exercise, one-set workout for today (UTC); logged_at is added here.
+create or replace function pg_temp.cw(p_id text, p_ex uuid, p_set jsonb) returns jsonb
+language sql as $fn$
+  select jsonb_build_object('id', p_id, 'workout_date', (now() at time zone 'UTC')::date, 'time_zone', 'UTC',
+    'exercises', jsonb_build_array(jsonb_build_object('exercise_id', p_ex,
+      'sets', jsonb_build_array(p_set || jsonb_build_object('logged_at', now())))))
+$fn$;
 
 do $smoke$
 declare
@@ -22,10 +30,17 @@ declare
   t text; ok boolean; detail text;
   n bigint; n2 bigint; x numeric; y numeric; j jsonb; j2 jsonb; j3 jsonb;
   d_trained boolean;
+  td date := (now() at time zone 'UTC')::date;
+  ex_run uuid; ex_ell uuid; ex_hike uuid; ex_plank uuid; ex2 uuid;
+  s text; k int;
 begin
   select username into ub from public.profiles where id = b;
   select username into uc from public.profiles where id = c;
   select id into ex from public.exercises where user_id is null and kind = 'weighted' order by name limit 1;
+  select id into ex_run from public.exercises where slug = 'running';
+  select id into ex_ell from public.exercises where slug = 'elliptical';
+  select id into ex_hike from public.exercises where slug = 'hiking';
+  select id into ex_plank from public.exercises where slug = 'plank';
   select exists (select 1 from public.workouts where user_id = d and workout_date between '2026-01-01' and '2026-12-31') into d_trained;
 
   -- Each check: body sets t/ok/detail, then raises P0099 so everything inside is undone.
@@ -98,7 +113,7 @@ begin
   select count(*) into n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
   where (ns.nspname, p.proname) in (('public', 'crew_overview'), ('public', 'crew_member'),
                                     ('private', 'assert_crew_call'), ('private', 'member_records'))
-    and p.prosrc ~* '(body_weight|profiles_private|workout_summaries|training_days|exercise_progress|exercise_records|recent_records|\.title|\.note|started_at|finished_at|logged_at|time_zone)';
+    and p.prosrc ~* '(body_weight|profiles_private|workout_summaries|training_days|exercise_progress|exercise_records|recent_records|\.title|\.note|started_at|finished_at|logged_at|time_zone|indoor)';
   res := res || array[t, (n = 0)::text, n || ' matches'];
 
   t := 'C7 crew kg = lifted-only sum';
@@ -299,7 +314,7 @@ begin
     j := public.wrapped_crew_stats(2026);
     if d_trained then
       ok := j is not null
-        and (select array_agg(k order by k) from jsonb_object_keys(j) k) = array['liftedKg', 'members', 'workouts']
+        and (select array_agg(jk.key order by jk.key) from jsonb_object_keys(j) as jk(key)) = array['liftedKg', 'members', 'workouts']
         and (j ->> 'workouts')::numeric % 10 = 0 and (j ->> 'liftedKg')::numeric % 1000 = 0;
       detail := 'test1 trained, expect rounded totals: ' || coalesce(j::text, 'null');
     else
@@ -486,6 +501,284 @@ begin
     delete from public.invites where code = 'ZZTESTA7';
     detail := public.invite_status('ZZTESTA7');
     ok := detail = 'unknown';
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  ------------------------------------------------------------------ phase 9 (cardio, spec 12 §18)
+  -- Needs the migration 20261222000900_cardio.sql. B must have no earlier Running / Plank history
+  -- (CA8, CA13 count on a baseline session). Workouts are saved for today (UTC) and rolled back.
+  t := 'CA1 running set with reps / weight is refused';
+  begin
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000901', ex_run,
+      '{"reps": 5, "duration_sec": 600, "indoor": false}'));
+    ok := false; detail := 'no error';
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := sqlerrm like '%set_does_not_match_kind%'; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'CA2 cardio columns must match the exercise';
+  n := 0;
+  perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+  begin   -- Running without indoor
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000911', ex_run, '{"duration_sec": 600}'));
+    raise exception using errcode = 'P0099';   -- saved = not refused; undo it
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like '%set_does_not_match_kind%' then n := n + 1; end if; end;
+  begin   -- Elliptical (time only) with a distance
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000912', ex_ell, '{"duration_sec": 600, "distance_m": 2000}'));
+    raise exception using errcode = 'P0099';   -- saved = not refused; undo it
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like '%set_does_not_match_kind%' then n := n + 1; end if; end;
+  begin   -- Bench press with a distance
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000913', ex, '{"reps": 5, "weight_kg": 60, "distance_m": 100}'));
+    raise exception using errcode = 'P0099';   -- saved = not refused; undo it
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like '%set_does_not_match_kind%' then n := n + 1; end if; end;
+  begin   -- Hiking (no switch) with indoor
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000914', ex_hike, '{"duration_sec": 600, "indoor": true}'));
+    raise exception using errcode = 'P0099';   -- saved = not refused; undo it
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like '%set_does_not_match_kind%' then n := n + 1; end if; end;
+  res := res || array[t, (n = 4)::text, n || ' of 4 refused'];
+
+  t := 'CA3 duration limits: plank 1 h, cardio 24 h';
+  n := 0;
+  perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+  begin   -- plank 3601 s: refused
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000921', ex_plank, '{"duration_sec": 3601}'));
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like '%set_does_not_match_kind%' then n := n + 1; end if; end;
+  begin   -- running 5400 s: saved (undone right away)
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000922', ex_run, '{"duration_sec": 5400, "indoor": false}'));
+    n := n + 10;
+    raise exception using errcode = 'P0099';
+  exception when others then null; end;
+  begin   -- running 86401 s: refused by the column check
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000923', ex_run, '{"duration_sec": 86401, "indoor": false}'));
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like '%workout_sets_duration_sec_check%' then n := n + 100; end if; end;
+  res := res || array[t, (n = 111)::text, 'code ' || n || ' (111 = refused / saved / refused)'];
+
+  t := 'CA4 own cardio activity: group, metric, indoor_option';
+  n := 0;
+  begin   -- ok
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind, muscle_group, cardio_metric) values ('CA4 Skipping', 'cardio', 'cardio', 'km_pace');
+    n := n + 1;
+    raise exception using errcode = 'P0099';
+  exception when others then null; end;
+  begin   -- wrong muscle group: check violation
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind, muscle_group, cardio_metric) values ('CA4 Skipping', 'cardio', 'legs', 'km_pace');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like '%exercises_cardio_group%' then n := n + 10; end if; end;
+  begin   -- indoor_option is not insertable: permission denied
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind, muscle_group, cardio_metric, indoor_option) values ('CA4 Skipping', 'cardio', 'cardio', 'km_pace', 'pool');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like 'permission denied%' then n := n + 100; end if; end;
+  res := res || array[t, (n = 111)::text, 'code ' || n || ' (111 = ok / check violation / permission denied)'];
+
+  t := 'CA5 summaries: strength sets only, cardio listed, no cardio group';
+  begin
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    perform public.save_workout(jsonb_build_object(
+      'id', 'c0ffee00-0000-4000-8000-000000000931', 'workout_date', td, 'time_zone', 'UTC',
+      'exercises', jsonb_build_array(
+        jsonb_build_object('exercise_id', ex, 'sets', jsonb_build_array(
+          jsonb_build_object('reps', 5, 'weight_kg', 60, 'logged_at', now()),
+          jsonb_build_object('reps', 5, 'weight_kg', 60, 'logged_at', now()),
+          jsonb_build_object('reps', 5, 'weight_kg', 60, 'logged_at', now()))),
+        jsonb_build_object('exercise_id', ex_run, 'sets', jsonb_build_array(
+          jsonb_build_object('duration_sec', 1800, 'distance_m', 5200, 'indoor', true, 'logged_at', now()))))));
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    select s.set_count, s.volume_kg, s.cardio,
+           (select count(*) from unnest(coalesce(s.muscle_groups, '{}')) g where g = 'cardio')
+      into k, x, j, n
+      from public.workout_summaries_between(td, td) s where s.id = 'c0ffee00-0000-4000-8000-000000000931';
+    ok := k = 3 and x = 900 and n = 0 and jsonb_array_length(j) = 1
+          and (j -> 0 ->> 'distance_m')::int = 5200 and (j -> 0 ->> 'duration_sec')::int = 1800;
+    detail := format('set_count %s, volume %s, cardio group entries %s, cardio %s', k, x, n, j);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'CA6 crew_overview: cardio seconds, sets / kg unchanged, reciprocity';
+  begin
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    select to_jsonb(o) into j from public.crew_overview(mon) o where user_id = b;
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', b), true);
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000941', ex_run, '{"duration_sec": 1800, "indoor": false}'));
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    select to_jsonb(o) into j2 from public.crew_overview(mon) o where user_id = b;
+    select to_jsonb(o) into j3 from public.crew_overview(mon) o where user_id = c;
+    ok := (j2 ->> 'week_sets') = (j ->> 'week_sets')
+      and (j2 ->> 'week_lifted_kg') = (j ->> 'week_lifted_kg')
+      and (j2 -> 'week_cardio_sec' ->> 0)::int = coalesce((j -> 'week_cardio_sec' ->> 0)::int, 0) + 1800
+      and j3 -> 'week_cardio_sec' = 'null'::jsonb;
+    -- a caller who does not share sees no cardio of anybody else
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', c), true);
+    select count(*) into n from public.crew_overview(mon) o where not o.is_me and o.week_cardio_sec is not null;
+    ok := ok and n = 0;
+    detail := format('B cardio sec before %s, after %s; C (private) %s; rows with cardio seen by non-sharing C: %s',
+                     j -> 'week_cardio_sec' ->> 0, j2 -> 'week_cardio_sec' ->> 0, j3 -> 'week_cardio_sec', n);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'CA7 crew source has no indoor / logged_at / body weight';
+  select count(*) into n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+  where (ns.nspname, p.proname) in (('public', 'crew_overview'), ('public', 'crew_member'),
+                                    ('private', 'assert_crew_call'), ('private', 'member_records'))
+    and p.prosrc ~* '(indoor|logged_at|body_weight|profiles_private)';
+  res := res || array[t, (n = 0)::text, n || ' matches'];
+
+  -- CA8, CA9, CA13 save two workouts in one transaction: created_at (= now()) is equal, so the
+  -- workout ids (...951 < ...952) decide which one is the baseline. Do not renumber them.
+  t := 'CA8 distance record: 10.00 km then 12.10 km';
+  begin
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', b), true);
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000951', ex_run, '{"duration_sec": 3000, "distance_m": 10000, "indoor": false}'));
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000952', ex_run, '{"duration_sec": 4000, "distance_m": 12100, "indoor": false}'));
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    select count(*), max((r ->> 'value')::numeric), max((r ->> 'previous')::numeric)
+      into n, x, y from jsonb_array_elements(public.crew_member(ub, mon) -> 'records') r
+      where r ->> 'pr_type' = 'distance';
+    ok := n = 1 and x = 12100 and y = 10000;
+    detail := format('distance records %s, value %s, previous %s', n, x, y);
+    -- C9 again with the new type: member_records(B) = recent_records as B
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', b), true);
+    select count(*) into n2 from (
+      (select exercise_id, workout_id, pr_type, value, reps, previous from public.recent_records(mon - 28)
+       except select exercise_id, workout_id, pr_type, value, reps, previous from private.member_records(b, mon - 28))
+      union all
+      (select exercise_id, workout_id, pr_type, value, reps, previous from private.member_records(b, mon - 28)
+       except select exercise_id, workout_id, pr_type, value, reps, previous from public.recent_records(mon - 28))) q;
+    ok := ok and n2 = 0; detail := detail || format('; C9 differences %s', n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'CA9 own cardio activity has no name in crew records';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', b), true);
+    insert into public.exercises (name, kind, muscle_group, cardio_metric) values ('CA9 Skipping rope', 'cardio', 'cardio', 'time') returning id into ex2;
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000961', ex2, '{"duration_sec": 1200}'));
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000000962', ex2, '{"duration_sec": 1800}'));
+    perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    select count(*) into n from jsonb_array_elements(public.crew_member(ub, mon) -> 'records') r
+      where r ->> 'exercise_name' is null and r ->> 'kind' = 'cardio' and r ->> 'pr_type' = 'duration' and r ? 'metric';
+    ok := n = 1; detail := n || ' cardio duration record(s) without a name';
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'CA10 Wrapped: hold time and sets exclude cardio';
+  begin
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    j := public.get_wrapped_stats(2026);
+    perform public.save_workout(jsonb_build_object(
+      'id', 'c0ffee00-0000-4000-8000-000000000971', 'workout_date', td, 'time_zone', 'UTC',
+      'exercises', jsonb_build_array(
+        jsonb_build_object('exercise_id', ex_plank, 'sets', jsonb_build_array(
+          jsonb_build_object('duration_sec', 60, 'logged_at', now()))),
+        jsonb_build_object('exercise_id', ex_run, 'sets', jsonb_build_array(
+          jsonb_build_object('duration_sec', 3600, 'distance_m', 10000, 'indoor', false, 'logged_at', now()))))));
+    j2 := public.get_wrapped_stats(2026);
+    ok := (j2 ->> 'totalHoldSec')::bigint = (j ->> 'totalHoldSec')::bigint + 60
+      and (j2 ->> 'totalSets')::bigint = (j ->> 'totalSets')::bigint + 1;
+    detail := format('hold %s -> %s, sets %s -> %s', j ->> 'totalHoldSec', j2 ->> 'totalHoldSec', j ->> 'totalSets', j2 ->> 'totalSets');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'CA11 anon cannot call the re-created functions';
+  n := 0;
+  foreach s in array array[
+    'select * from public.last_sets()',
+    'select * from public.workout_summaries()',
+    'select * from public.workout_summaries_between(''2026-01-01'', ''2026-01-02'')',
+    'select * from public.training_days(''2026-01-01'')',
+    'select * from public.muscle_group_sets(''2026-01-01'')',
+    'select * from public.exercise_progress(''00000000-0000-4000-8000-000000000000'')',
+    'select * from public.exercise_records()',
+    'select * from public.recent_records(''2026-01-01'')',
+    'select * from public.crew_overview(''' || mon || ''')',
+    'select public.crew_member(''x'', ''' || mon || ''')',
+    'select public.get_wrapped_stats(2026)',
+    'select public.save_workout(''{}''::jsonb)'] loop
+    begin
+      set local role anon;
+      execute s;
+      raise exception using errcode = 'P0098';
+    exception when others then if sqlerrm like 'permission denied%' then n := n + 1; end if; end;
+  end loop;
+  res := res || array[t, (n = 12)::text, n || ' of 12 denied'];
+
+  t := 'CA12 pre-cardio payload saves and is idempotent';
+  begin
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    j := jsonb_build_object(
+      'id', 'c0ffee00-0000-4000-8000-000000000981', 'workout_date', td, 'time_zone', 'UTC',
+      'exercises', jsonb_build_array(jsonb_build_object('exercise_id', ex,
+        'sets', jsonb_build_array(jsonb_build_object('reps', 5, 'weight_kg', 60, 'added_weight_kg', null, 'duration_sec', null, 'logged_at', now())))));
+    j2 := to_jsonb(public.save_workout(j));
+    j3 := to_jsonb(public.save_workout(j));
+    ok := j2 = j3 and j2 = to_jsonb('c0ffee00-0000-4000-8000-000000000981'::uuid);
+    detail := format('first %s, second %s', j2, j3);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'CA13 records by kind: hold vs longest time, none without distance';
+  begin
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', b), true);
+    perform public.save_workout(jsonb_build_object(
+      'id', 'c0ffee00-0000-4000-8000-000000000991', 'workout_date', td, 'time_zone', 'UTC',
+      'exercises', jsonb_build_array(
+        jsonb_build_object('exercise_id', ex_plank, 'sets', jsonb_build_array(jsonb_build_object('duration_sec', 60, 'logged_at', now()))),
+        jsonb_build_object('exercise_id', ex_run, 'sets', jsonb_build_array(jsonb_build_object('duration_sec', 1200, 'indoor', false, 'logged_at', now()))))));
+    perform public.save_workout(jsonb_build_object(
+      'id', 'c0ffee00-0000-4000-8000-000000000992', 'workout_date', td, 'time_zone', 'UTC',
+      'exercises', jsonb_build_array(
+        jsonb_build_object('exercise_id', ex_plank, 'sets', jsonb_build_array(jsonb_build_object('duration_sec', 90, 'logged_at', now()))),
+        jsonb_build_object('exercise_id', ex_run, 'sets', jsonb_build_array(jsonb_build_object('duration_sec', 1800, 'indoor', false, 'logged_at', now()))))));
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    j := public.crew_member(ub, mon) -> 'records';
+    select count(*) filter (where r ->> 'pr_type' = 'duration' and r ->> 'kind' = 'timed' and r ->> 'exercise_name' = 'Plank'),
+           count(*) filter (where r ->> 'pr_type' = 'duration' and r ->> 'kind' = 'cardio' and r ->> 'exercise_name' = 'Running'),
+           count(*) filter (where r ->> 'kind' = 'cardio' and r ->> 'pr_type' in ('reps', 'distance'))
+      into n, n2, k from jsonb_array_elements(j) r;
+    ok := n = 1 and n2 = 1 and k = 0;
+    detail := format('plank hold records %s, running time records %s, running reps/distance records %s', n, n2, k);
+    -- the same through recent_records as B
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', b), true);
+    select count(*) into n from public.recent_records(mon - 28) r
+      where r.exercise_id = ex_run and r.pr_type in ('reps', 'distance');
+    ok := ok and n = 0;
+    detail := detail || format('; recent_records running reps/distance rows %s', n);
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
     when others then ok := false; detail := sqlerrm;

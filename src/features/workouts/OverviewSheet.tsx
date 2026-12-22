@@ -8,8 +8,8 @@ import { duration, ease, sequence } from '../../lib/motion'
 import { bodyWeightAt, useBodyWeightLog } from '../profile/bodyWeight'
 import { useToday } from './useToday'
 import { MAX_SETS_PER_EXERCISE, moveExercise, removeExercise, setTargetSets, totalSets, updateDraft, type WorkoutDraft } from './draft'
-import { formatLastTime } from './suggest'
-import { formatVolume, workoutVolume } from './summary'
+import { cardioContext, formatLastTime } from './suggest'
+import { formatVolume, hasCardio, strengthSetCount, workoutVolume } from './summary'
 
 // Only the overview needs Draggable: registered here, not in lib/gsap (spec 10 §3.3)
 gsap.registerPlugin(Draggable)
@@ -50,7 +50,9 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
   const listRef = useRef<HTMLUListElement>(null)
   const flipState = useRef<Flip.FlipState | null>(null)
 
-  const sets = totalSets(draft)
+  // a cardio entry is not a set (spec 12 Q8)
+  const sets = strengthSetCount(draft)
+  const cardioOnly = hasCardio(draft) && sets === 0
   const volume = workoutVolume(draft, bodyWeight)
 
   // F16: capture the rows before a state change, play the Flip after it
@@ -146,7 +148,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
     <div className="flex min-w-0 flex-col gap-4 pb-2">
       <p className="type-body-m text-text-mid">
         {clock}
-        {sets} {sets === 1 ? 'set' : 'sets'}
+        {cardioOnly ? `${totalSets(draft)} ${totalSets(draft) === 1 ? 'entry' : 'entries'}` : `${sets} ${sets === 1 ? 'set' : 'sets'}`}
         {volume > 0 ? ` · ${formatVolume(volume)} kg` : ''}
       </p>
 
@@ -162,7 +164,13 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
           const current = i === draft.current
           const done = e.sets.length >= e.targetSets
           const lastSet = e.sets[e.sets.length - 1]
-          const meta = e.sets.length === 0 ? 'Not started' : `${e.sets.length} of ${e.targetSets} sets${lastSet ? ` · ${formatLastTime(lastSet, e.kind)}` : ''}`
+          const cardio = cardioContext(e)
+          const meta =
+            e.sets.length === 0
+              ? 'Not started'
+              : cardio
+                ? formatLastTime(lastSet, e.kind, cardio)
+                : `${e.sets.length} of ${e.targetSets} sets${lastSet ? ` · ${formatLastTime(lastSet, e.kind)}` : ''}`
           return (
             <li key={e.exerciseId} data-row className="min-w-0 rounded-m border-b border-line">
               <div className="flex min-h-16 items-center gap-2">
@@ -210,6 +218,8 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
               </div>
               {editMode ? (
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 pb-3">
+                  {/* planned sets do not exist for cardio (spec 12 §6.2.1) */}
+                  {cardio ? <span /> : (
                   <div className="flex items-center gap-2">
                     <Button
                       variant="secondary"
@@ -231,6 +241,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
                       +
                     </Button>
                   </div>
+                  )}
                   {e.sets.length > 0 ? (
                     <ArmedButton
                       label="REMOVE"

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Button } from '../../components/Button'
 import { RollingNumber } from '../../components/RollingNumber'
 import { TextField } from '../../components/TextField'
-import { formatLastTime } from '../workouts/suggest'
+import { cardioContext, formatLastTime } from '../workouts/suggest'
 import { MAX_EXERCISES } from '../workouts/draft'
 import { CreateExerciseForm } from './CreateExerciseForm'
 import { StartFrom } from './StartFrom'
@@ -45,6 +45,10 @@ function metaOf(e: CatalogExercise, groups: MuscleGroup[], last: LastSets | unde
   const group = groups.find((g) => g.key === e.muscleGroup)?.label ?? 'Other'
   const lastSet = last?.sets[last.sets.length - 1]
   if (e.kind === 'timed') return `${group} · Time`
+  if (e.kind === 'cardio') {
+    const first = last?.sets[0]
+    return first ? `${group} · last ${formatLastTime(first, e.kind, cardioContext(e))}` : group
+  }
   return lastSet ? `${group} · last ${formatLastTime(lastSet, e.kind)}` : group
 }
 
