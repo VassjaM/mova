@@ -167,6 +167,7 @@ export const sequence = {
     hopY: -6, // BL4: hop height in px
     hopStretch: [0.97, 1.04], // BL4: scaleX, scaleY at the top of the hop
     cheerHopY: -8, // BL7: a cheer hops a bit higher than a tap
+    crewHopY: -4, // BL8: crew blobs hop small when everyone hit their goal
     wiggle: [0, 4, -4, 3, 0], // BL5: rotate keyframes in degrees (first value = start)
     reactHold: 1.2, // s: a reaction face stays this long (BL4, BL5, BL7)
     wowHold: 0.6, // s: "wow" before happy on a record (summary, spec 16 section 5.4)

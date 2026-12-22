@@ -115,3 +115,25 @@ export function buildScene(kind: SceneKind, a: BlobHandle, b: BlobHandle, axis: 
   }
   return { timeline: tl, cancel }
 }
+
+/**
+ * BL8: every running crew blob hops once while "EVERYONE HIT THEIR GOAL" builds, in DOM order with the
+ * non-uniform row delays (later blobs reuse the last one). Pose unchanged. Null under reduced motion (the gold line carries it).
+ */
+export function buildCrewHop(blobs: readonly BlobHandle[], reduced: boolean): Scene | null {
+  if (reduced || blobs.length === 0) return null
+  const { rowDelays } = sequence.crew
+  const bodies = blobs.map((b) => b.body)
+  const tl = gsap.timeline()
+  gsap.set(bodies, { transformOrigin: '50% 100%' })
+  blobs.forEach((blob, i) => {
+    const at = rowDelays[Math.min(i, rowDelays.length - 1)] ?? 0
+    tl.to(blob.body, { y: sequence.blob.crewHopY, duration: duration.fast, ease: ease.snappy }, at)
+    tl.to(blob.body, { y: 0, duration: duration.slow, ease: ease.bouncy, clearProps: 'transform' }, at + duration.fast)
+  })
+  const cancel = () => {
+    tl.kill()
+    gsap.set(bodies, { clearProps: 'transform' })
+  }
+  return { timeline: tl, cancel }
+}

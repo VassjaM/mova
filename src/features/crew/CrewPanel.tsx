@@ -9,6 +9,8 @@ import { useCacheValue } from '../../lib/cacheStore'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { useSignedIn } from '../auth/useAuth'
+import { CrewPlayContext } from '../blob/crewPlayContext'
+import { useCrewPlay } from '../blob/useCrewPlay'
 import { useToday } from '../workouts/useToday'
 import { isoWeek, weekdayName, weekStartOf } from '../workouts/week'
 import { CrewBreakGroup } from './CrewBreakGroup'
@@ -47,6 +49,8 @@ export function CrewPanel() {
   const [breakOpen, setBreakOpen] = useState(breakGroupOpen)
   const rootRef = useRef<HTMLDivElement>(null)
   const introRef = useRef<HTMLDivElement>(null)
+  // The crew blobs as a group: BL8 hop now, play scenes later. It only ever sees blob handles, never crew data
+  const crewPlay = useCrewPlay(rootRef)
 
   const rawRows = crew.rows
   const hasData = rawRows !== null
@@ -226,6 +230,10 @@ export function CrewPanel() {
     const timer = window.setTimeout(() => setPlaying(false), MOMENT_PLAY_MS)
     return () => window.clearTimeout(timer)
   }, [playing])
+  // BL8: the blobs hop once while the gold letters build (same trigger, so once per week per device)
+  useEffect(() => {
+    if (playing) crewPlay.hop()
+  }, [playing, crewPlay])
   const moment: CrewMoment = met && storedThisWeek ? (playing ? 'play' : 'static') : 'off'
 
   // ---------- intro card (CW5) ----------
@@ -255,93 +263,95 @@ export function CrewPanel() {
   const alone = rows !== null && rows.length === 1
 
   return (
-    <div ref={rootRef} className="px-safe pt-safe">
-      <div className="panel-frame flex flex-col gap-[var(--stack-gap)]">
-        <header>
-          <p className="type-label text-text-mid">
-            WEEK {week} · {weekRangeLabel(weekStart)}
-          </p>
-          <h1 id="title-crew" tabIndex={-1} className="type-display-title text-text-hi">
-            CREW
-          </h1>
-        </header>
+    <CrewPlayContext value={crewPlay}>
+      <div ref={rootRef} className="px-safe pt-safe">
+        <div className="panel-frame flex flex-col gap-[var(--stack-gap)]">
+          <header>
+            <p className="type-label text-text-mid">
+              WEEK {week} · {weekRangeLabel(weekStart)}
+            </p>
+            <h1 id="title-crew" tabIndex={-1} className="type-display-title text-text-hi">
+              CREW
+            </h1>
+          </header>
 
-        {crew.status === 'loading' ? (
-          <div className="flex flex-col gap-[var(--stack-gap)]" aria-busy="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-18 rounded-l bg-surface-1" />
-            ))}
-          </div>
-        ) : null}
-        {crew.status === 'offline' || crew.status === 'invalidWeek' ? (
-          <div className="flex flex-col items-start gap-3">
-            <p className="type-body-m text-text-mid">{crew.status === 'invalidWeek' ? "Couldn't load your crew. Check your phone's date." : "Can't load your crew. Check your connection."}</p>
-            <Button variant="secondary" size="m" onClick={crew.retry}>
-              TRY AGAIN
-            </Button>
-          </div>
-        ) : null}
-
-        {rows && !sharing && namesOnly ? (
-          <div data-reveal="after" style={hideStyle} className="flex flex-col gap-[var(--stack-gap)]">
-            <CrewNamesOnly rows={namesOnly} onOpenSelf={() => openMember(profile.username)} onSettings={() => openSheet('profile')} />
-            {alone ? <AloneCard admin={profile.role === 'admin'} onInvite={() => openSheet('invites')} /> : null}
-          </div>
-        ) : null}
-
-        {rows && sharing && sorted ? (
-          <>
-            {showIntro ? (
-              <div ref={introRef}>
-                <CrewIntroCard onDismiss={dismissIntro} onSettings={() => openSheet('profile')} />
-              </div>
-            ) : null}
-
-            {view.totals ? (
-              <div data-reveal="totals" style={hideStyle}>
-                <CrewTotals totals={view.totals} moment={moment} counted={counted} animate={canAnimate} />
-              </div>
-            ) : null}
-
-            <ul className="card-grid">
-              {listRows.map((row) => (
-                <li key={row.user_id} data-flip-id={row.user_id} data-reveal="row" style={hideStyle}>
-                  <CrewRow
-                    row={row}
-                    today={today}
-                    tag={showCounts ? tagFor(row, today, weekStart) : null}
-                    showCounts={showCounts}
-                    ringReady={!hidden}
-                    animate={canAnimate}
-                    onOpen={() => openMember(row.username)}
-                  />
-                </li>
+          {crew.status === 'loading' ? (
+            <div className="flex flex-col gap-[var(--stack-gap)]" aria-busy="true">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-18 rounded-l bg-surface-1" />
               ))}
-            </ul>
+            </div>
+          ) : null}
+          {crew.status === 'offline' || crew.status === 'invalidWeek' ? (
+            <div className="flex flex-col items-start gap-3">
+              <p className="type-body-m text-text-mid">{crew.status === 'invalidWeek' ? "Couldn't load your crew. Check your phone's date." : "Can't load your crew. Check your connection."}</p>
+              <Button variant="secondary" size="m" onClick={crew.retry}>
+                TRY AGAIN
+              </Button>
+            </div>
+          ) : null}
 
-            {view.alone ? (
-              <div data-flip-id="alone" data-reveal="after" style={hideStyle}>
-                <AloneCard admin={profile.role === 'admin'} onInvite={() => openSheet('invites')} />
-              </div>
-            ) : null}
+          {rows && !sharing && namesOnly ? (
+            <div data-reveal="after" style={hideStyle} className="flex flex-col gap-[var(--stack-gap)]">
+              <CrewNamesOnly rows={namesOnly} onOpenSelf={() => openMember(profile.username)} onSettings={() => openSheet('profile')} />
+              {alone ? <AloneCard admin={profile.role === 'admin'} onInvite={() => openSheet('invites')} /> : null}
+            </div>
+          ) : null}
 
-            {view.sorted && view.sorted.resting.length > 0 ? (
-              <div data-flip-id="break" data-reveal="after" style={hideStyle}>
-                <CrewBreakGroup rows={view.sorted.resting} open={breakOpen} onToggle={toggleBreak} onOpenMember={openMember} />
-              </div>
-            ) : null}
+          {rows && sharing && sorted ? (
+            <>
+              {showIntro ? (
+                <div ref={introRef}>
+                  <CrewIntroCard onDismiss={dismissIntro} onSettings={() => openSheet('profile')} />
+                </div>
+              ) : null}
 
-            {view.sorted && view.sorted.hidden.length > 0 ? (
-              <div data-flip-id="private" data-reveal="after" style={hideStyle}>
-                <PrivateLine rows={view.sorted.hidden} />
-              </div>
-            ) : null}
-          </>
-        ) : null}
+              {view.totals ? (
+                <div data-reveal="totals" style={hideStyle}>
+                  <CrewTotals totals={view.totals} moment={moment} counted={counted} animate={canAnimate} />
+                </div>
+              ) : null}
 
-        {statusLine ? <p className="type-body-s text-text-low">{statusLine}</p> : null}
+              <ul className="card-grid">
+                {listRows.map((row) => (
+                  <li key={row.user_id} data-flip-id={row.user_id} data-reveal="row" style={hideStyle}>
+                    <CrewRow
+                      row={row}
+                      today={today}
+                      tag={showCounts ? tagFor(row, today, weekStart) : null}
+                      showCounts={showCounts}
+                      ringReady={!hidden}
+                      animate={canAnimate}
+                      onOpen={() => openMember(row.username)}
+                    />
+                  </li>
+                ))}
+              </ul>
+
+              {view.alone ? (
+                <div data-flip-id="alone" data-reveal="after" style={hideStyle}>
+                  <AloneCard admin={profile.role === 'admin'} onInvite={() => openSheet('invites')} />
+                </div>
+              ) : null}
+
+              {view.sorted && view.sorted.resting.length > 0 ? (
+                <div data-flip-id="break" data-reveal="after" style={hideStyle}>
+                  <CrewBreakGroup rows={view.sorted.resting} open={breakOpen} onToggle={toggleBreak} onOpenMember={openMember} />
+                </div>
+              ) : null}
+
+              {view.sorted && view.sorted.hidden.length > 0 ? (
+                <div data-flip-id="private" data-reveal="after" style={hideStyle}>
+                  <PrivateLine rows={view.sorted.hidden} />
+                </div>
+              ) : null}
+            </>
+          ) : null}
+
+          {statusLine ? <p className="type-body-s text-text-low">{statusLine}</p> : null}
+        </div>
       </div>
-    </div>
+    </CrewPlayContext>
   )
 }
 

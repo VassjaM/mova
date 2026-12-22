@@ -1,4 +1,4 @@
-import { Avatar } from '../../components/Avatar'
+import { LivingBlob } from '../../components/LivingBlob'
 import { displayName, type CrewRow } from './crew'
 
 const MAX_SHOWN = 6
@@ -13,7 +13,7 @@ export function PrivateLine({ rows }: { rows: readonly CrewRow[] }) {
       <span>Also in the crew:</span>
       <span className="flex items-center -space-x-1" aria-hidden="true">
         {shown.map((row) => (
-          <Avatar key={row.user_id} username={row.username} size="xs" />
+          <LivingBlob key={row.user_id} username={row.username} size="xs" panel="crew" playList="private" />
         ))}
       </span>
       <span>
