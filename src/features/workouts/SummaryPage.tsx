@@ -43,7 +43,7 @@ const rejectionOf = (id: string): string => readOutbox().find((i) => i.payload.i
 
 // Return / Done closes the keyboard and never saves (spec 14 §5.4)
 const closeKeyboardOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {
-  if (e.key === 'Enter') e.currentTarget.blur()
+  if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
 }
 
 type Outcome = { kind: 'idle' } | { kind: 'saved' } | { kind: 'pending'; id: string } | { kind: 'unstored' } | { kind: 'rejected'; error: string; id: string }
@@ -303,7 +303,6 @@ export default function SummaryPage() {
     if (inApp) navigate(-1)
     else navigate('/workout', { replace: true, state: { inApp: true } })
   }
-
 
   return (
     <main ref={rootRef} className="px-safe pt-safe mx-auto flex min-h-svh w-full max-w-[var(--column-max)] flex-col gap-6">

@@ -95,6 +95,7 @@ html[data-input='pointer'] :focus-visible:not(input, textarea, select, [contente
   /* Span the column: undo the page's side padding (safe-area aware) and pad the content back in */
   margin-inline: calc(-1 * max(env(safe-area-inset-left), var(--page-x)))
     calc(-1 * max(env(safe-area-inset-right), var(--page-x)));
+  /* The 12px top padding is part of --action-bar-h (tokens.css): change both together */
   padding: 12px max(env(safe-area-inset-right), var(--page-x)) max(env(safe-area-inset-bottom), 16px)
     max(env(safe-area-inset-left), var(--page-x));
   background: var(--bg);
@@ -107,7 +108,9 @@ html:has(.action-bar) {
 }
 
 /* iOS Safari keeps the layout viewport when the keyboard opens, so a sticky bar would float or hide behind it:
-   while a field has focus on a touch device the bar rests at the page end instead */
+   while a field has focus on a touch device the bar rests at the page end instead.
+   textarea:focus is kept for future multi-line notes. These two overrides must stay unlayered,
+   so they beat the action-bar utility in @layer utilities. */
 @media (pointer: coarse) {
   main:has(input:focus, textarea:focus) .action-bar {
     position: static;
