@@ -4,6 +4,7 @@
  */
 import { mostUsed, recentFallback, type BestsById } from '../exercises/browse.ts'
 import type { CatalogExercise, LastSets } from '../exercises/types.ts'
+import { CATALOG_SLUGS, catalogOrder } from './catalogOrder.ts'
 
 /** Spec 13 D5. Client-side only: 10 activities do not justify a database column. */
 export const CARDIO_CATEGORIES = [
@@ -13,22 +14,9 @@ export const CARDIO_CATEGORIES = [
   { key: 'workouts', label: 'WORKOUTS', slugs: ['jump-rope', 'hiit'] },
 ] as const
 
-/** Catalog order of the global activities (the order of the seed). */
-const CATALOG_SLUGS: readonly string[] = CARDIO_CATEGORIES.flatMap((c) => c.slugs)
-
 export const QUICK_ACTIVITIES = 4
 
 const byName = (a: CatalogExercise, b: CatalogExercise) => a.name.localeCompare(b.name)
-const slugIndex = (e: CatalogExercise) => {
-  const i = CATALOG_SLUGS.indexOf(e.slug ?? '')
-  return i === -1 ? CATALOG_SLUGS.length : i
-}
-
-/** Globals in catalog order (unknown new ones after, A-Z), then own activities A-Z. */
-export function catalogOrder(cardio: readonly CatalogExercise[]): CatalogExercise[] {
-  const globals = cardio.filter((e) => e.userId === null).sort((a, b) => slugIndex(a) - slugIndex(b) || byName(a, b))
-  return [...globals, ...cardio.filter((e) => e.userId !== null).sort(byName)]
-}
 
 export interface ActivityGroup {
   key: string

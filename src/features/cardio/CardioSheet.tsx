@@ -25,7 +25,8 @@ import { EMPTY_BESTS, liveRecordSet, recordHeadline } from '../progress/records'
 import { applyWorkoutToRecords, refreshRecordsOnce, useRecords } from '../progress/useRecords'
 import { useToday } from '../workouts/useToday'
 import { addDays, deviceTimeZone, weekStartOf, weekdayName } from '../workouts/week'
-import { QUICK_ACTIVITIES, catalogOrder, groupActivities, quickActivities } from './activities'
+import { QUICK_ACTIVITIES, groupActivities, quickActivities } from './activities'
+import { catalogOrder } from './catalogOrder'
 import { CardioInputs } from './CardioInputs'
 import { describeDistance, describeIntensity, describeTime, formatDistance, formatEntryTime, formatIntensity } from './format'
 import { INDOOR_LABELS, indoorDefault } from './indoor'
@@ -74,9 +75,13 @@ export function CardioSheet(_props: { tab: TabId; params: Record<string, string 
   // Quick activities: computed once when the sheet opens, so the chips never move under your thumb (spec 13 §6.6.2)
   const [quickIds, setQuickIds] = useState<string[] | null>(null)
   if (quickIds === null && cardio.length > 0) {
+    // Pin the preselection: a background refresh of the last sets must not swap the activity under the thumb
+    if (exerciseId === null && exercise) setExerciseId(exercise.id)
     setQuickIds(quickActivities(cardio, favourites, records.byExercise, catalog.lastSets, exercise?.id ?? null, today).map((e) => e.id))
   }
-  const quick = (quickIds ?? []).map((id) => cardio.find((e) => e.id === id)).filter((e): e is CatalogExercise => e !== undefined)
+  const quickList = (quickIds ?? []).map((id) => cardio.find((e) => e.id === id)).filter((e): e is CatalogExercise => e !== undefined)
+  // Safety net: the selected activity always has a chip (same rule as pickActivity)
+  const quick = exercise && !quickList.some((e) => e.id === exercise.id) ? [...quickList.slice(0, QUICK_ACTIVITIES - 1), exercise] : quickList
   const browse = useBrowseView(HOME_VIEW)
   const metric = exercise?.cardioMetric ?? 'time'
   const option = exercise?.indoorOption ?? null

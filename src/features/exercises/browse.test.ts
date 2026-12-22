@@ -188,3 +188,11 @@ test('quickActivities: favourites first, then most used; the preselected one alw
   assert.equal(withPre[3].name, 'Skipping') // takes the 4th slot
   assert.equal(withPre[0].name, 'Elliptical')
 })
+
+test('quickActivities: a selected activity outside the quick set takes the last slot', () => {
+  const stats = { [cardio[0].id]: bests(9, '2026-12-20') }
+  const list = quickActivities(cardio, new Set(), stats, {}, cardio[5].id, '2026-12-22')
+  assert.equal(list.length, QUICK_ACTIVITIES)
+  assert.equal(list[QUICK_ACTIVITIES - 1].id, cardio[5].id)
+  assert.equal(list.filter((e) => e.id === cardio[5].id).length, 1)
+})
