@@ -12,7 +12,7 @@ import { SetChip } from '../../components/SetChip'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { Stepper } from '../../components/Stepper'
 import { CardioInputs } from '../cardio/CardioInputs'
-import { describeDistance, describeIntensity, describeTime, formatIntensity } from '../cardio/format'
+import { describeIntensity, formatIntensity } from '../cardio/format'
 import { INDOOR_LABELS } from '../cardio/indoor'
 import { isImplausiblyFast } from '../cardio/pace'
 import { formatClock } from '../../lib/format'
@@ -214,6 +214,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   const saveEdit = () => {
     if (editing === null || closeIfLocked()) return
     const values = normalizeForExercise(ex!, currentValues())
+    if (ex!.kind === 'cardio' && !((values.durationSec ?? 0) > 0)) return // a cardio entry needs a time
     const at = editing
     setEditing(null)
     liveRef.current = null
@@ -573,17 +574,11 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   const nextBests = ex ? recordsCache?.byExercise[ex.exerciseId] : undefined
   const nextRecord = ex && nextBests && nextValues ? liveRecordSet(nextBests, [...ex.sets, nextValues], ex.kind, ex.allowsAddedWeight, ex.cardioMetric) : null
   const isNewRecord = !!(ex && nextValues && nextRecord && nextRecord.index === ex.sets.length)
-  const cardioRecord = (): string => {
-    if (!ex || !nextValues || !nextRecord) return ''
-    return String(nextRecord.types[0]) === 'distance'
-      ? ` New record: longest distance, ${describeDistance(nextValues.distanceM ?? 0, ex.cardioMetric ?? 'km_pace')}.`
-      : ` New record: longest time, ${describeTime(nextValues.durationSec ?? 0)}.`
-  }
+  // a cardio entry needs a time (spec 12 Q5); 0 would make the server refuse the whole workout
+  const cardioTimeMissing = !!exCardio && !((nextValues?.durationSec ?? 0) > 0)
   const recordNote =
     ex && nextValues && nextRecord && isNewRecord
-      ? exCardio
-        ? cardioRecord()
-        : ` New record: ${prTypeName(nextRecord.types[0])}, ${spokenRecord(nextRecord.types[0], nextValues)}.`
+      ? ` New record: ${prTypeName(nextRecord.types[0], ex.kind)}, ${spokenRecord(nextRecord.types[0], nextValues, ex.cardioMetric)}.`
       : ''
   const paceNote = exCardio && nextValues ? describeIntensity(nextValues.durationSec, nextValues.distanceM, exCardio.metric) : null
   const holdAnnouncement = ex
@@ -645,7 +640,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
           editing !== null ? (
             // Two rows so the buttons fit narrow screens: save on top, cancel + delete below
             <div className="flex w-full min-w-0 flex-col gap-2 py-2">
-              <Button variant="secondary" size="m" className="w-full" onClick={saveEdit}>
+              <Button variant="secondary" size="m" className="w-full" disabled={cardioTimeMissing} onClick={saveEdit}>
                 SAVE CHANGES
               </Button>
               <div className="grid w-full grid-cols-2 gap-2">
@@ -659,12 +654,14 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
             <HoldToLogButton
               ref={holdRef}
               mode={prefs.tapToLog ? 'tap' : 'hold'}
-              disabled={busy || setsLeft}
+              disabled={busy || setsLeft || cardioTimeMissing}
               label={holdLabel}
               announcement={holdAnnouncement}
               onComplete={onLog}
               helperText={
-                exCardio
+                cardioTimeMissing
+                  ? 'ADD A TIME TO LOG'
+                  : exCardio
                   ? ex && ex.sets.length >= 1
                     ? prefs.tapToLog
                       ? 'TAP TO LOG ANOTHER ENTRY'

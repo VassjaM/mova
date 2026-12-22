@@ -66,6 +66,7 @@ export function CardioInputs({ metric, distanceM, durationSec, onChange, onSettl
       name="time"
       unit={hasDistance(metric) ? 'MIN:SEC' : ''}
       unitName="minutes"
+      stepText="1 minute"
       value={durationSec}
       step={60}
       grid={1}

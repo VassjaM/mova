@@ -20,6 +20,9 @@ const DISTANCES: { metric: CardioMetric; label: string }[] = [
   { metric: 'time', label: 'NONE' },
 ]
 
+/** Read-only description of an own cardio activity in edit mode (spec 12 §6.4). */
+const CARDIO_METRIC_TEXT = { km_pace: 'km · pace', km_speed: 'km · speed', m_pace100: 'm · pace per 100 m', m_pace500: 'm · pace per 500 m', time: 'time' } as const
+
 interface Props {
   userId: string
   initialName: string
@@ -71,7 +74,10 @@ export function CreateExerciseForm({ userId, initialName, groups, existingNames,
       <TextField label="Name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} error={error} autoComplete="off" />
 
       {editing ? (
-        <p className="type-body-s text-text-low">Type can't change after creation: saved sets depend on it.</p>
+        <p className="type-body-s text-text-low">
+          {editing.kind === 'cardio' ? `Cardio · ${CARDIO_METRIC_TEXT[editing.cardioMetric ?? 'time']}. ` : ''}
+          Type can't change after creation: saved sets depend on it.
+        </p>
       ) : (
       <div className="flex flex-col gap-2">
         <span className="type-label text-text-mid">TYPE</span>

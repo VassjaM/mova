@@ -14,7 +14,7 @@ import {
 } from './format.ts'
 import { indoorTag } from './indoor.ts'
 import { isImplausiblyFast, paceSeconds, speedKmh } from './pace.ts'
-import { digitsOverLimit, digitsToSeconds, displayDigits, secondsToDigits } from './timeInput.ts'
+import { digitsOverLimit, digitsToSeconds, displayDigits, secondsToDigits } from '../../lib/timeInput.ts'
 
 test('toKind maps cardio and keeps weighted as the fallback (F3)', () => {
   assert.equal(toKind('cardio'), 'cardio')

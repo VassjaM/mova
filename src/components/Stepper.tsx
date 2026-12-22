@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { AUTO_REPEAT_DELAY_MS, AUTO_REPEAT_INTERVAL_MS, AXIS_LOCK_PX, AXIS_MAX_ANGLE_DEG, NUMBER_DRAG_STEP_PX, TAP_MAX_MS } from '../animations/gesture'
 import { useReducedMotion } from '../animations/useReducedMotion'
-import { cleanDigits, digitsOverLimit, digitsToSeconds, displayDigits, secondsToDigits } from '../features/cardio/timeInput'
+import { cleanDigits, digitsOverLimit, digitsToSeconds, displayDigits, secondsToDigits } from '../lib/timeInput'
 import { formatNumber, roundToStep } from '../lib/format'
 import { gsap, useGSAP } from '../lib/gsap'
 import { duration, ease, sequence } from '../lib/motion'
@@ -41,6 +41,8 @@ export interface StepperProps {
   timeEntry?: boolean
   /** Typing an empty value commits `min` instead of keeping the old value (cardio distance: no distance). */
   emptyClears?: boolean
+  /** Spoken size of one step for the buttons (default: step + unit), e.g. '1 minute' when the value is in seconds. */
+  stepText?: string
 }
 
 /** The typing field of a time: digits fill from the right, an over-long value shows its limit. */
@@ -118,6 +120,7 @@ export function Stepper({
   onSettled,
   timeEntry = false,
   emptyClears = false,
+  stepText,
 }: StepperProps) {
   // Latest value, so several taps before a re-render still add up correctly
   const latest = useRef(value)
@@ -342,7 +345,7 @@ export function Stepper({
       size={layout === 'compact' ? 'icon' : layout === 'column' ? 'l' : 'icon-l'}
       className={layout === 'column' ? 'flex-1 px-0' : undefined}
       icon={<MinusIcon />}
-      aria-label={`Decrease ${noun} by ${formatNumber(step)} ${unitName}`}
+      aria-label={`Decrease ${noun} by ${stepText ?? `${formatNumber(step)} ${unitName}`}`}
       disabled={disabled || value <= min}
       onClick={stepClick(-step)}
       {...repeatHandlers(-1)}
@@ -354,7 +357,7 @@ export function Stepper({
       size={layout === 'compact' ? 'icon' : layout === 'column' ? 'l' : 'icon-l'}
       className={layout === 'column' ? 'flex-1 px-0' : undefined}
       icon={<PlusIcon />}
-      aria-label={`Increase ${noun} by ${formatNumber(step)} ${unitName}`}
+      aria-label={`Increase ${noun} by ${stepText ?? `${formatNumber(step)} ${unitName}`}`}
       disabled={disabled || value >= max}
       onClick={stepClick(step)}
       {...repeatHandlers(1)}
