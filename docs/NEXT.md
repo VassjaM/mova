@@ -33,8 +33,10 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 MOVA **1.4.0** is live. Three new topics from the user (2026-12-22), in this order:
 
-### 1. Summary: SAVE WORKOUT reachable without scrolling (quality of life)
-After FINISH, the summary page needs a scroll down to reach SAVE WORKOUT. Move the button up or redesign the page; optional items can sit below the button. Small spec, likely a PATCH or part of the next MINOR.
+### 1. Summary: SAVE WORKOUT reachable without scrolling – done, **v1.4.1** (2026-12-22)
+Spec 14: sticky bottom action bar, closed-week notice under the date. Review 14 (no must-fix, N1–N5 done; N6 spec wording open), iPhone checklist passed.
+
+Order decided by the user: spec 14 → **spec 16 (Blobatars)** → spec 15 (desktop), each released before the next starts. Spec 16 answers: recommendations except Q4 (crew blobs also look at each other and show random, funny emotions; privacy must hold), Q5 (every blob animates while shown: Today only your own, Crew and Me the blobs displayed there), Q12 (eyes follow the mouse now). Spec 15: all recommendations, Q6 yes.
 
 ### 2. Desktop / large screens
 Adapt all pages, sheets and Wrapped properly to large screens (builds on spec 03 tiers). **Mobile first stays unchanged**: nothing on phones may change.
