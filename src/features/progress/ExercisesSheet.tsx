@@ -65,6 +65,14 @@ export function ExercisesSheet(_props: { tab: TabId; params: Record<string, stri
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [rows, archived, groups, searching, q])
 
+  // Results grouped by muscle group like the picker's (spec 13 §6.2.2: search "as the picker")
+  const resultSections = useMemo(() => {
+    const keys = [...groups.map((g) => g.key), null]
+    return keys
+      .map((key) => ({ key: key ?? 'other', label: key ? (groups.find((g) => g.key === key)?.label ?? key) : 'Other', items: results.filter((e) => (key ? e.muscleGroup === key : !groups.some((g) => g.key === e.muscleGroup))) }))
+      .filter((section) => section.items.length > 0)
+  }, [groups, results])
+
   // The detail sheet gets the current view in its back target
   const openDetail = (e: CatalogExercise) => openSheet('exercise', e.id, { from: { sheet: 'exercises', search: `?view=${encodeURIComponent(viewKeyOf(view))}` } })
 
@@ -153,7 +161,12 @@ export function ExercisesSheet(_props: { tab: TabId; params: Record<string, stri
       <div ref={browse.viewportRef} className="flex flex-col gap-4">
         {searching ? (
           <>
-            <ul>{results.map((e) => row(e, archived.some((a) => a.id === e.id)))}</ul>
+            {resultSections.map((section) => (
+              <section key={section.key} aria-label={section.label}>
+                <h2 className="type-label mb-1 text-text-mid">{section.label.toUpperCase()}</h2>
+                <ul>{section.items.map((e) => row(e, archived.some((a) => a.id === e.id)))}</ul>
+              </section>
+            ))}
             {results.length === 0 ? <p className="type-body-m text-text-mid">{`No exercise called "${query.trim()}".`}</p> : null}
           </>
         ) : list ? (

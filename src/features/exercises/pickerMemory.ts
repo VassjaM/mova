@@ -16,6 +16,10 @@ export interface PickerMemory {
 const memories = new Map<string, PickerMemory>()
 
 export const readPickerMemory = (key: string | undefined): PickerMemory | null => (key ? (memories.get(key) ?? null) : null)
-export const writePickerMemory = (key: string, memory: PickerMemory): void => void memories.set(key, memory)
+export function writePickerMemory(key: string, memory: PickerMemory): void {
+  // Only the add picker of the current workout matters; older `add:<draft>` keys would never be read again
+  if (key.startsWith('add:')) for (const other of [...memories.keys()]) if (other.startsWith('add:') && other !== key) memories.delete(other)
+  memories.set(key, memory)
+}
 export const forgetPickerMemory = (key: string): void => void memories.delete(key)
 export const clearPickerMemory = (): void => memories.clear()

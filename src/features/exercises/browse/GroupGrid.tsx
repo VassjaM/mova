@@ -20,7 +20,7 @@ export function GroupGrid({ tiles, mode, cardioPreview, onOpen }: Props) {
           const noun = tile.count === 1 ? 'exercise' : 'exercises'
           const label = `${tile.label}, ${tile.count} ${noun}${mode === 'picker' && tile.picked > 0 ? `, ${tile.picked} picked` : ''}${mode === 'browse' && tile.trained > 0 ? `, ${tile.trained} trained` : ''}`
           return (
-            <li key={tile.key} className={tile.wide ? 'col-span-full' : tile.spanFull ? 'col-span-full medium:col-auto' : ''}>
+            <li key={tile.key} className={tile.wide ? 'col-span-full' : tile.spanFull ? 'col-span-full' : ''}>
               <button
                 type="button"
                 data-browse-id={tile.key}
@@ -34,12 +34,12 @@ export function GroupGrid({ tiles, mode, cardioPreview, onOpen }: Props) {
                   {tile.wide && mode === 'picker' && cardioPreview ? <span className="type-body-s text-text-low">{cardioPreview}</span> : null}
                   {mode === 'browse' && tile.trained > 0 ? <span className="type-label-s text-text-low">{tile.trained} TRAINED</span> : null}
                 </span>
-                <span className="relative flex shrink-0 items-center">
-                  {/* V2: always in the DOM, fades and scales (opacity only with reduced motion, index.css). Out of the flow so the label never shifts */}
+                <span className="flex w-6 shrink-0 flex-col items-center gap-0.5">
+                  {/* V2: always in the DOM, fades and scales (opacity only with reduced motion, index.css). A reserved 24 px slot above the count, so the label never shifts or gets covered */}
                   {mode === 'picker' ? (
                     <span
                       aria-hidden="true"
-                      className={`type-label absolute right-full mr-2 grid size-6 place-items-center rounded-full bg-primary text-primary-ink transition-[opacity,transform] duration-(--dur-fast) ease-snappy ${
+                      className={`type-label grid size-6 place-items-center rounded-full bg-primary text-primary-ink transition-[opacity,transform] duration-(--dur-fast) ease-snappy ${
                         tile.picked > 0 ? 'scale-100 opacity-100' : 'scale-90 opacity-0'
                       }`}
                     >

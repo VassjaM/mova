@@ -3,7 +3,7 @@ import { Button } from '../../components/Button'
 import { RollingNumber } from '../../components/RollingNumber'
 import { TextField } from '../../components/TextField'
 import { useCacheValue } from '../../lib/cacheStore'
-import { catalogOrder } from '../cardio/activities'
+import { catalogOrder } from '../cardio/catalogOrder'
 import { recordsStore } from '../progress/useRecords'
 import { cardioContext, formatLastTime } from '../workouts/suggest'
 import { MAX_EXERCISES } from '../workouts/draft'
@@ -73,6 +73,9 @@ function metaOf(e: CatalogExercise, groups: MuscleGroup[], last: LastSets | unde
   return [group, detail].filter(Boolean).join(' · ')
 }
 
+// Stable default: a fresh [] on every render would rebuild the tiles every time
+const NO_IDS: string[] = []
+
 let measureContext: CanvasRenderingContext2D | null | undefined
 
 /** Width of a text in the font of an element; used to fit the picks summary into one line. */
@@ -85,7 +88,7 @@ function textWidth(el: HTMLElement, text: string): number {
 }
 
 /** Exercise picker of the start sheet, the add sheet and the routine editor (spec 06 §4.3, spec 13 §6.1). */
-export function ExercisePicker({ userId, mode, existingIds = [], existingLabel = 'IN WORKOUT', memoryKey, onSubmit }: Props) {
+export function ExercisePicker({ userId, mode, existingIds = NO_IDS, existingLabel = 'IN WORKOUT', memoryKey, onSubmit }: Props) {
   const catalog = useCatalog(userId)
   const today = useToday()
   const bests = useCacheValue(recordsStore, userId)?.byExercise ?? null
@@ -184,14 +187,20 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
   useLayoutEffect(() => {
     const el = summaryRef.current
     if (!el || pickedNames.length === 0) return setSummary('')
-    const width = el.clientWidth
-    setSummary(pickSummary(pickedNames, (text) => textWidth(el, text) <= width))
+    const fit = () => setSummary(pickSummary(pickedNames, (text) => textWidth(el, text) <= el.clientWidth))
+    fit()
+    // Rotation or a resized side sheet changes the width
+    const observer = new ResizeObserver(fit)
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [pickedKey]) // eslint-disable-line react-hooks/exhaustive-deps -- pickedNames is derived from pickedKey
 
-  const row = (e: CatalogExercise, showGroup: boolean) => {
+  // `hideStar`: the FAVOURITES section already says it, so the star would be redundant there
+  const row = (e: CatalogExercise, showGroup: boolean, hideStar = false) => {
     const inWorkout = existingIds.includes(e.id)
     const order = selected.indexOf(e.id) + 1
     const favourite = favourites.has(e.id)
+    const star = favourite && !hideStar
     const meta = inWorkout ? existingLabel : metaOf(e, groups, lastSets[e.id], showGroup)
     return (
       <li key={e.id}>
@@ -208,9 +217,9 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
               {e.name}
               {e.userId ? <span className="type-label-s text-text-mid">YOURS</span> : null}
             </span>
-            {meta || favourite ? (
+            {meta || star ? (
               <span className="type-body-s text-text-low">
-                {favourite && !inWorkout ? (
+                {star && !inWorkout ? (
                   <span aria-hidden="true" className="text-text-mid">
                     ★{meta ? ' · ' : ''}
                   </span>
@@ -372,7 +381,7 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
               {favs.length > 0 ? (
                 <section aria-label="Favourites">
                   <h2 className="type-label mb-1 text-text-mid">FAVOURITES</h2>
-                  <ul>{favs.slice(0, FAVOURITES_HOME_LIMIT).map((e) => row(e, true))}</ul>
+                  <ul>{favs.slice(0, FAVOURITES_HOME_LIMIT).map((e) => row(e, true, true))}</ul>
                   {favs.length > FAVOURITES_HOME_LIMIT ? (
                     <Button variant="ghost" size="m" data-browse-id="favourites" onClick={() => browse.open({ kind: 'favourites' }, 'favourites')}>
                       ALL FAVOURITES · {favs.length}
