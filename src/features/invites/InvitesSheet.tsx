@@ -4,6 +4,7 @@ import { useReducedMotion } from '../../animations/useReducedMotion'
 import { Avatar } from '../../components/Avatar'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
+import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
 import { TextField } from '../../components/TextField'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
@@ -22,6 +23,7 @@ type Load = 'loading' | 'error' | 'ready'
 /** Invites sheet for the admin (spec 05 §9.9). The server (RLS) decides who may do what. */
 export function InvitesSheet(_props: { tab: TabId; params: Record<string, string | undefined> }) {
   const reduced = useReducedMotion()
+  const origin = useSheetOrigin()
   const [invites, setInvites] = useState<InviteRow[]>([])
   const [load, setLoad] = useState<Load>('loading')
   const [note, setNote] = useState('')
@@ -198,6 +200,7 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
 
   return (
     <div className="flex flex-col gap-[var(--section-gap)] pb-2">
+      <SheetBack origin={origin} />
       {!isProductionHost() ? (
         <p className="type-body-s text-text-low">
           Links from this environment only work for you. Share from {PRODUCTION_HOST}.
