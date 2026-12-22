@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { markAppReady, whenSplashLeaving } from '../../app/splash'
 import { useReducedMotion } from '../../animations/useReducedMotion'
@@ -40,6 +40,11 @@ import { useWeekLock } from './useWeekLock'
 import { deviceTimeZone, localDateIn, shortDate, weekLabel, weekStartOf } from './week'
 
 const rejectionOf = (id: string): string => readOutbox().find((i) => i.payload.id === id)?.error ?? 'rejected'
+
+// Return / Done closes the keyboard and never saves (spec 14 §5.4)
+const closeKeyboardOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {
+  if (e.key === 'Enter') e.currentTarget.blur()
+}
 
 type Outcome = { kind: 'idle' } | { kind: 'saved' } | { kind: 'pending'; id: string } | { kind: 'unstored' } | { kind: 'rejected'; error: string; id: string }
 
@@ -301,7 +306,7 @@ export default function SummaryPage() {
 
 
   return (
-    <main ref={rootRef} className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[var(--column-max)] flex-col gap-6">
+    <main ref={rootRef} className="px-safe pt-safe mx-auto flex min-h-svh w-full max-w-[var(--column-max)] flex-col gap-6">
       <div className="flex h-14 items-center">
         {!closed && outcome.kind === 'idle' ? (
           <Button variant="ghost" size="s" onClick={back}>
@@ -315,6 +320,12 @@ export default function SummaryPage() {
           {closed ? 'WEEK CLOSED.' : 'WORKOUT DONE.'}
         </h1>
         {day ? <p className="type-body-m mt-2 text-text-mid">{day}</p> : null}
+        {/* Explains the whole page and its buttons, so it is read first (spec 14 Q4) */}
+        {closed ? (
+          <p className="type-body-m mt-3 text-text-mid" role={lockSwitch ? 'alert' : undefined}>
+            {tooLate ? `Too late to save: ${week} closed more than a week ago.` : `${week} is closed. You can save what you logged or discard it.`}
+          </p>
+        ) : null}
       </header>
 
       {sets === 0 ? (
@@ -372,12 +383,6 @@ export default function SummaryPage() {
         </>
       )}
 
-      {closed ? (
-        <p className="type-body-m text-text-mid" role={lockSwitch ? 'alert' : undefined}>
-          {tooLate ? `Too late to save: ${week} closed more than a week ago.` : `${week} is closed. You can save what you logged or discard it.`}
-        </p>
-      ) : null}
-
       {sets > 0 ? (
         readOnly ? (
           <div className="flex flex-col gap-3">
@@ -399,6 +404,7 @@ export default function SummaryPage() {
               autoComplete="off"
               hint={`Leave empty to use ${auto}`}
               value={draft.title}
+              onKeyDown={closeKeyboardOnEnter}
               onChange={(e) => updateDraft((d) => ({ ...d, title: e.target.value }))}
             />
             <TextField
@@ -407,13 +413,14 @@ export default function SummaryPage() {
               maxLength={200}
               enterKeyHint="done"
               value={draft.note}
+              onKeyDown={closeKeyboardOnEnter}
               onChange={(e) => updateDraft((d) => ({ ...d, note: e.target.value }))}
             />
           </div>
         )
       ) : null}
 
-      <div className="mt-auto flex flex-col gap-3 pt-2">
+      <div className="action-bar flex flex-col gap-3">
         {outcome.kind === 'pending' ? (
           <>
             <p className="type-body-m text-text-mid" role="status">

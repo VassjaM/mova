@@ -79,6 +79,8 @@
   /* Start page poster (spec 11 §7.1): vw-based on phones so "TOGETHER." never wraps */
   --fs-display-poster: min(7rem, 26vw);
   --bar-h: 60px;
+  /* spec 14: summary action bar, 12 padding + 56 button */
+  --action-bar-h: 68px;
   /* Content end above the fixed bottom bar (spec 02 §3.2) */
   --panel-end: calc(var(--bar-h) + env(safe-area-inset-bottom) + 32px);
 
