@@ -1,10 +1,31 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/Button'
 import { RollingNumber } from '../../components/RollingNumber'
 import { TextField } from '../../components/TextField'
+import { useCacheValue } from '../../lib/cacheStore'
+import { catalogOrder } from '../cardio/activities'
+import { recordsStore } from '../progress/useRecords'
 import { cardioContext, formatLastTime } from '../workouts/suggest'
 import { MAX_EXERCISES } from '../workouts/draft'
+import { useToday } from '../workouts/useToday'
+import {
+  CARDIO_KEY,
+  FAVOURITES_HOME_LIMIT,
+  OTHER_KEY,
+  favouriteRows,
+  groupRows,
+  groupTiles,
+  mostUsed,
+  pickSummary,
+  recentFallback,
+  rowsOfGroup,
+} from './browse'
+import { GroupGrid } from './browse/GroupGrid'
+import { GroupHeader } from './browse/GroupHeader'
+import { HOME_VIEW, useBrowseView } from './browse/useBrowseView'
 import { CreateExerciseForm } from './CreateExerciseForm'
+import { useFavourites } from './favourites'
+import { forgetPickerMemory, readPickerMemory, writePickerMemory } from './pickerMemory'
 import { StartFrom } from './StartFrom'
 import type { CatalogExercise, LastSets, MuscleGroup } from './types'
 import { useCatalog } from './useCatalog'
@@ -25,6 +46,8 @@ interface Props {
   existingIds?: string[]
   /** What the disabled rows say: "IN WORKOUT" (default) or "IN ROUTINE". */
   existingLabel?: string
+  /** Keeps the picks, view and search after an accidental close (spec 13 Q5). Omit where the caller has its own unsaved state. */
+  memoryKey?: string
   /** Mode start: routine chosen from the START FROM row, passed on with the result. */
   onSubmit: (result: PickResult) => void
 }
@@ -41,55 +64,83 @@ const SearchIcon = () => (
   </svg>
 )
 
-function metaOf(e: CatalogExercise, groups: MuscleGroup[], last: LastSets | undefined): string {
-  const group = groups.find((g) => g.key === e.muscleGroup)?.label ?? 'Other'
-  const lastSet = last?.sets[last.sets.length - 1]
-  if (e.kind === 'timed') return `${group} · Time`
-  if (e.kind === 'cardio') {
+/** "Chest · last 80 × 8"; in a group view without the group name. */
+function metaOf(e: CatalogExercise, groups: MuscleGroup[], last: LastSets | undefined, showGroup: boolean): string {
+  const group = showGroup ? (groups.find((g) => g.key === e.muscleGroup)?.label ?? 'Other') : null
+  let detail: string | null = null
+  if (e.kind === 'timed') detail = 'Time'
+  else if (e.kind === 'cardio') {
     const first = last?.sets[0]
-    return first ? `${group} · last ${formatLastTime(first, e.kind, cardioContext(e))}` : group
+    detail = first ? `last ${formatLastTime(first, e.kind, cardioContext(e))}` : null
+  } else {
+    const lastSet = last?.sets[last.sets.length - 1]
+    detail = lastSet ? `last ${formatLastTime(lastSet, e.kind)}` : null
   }
-  return lastSet ? `${group} · last ${formatLastTime(lastSet, e.kind)}` : group
+  return [group, detail].filter(Boolean).join(' · ')
 }
 
-/** Exercise picker of the start sheet and the add sheet (spec 06 §4.3). */
-export function ExercisePicker({ userId, mode, existingIds = [], existingLabel = 'IN WORKOUT', onSubmit }: Props) {
+let measureContext: CanvasRenderingContext2D | null | undefined
+
+/** Width of a text in the font of an element; used to fit the picks summary into one line. */
+function textWidth(el: HTMLElement, text: string): number {
+  measureContext ??= document.createElement('canvas').getContext('2d')
+  if (!measureContext) return 0
+  const style = getComputedStyle(el)
+  measureContext.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  return measureContext.measureText(text).width
+}
+
+/** Exercise picker of the start sheet, the add sheet and the routine editor (spec 06 §4.3, spec 13 §6.1). */
+export function ExercisePicker({ userId, mode, existingIds = [], existingLabel = 'IN WORKOUT', memoryKey, onSubmit }: Props) {
   const catalog = useCatalog(userId)
-  const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<string | null>(null)
-  const [selected, setSelected] = useState<string[]>([])
-  const [planned, setPlanned] = useState<Record<string, number> | null>(null)
-  const [repeatOf, setRepeatOf] = useState<string | null>(null)
-  const [routine, setRoutine] = useState<{ id: string; name: string } | null>(null)
+  const today = useToday()
+  const bests = useCacheValue(recordsStore, userId)?.byExercise ?? null
+  const favourites = useFavourites(userId)
+
+  const [memory] = useState(() => readPickerMemory(memoryKey))
+  const [query, setQuery] = useState(memory?.query ?? '')
+  const [selected, setSelected] = useState<string[]>(memory?.selected ?? [])
+  const [planned, setPlanned] = useState<Record<string, number> | null>(memory?.planned ?? null)
+  const [repeatOf, setRepeatOf] = useState<string | null>(memory?.repeatOf ?? null)
+  const [routine, setRoutine] = useState<{ id: string; name: string } | null>(memory?.routine ?? null)
   const [creating, setCreating] = useState(false)
   const [announce, setAnnounce] = useState('')
 
   const { rows, groups, lastSets } = catalog
   const q = normalize(query.trim())
-  const filtering = q !== '' || filter !== null
+  const searching = q !== ''
+  const browse = useBrowseView(memory?.view ?? HOME_VIEW, searching)
+  const { view } = browse
+
+  // Keep the picks, view and search when the picker closes without START / ADD (spec 13 §6.1.8)
+  const latest = useRef({ selected, planned, repeatOf, routine, view, query })
+  latest.current = { selected, planned, repeatOf, routine, view, query }
+  const submitted = useRef(false)
+  useEffect(
+    () => () => {
+      if (memoryKey && !submitted.current) writePickerMemory(memoryKey, latest.current)
+    },
+    [memoryKey],
+  )
+
+  // A restored pick whose exercise was archived meanwhile is dropped silently (same rule as REPEAT LAST)
+  useEffect(() => {
+    if (catalog.status !== 'ready') return
+    setSelected((current) => (current.every((id) => rows.some((e) => e.id === id)) ? current : current.filter((id) => rows.some((e) => e.id === id))))
+  }, [catalog.status, rows])
 
   const visible = useMemo(
     () =>
       rows.filter((e) => {
-        if (filter && e.muscleGroup !== filter) return false
         if (!q) return true
         const label = groups.find((g) => g.key === e.muscleGroup)?.label ?? 'Other'
         return normalize(e.name).includes(q) || normalize(label).includes(q)
       }),
-    [rows, groups, q, filter],
+    [rows, groups, q],
   )
 
-  const recent = useMemo(
-    () =>
-      rows
-        .filter((e) => lastSets[e.id]?.date)
-        .sort((a, b) => (lastSets[b.id]!.date! > lastSets[a.id]!.date! ? 1 : -1))
-        .slice(0, 8),
-    [rows, lastSets],
-  )
-
-  // Grouped by muscle group in catalog order, "Other" last, alphabetical inside
-  const grouped = useMemo(() => {
+  // Search results: grouped by muscle group in catalog order, "Other" last, alphabetical inside
+  const results = useMemo(() => {
     const keys = [...groups.map((g) => g.key), null]
     return keys
       .map((key) => ({
@@ -99,6 +150,22 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
       }))
       .filter((section) => section.items.length > 0)
   }, [groups, visible])
+
+  const favs = useMemo(() => favouriteRows(rows, favourites), [rows, favourites])
+  const favIds = useMemo(() => new Set(favs.map((e) => e.id)), [favs])
+  const usedRecent = bests === null
+  const used = useMemo(
+    () => (bests ? mostUsed(rows, bests, today, favIds) : recentFallback(rows, lastSets, favIds)),
+    [rows, bests, today, favIds, lastSets],
+  )
+  const tiles = useMemo(
+    () => groupTiles(rows, groups, { pickedIds: selected, excludeIds: mode === 'add' ? existingIds : [], bests }),
+    [rows, groups, selected, existingIds, mode, bests],
+  )
+  const cardioPreview = useMemo(() => {
+    const names = catalogOrder(rows.filter((e) => e.kind === 'cardio')).map((e) => e.name)
+    return names.length === 0 ? '' : `${names.slice(0, 3).join(' · ')}${names.length > 3 ? ` · +${names.length - 3}` : ''}`
+  }, [rows])
 
   const toggle = (id: string) => {
     setPlanned(null) // a changed selection is no longer "repeat last"
@@ -111,19 +178,36 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
   const exactMatch = rows.some((e) => e.name.toLowerCase() === query.trim().toLowerCase())
   const submit = () => {
     const picked = selected.map((id) => rows.find((e) => e.id === id)).filter((e): e is CatalogExercise => e !== undefined)
+    // START / ADD ends the memory of this picker
+    submitted.current = true
+    if (memoryKey) forgetPickerMemory(memoryKey)
     onSubmit({ exercises: picked, planned, repeatOf, routine })
   }
 
-  const row = (e: CatalogExercise) => {
+  // One-line summary of the picks, fitted to the width (V3: plain text swap)
+  const summaryRef = useRef<HTMLParagraphElement>(null)
+  const [summary, setSummary] = useState('')
+  const pickedNames = selected.map((id) => rows.find((e) => e.id === id)?.name).filter((n): n is string => n !== undefined)
+  const pickedKey = pickedNames.join('\u0000')
+  useLayoutEffect(() => {
+    const el = summaryRef.current
+    if (!el || pickedNames.length === 0) return setSummary('')
+    const width = el.clientWidth
+    setSummary(pickSummary(pickedNames, (text) => textWidth(el, text) <= width))
+  }, [pickedKey]) // eslint-disable-line react-hooks/exhaustive-deps -- pickedNames is derived from pickedKey
+
+  const row = (e: CatalogExercise, showGroup: boolean) => {
     const inWorkout = existingIds.includes(e.id)
     const order = selected.indexOf(e.id) + 1
+    const favourite = favourites.has(e.id)
+    const meta = inWorkout ? existingLabel : metaOf(e, groups, lastSets[e.id], showGroup)
     return (
       <li key={e.id}>
         <button
           type="button"
           aria-pressed={order > 0}
           disabled={inWorkout}
-          aria-label={`${e.name}${order > 0 ? `, selected, ${ordinal(order)}` : ''}${inWorkout ? `, ${existingLabel.toLowerCase()}` : ''}`}
+          aria-label={`${e.name}${order > 0 ? `, selected, ${ordinal(order)}` : ''}${inWorkout ? `, ${existingLabel.toLowerCase()}` : ''}${favourite ? ', favourite' : ''}`}
           onClick={() => toggle(e.id)}
           className="pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-m px-1 text-left disabled:opacity-40"
         >
@@ -132,13 +216,19 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
               {e.name}
               {e.userId ? <span className="type-label-s text-text-mid">YOURS</span> : null}
             </span>
-            <span className="type-body-s text-text-low">{inWorkout ? existingLabel : metaOf(e, groups, lastSets[e.id])}</span>
+            {meta || favourite ? (
+              <span className="type-body-s text-text-low">
+                {favourite && !inWorkout ? (
+                  <span aria-hidden="true" className="text-text-mid">
+                    ★{meta ? ' · ' : ''}
+                  </span>
+                ) : null}
+                {meta}
+              </span>
+            ) : null}
           </span>
           {/* Selection disc: opacity + scale transition; reduced motion keeps the opacity only (index.css) */}
-          <span
-            aria-hidden="true"
-            className="relative grid size-7 shrink-0 place-items-center rounded-full border-2 border-surface-3"
-          >
+          <span aria-hidden="true" className="relative grid size-7 shrink-0 place-items-center rounded-full border-2 border-surface-3">
             <span
               className={`type-label absolute -inset-0.5 grid place-items-center rounded-full bg-primary text-primary-ink transition-[opacity,transform] duration-(--dur-fast) ease-snappy ${
                 order > 0 ? 'scale-100 opacity-100' : 'scale-90 opacity-0'
@@ -175,6 +265,28 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
     )
   }
 
+  // What the active view lists (group, favourites, all)
+  const listView = (() => {
+    if (view.kind === 'group') {
+      const inGroup = rowsOfGroup(rows, groups, view.key)
+      const { done, notDone } = groupRows(inGroup, bests, 'picker')
+      const title = view.key === OTHER_KEY ? 'Other' : (groups.find((g) => g.key === view.key)?.label ?? view.key)
+      return { title, count: inGroup.length, done, notDone, showGroup: false }
+    }
+    if (view.kind === 'favourites') return { title: 'FAVOURITES', count: favs.length, done: favs, notDone: [], showGroup: true }
+    if (view.kind === 'all') {
+      const all = [...rows].sort((a, b) => a.name.localeCompare(b.name))
+      return { title: 'ALL EXERCISES', count: all.length, done: all, notDone: [], showGroup: true }
+    }
+    return null
+  })()
+
+  // The create form opens with the group of the view it was started from (spec 13 §6.1.5)
+  const createGroup = view.kind === 'group' && view.key !== OTHER_KEY && view.key !== CARDIO_KEY ? view.key : null
+  const createKind = view.kind === 'group' && view.key === CARDIO_KEY ? 'cardio' : 'weighted'
+
+  const openTile = (key: string) => browse.open({ kind: 'group', key }, key)
+
   return (
     <div className="flex flex-col gap-4">
       <TextField
@@ -186,54 +298,15 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
         placeholder="Search exercises"
         value={query}
         onChange={(e) => {
+          if (query.trim() === '' && e.target.value.trim() !== '') browse.stashScroll()
           setQuery(e.target.value)
           setCreating(false)
         }}
         leading={<SearchIcon />}
       />
       <span className="sr-only" role="status" aria-live="polite">
-        {announce || (filtering ? `${visible.length} exercises` : '')}
+        {announce || (searching ? `${visible.length} exercises` : '')}
       </span>
-
-      {mode === 'start' && !filtering && selected.length === 0 && !creating ? (
-        <StartFrom
-          userId={userId}
-          rows={rows}
-          groups={groups}
-          onRepeat={(source, picks) => {
-            setSelected(picks.map((p) => p.id))
-            setPlanned(Object.fromEntries(picks.map((p) => [p.id, p.sets])))
-            setRepeatOf(source.workoutId)
-            setRoutine(null)
-            setAnnounce(`${picks.length} exercises selected from your last workout.`)
-          }}
-          onRoutine={(chosen, picks, skipped) => {
-            setSelected(picks.map((p) => p.id))
-            setPlanned(Object.fromEntries(picks.map((p) => [p.id, p.sets])))
-            setRepeatOf(null)
-            setRoutine(chosen)
-            setAnnounce(`${picks.length} ${picks.length === 1 ? "exercise" : "exercises"} selected from ${chosen.name}.${skipped > 0 ? ` ${skipped} archived ${skipped === 1 ? "exercise" : "exercises"} skipped.` : ""}`)
-          }}
-        />
-      ) : null}
-
-      <div className="-mx-(--page-x) flex gap-2 overflow-x-auto px-(--page-x) py-1 medium:mx-0 medium:flex-wrap medium:overflow-visible medium:px-0" data-swipe-ignore>
-        <Button variant="secondary" size="s" aria-pressed={filter === null} className={filter === null ? 'bg-surface-3' : ''} onClick={() => setFilter(null)}>
-          ALL
-        </Button>
-        {groups.map((g) => (
-          <Button
-            key={g.key}
-            variant="secondary"
-            size="s"
-            aria-pressed={filter === g.key}
-            className={filter === g.key ? 'bg-surface-3' : ''}
-            onClick={() => setFilter(filter === g.key ? null : g.key)}
-          >
-            {g.label.toUpperCase()}
-          </Button>
-        ))}
-      </div>
 
       {creating ? (
         <CreateExerciseForm
@@ -241,6 +314,8 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
           initialName={query.trim()}
           groups={groups}
           existingNames={existingNames}
+          initialGroup={createGroup}
+          initialKind={createKind}
           onCancel={() => setCreating(false)}
           onCreated={(exercise) => {
             catalog.addLocal(exercise)
@@ -250,52 +325,121 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
           }}
         />
       ) : (
-        <>
-          {!filtering && recent.length > 0 ? (
-            <section aria-label="Recent exercises">
-              <h2 className="type-label mb-1 text-text-mid">RECENT</h2>
-              <ul>{recent.map(row)}</ul>
-            </section>
-          ) : null}
+        <div ref={browse.viewportRef} className="flex flex-col gap-4">
+          {searching ? (
+            <>
+              {results.map((section) => (
+                <section key={section.key ?? 'other'} aria-label={section.label}>
+                  <h2 className="type-label mb-1 text-text-mid">{section.label.toUpperCase()}</h2>
+                  <ul>{section.items.map((e) => row(e, false))}</ul>
+                </section>
+              ))}
+              {visible.length === 0 ? <p className="type-body-m text-text-mid">{`No exercise called "${query.trim()}".`}</p> : null}
+              {!exactMatch ? (
+                <Button variant="secondary" size="m" onClick={() => setCreating(true)}>
+                  CREATE "{query.trim().toUpperCase()}"
+                </Button>
+              ) : null}
+            </>
+          ) : listView ? (
+            <>
+              <GroupHeader title={listView.title} count={listView.count} onBack={browse.back} />
+              {listView.count === 0 ? <p className="type-body-m text-text-mid">No exercises here.</p> : null}
+              <ul>{listView.done.map((e) => row(e, listView.showGroup))}</ul>
+              {listView.notDone.length > 0 ? (
+                <section aria-label="Not done yet">
+                  {listView.done.length > 0 ? <h3 className="type-label mb-1 text-text-low">NOT DONE YET</h3> : null}
+                  <ul>{listView.notDone.map((e) => row(e, false))}</ul>
+                </section>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {mode === 'start' && selected.length === 0 ? (
+                <StartFrom
+                  userId={userId}
+                  rows={rows}
+                  groups={groups}
+                  onRepeat={(source, picks) => {
+                    setSelected(picks.map((p) => p.id))
+                    setPlanned(Object.fromEntries(picks.map((p) => [p.id, p.sets])))
+                    setRepeatOf(source.workoutId)
+                    setRoutine(null)
+                    setAnnounce(`${picks.length} exercises selected from your last workout.`)
+                  }}
+                  onRoutine={(chosen, picks, skipped) => {
+                    setSelected(picks.map((p) => p.id))
+                    setPlanned(Object.fromEntries(picks.map((p) => [p.id, p.sets])))
+                    setRepeatOf(null)
+                    setRoutine(chosen)
+                    setAnnounce(`${picks.length} ${picks.length === 1 ? 'exercise' : 'exercises'} selected from ${chosen.name}.${skipped > 0 ? ` ${skipped} archived ${skipped === 1 ? 'exercise' : 'exercises'} skipped.` : ''}`)
+                  }}
+                />
+              ) : null}
 
-          {grouped.map((section) => (
-            <section key={section.key ?? 'other'} aria-label={section.label}>
-              <h2 className="type-label mb-1 text-text-mid">{section.label.toUpperCase()}</h2>
-              <ul>{section.items.map(row)}</ul>
-            </section>
-          ))}
+              {favs.length > 0 ? (
+                <section aria-label="Favourites">
+                  <h2 className="type-label mb-1 text-text-mid">FAVOURITES</h2>
+                  <ul>{favs.slice(0, FAVOURITES_HOME_LIMIT).map((e) => row(e, true))}</ul>
+                  {favs.length > FAVOURITES_HOME_LIMIT ? (
+                    <Button variant="ghost" size="m" data-browse-id="favourites" onClick={() => browse.open({ kind: 'favourites' }, 'favourites')}>
+                      ALL FAVOURITES · {favs.length}
+                    </Button>
+                  ) : null}
+                </section>
+              ) : null}
 
-          {visible.length === 0 ? (
-            <div className="flex flex-col items-start gap-3">
-              <p className="type-body-m text-text-mid">{query.trim() ? `No exercise called "${query.trim()}".` : 'No exercises here.'}</p>
-            </div>
-          ) : null}
+              {used.length > 0 ? (
+                <section aria-label={usedRecent ? 'Recent exercises' : 'Most used exercises'}>
+                  <h2 className="type-label mb-1 text-text-mid">{usedRecent ? 'RECENT' : 'MOST USED'}</h2>
+                  <ul>{used.map((e) => row(e, true))}</ul>
+                </section>
+              ) : null}
 
-          {query.trim() && !exactMatch ? (
-            <Button variant="secondary" size="m" onClick={() => setCreating(true)}>
-              CREATE "{query.trim().toUpperCase()}"
-            </Button>
-          ) : null}
-        </>
+              <div className="flex flex-col gap-2">
+                <h2 className="type-label text-text-mid">MUSCLE GROUPS</h2>
+                <GroupGrid tiles={tiles} mode="picker" cardioPreview={cardioPreview} onOpen={(tile) => openTile(tile.key)} />
+              </div>
+
+              <div className="flex justify-center">
+                <Button variant="ghost" size="m" data-browse-id="all" onClick={() => browse.open({ kind: 'all' }, 'all')}>
+                  ALL EXERCISES A–Z
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
       )}
 
       {/* Sticky footer with the one primary action */}
       <div className="sticky bottom-0 -mx-(--page-x) flex flex-col gap-1 border-t border-line bg-surface-1 px-(--page-x) pb-1 pt-3">
-        <Button variant="primary" size="l" className="w-full" disabled={selected.length === 0 || tooMany} onClick={submit}>
-          {mode === 'start' ? (
-            <span className="inline-flex items-center gap-2">
-              {startLabel}
-              {selected.length > 0 ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <RollingNumber value={selected.length} />
-                </>
-              ) : null}
-            </span>
-          ) : (
-            startLabel
-          )}
-        </Button>
+        {selected.length > 0 ? (
+          <p ref={summaryRef} aria-hidden="true" className="type-body-s overflow-hidden whitespace-nowrap text-text-mid">
+            {summary}
+          </p>
+        ) : null}
+        <div className="flex gap-2">
+          {view.kind !== 'home' && !creating ? (
+            <Button variant="secondary" size="l" onClick={browse.back}>
+              ‹ GROUPS
+            </Button>
+          ) : null}
+          <Button variant="primary" size="l" className="min-w-0 flex-1" disabled={selected.length === 0 || tooMany} onClick={submit}>
+            {mode === 'start' ? (
+              <span className="inline-flex items-center gap-2">
+                {startLabel}
+                {selected.length > 0 ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <RollingNumber value={selected.length} />
+                  </>
+                ) : null}
+              </span>
+            ) : (
+              startLabel
+            )}
+          </Button>
+        </div>
         {tooMany ? <p className="type-body-s text-center text-text-low">{MAX_EXERCISES} exercises max</p> : null}
       </div>
     </div>
