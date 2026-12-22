@@ -78,6 +78,10 @@ export const sequence = {
     prHold: 1.2, // C6: the gold NEW RECORD line stays this long before the quick sheet closes
     prEnterY: 4, // C6: travel of the gold line in px
   },
+  browse: {
+    shiftX: 12, // V1, V10: view change travel in px (deeper = from the right)
+    starFrom: 0.85, // V9: scale the filled star grows from (never from 0)
+  },
   progress: {
     ringPulse: 1.12, // G3: goal ring scale at the celebration peak
     goalNumberPop: 1.18, // G3: the count in the ring pops to this scale and back
