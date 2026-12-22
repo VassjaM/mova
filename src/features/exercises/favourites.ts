@@ -64,15 +64,25 @@ export function useFavourites(userId: string): ReadonlySet<string> {
 const MISSING = /^(PGRST202|PGRST205|42P01|42883)$/
 
 /** Reads the own favourites into the cache. Tolerates a missing table (spec 13 §6.5.4 step 8). */
+let readGeneration = 0
+
 export async function refreshFavourites(userId: string): Promise<boolean> {
   if (!supabase) return false
+  const mine = ++readGeneration
   const { data, error } = await supabase.from('exercise_favourites').select('exercise_id')
-  if (error) return false
+  // A read that started before a wish was settled (or before a logout) is stale: drop it
+  if (error || mine !== readGeneration) return false
   favouritesStore.set(userId, { at: Date.now(), ids: data.map((r) => r.exercise_id) })
   return true
 }
 
 let refreshedThisSession = false
+
+/** After a logout or an ended session: the next list that opens reads the favourites again. */
+export function resetFavouritesSession(): void {
+  refreshedThisSession = false
+  readGeneration++
+}
 
 /** Once per app session when online; sent next to the records refresh. Never blocks. */
 export function refreshFavouritesOnce(userId: string): void {
@@ -93,7 +103,8 @@ async function sendOp(id: string, on: boolean): Promise<Outcome> {
     if (!error) return 'sent'
     const code = error.code ?? ''
     // Network trouble, timeouts, 5xx, a paused project, an expired session, a missing migration: wait
-    if (status === 401 || MISSING.test(code)) return 'wait'
+    // 408 / 429: a timeout or rate limit says nothing about the wish itself
+    if (status === 401 || status === 408 || status === 429 || MISSING.test(code)) return 'wait'
     // The server says no (RLS 42501, invalid input 22023 / P0001): the wish can never succeed
     return /^(P0001|23\d{3}|42501|22\d{3})$/.test(code) || (status >= 400 && status < 500) ? 'refused' : 'wait'
   } catch {
@@ -103,8 +114,8 @@ async function sendOp(id: string, on: boolean): Promise<Outcome> {
 
 /** Keeps the cached server state in step with a wish the server has accepted. */
 function applyToCache(userId: string, id: string, on: boolean): void {
-  const cache = favouritesStore.get(userId)
-  if (!cache) return
+  // No cache yet (first use, offline start): begin from an empty one so the star does not flicker off
+  const cache = favouritesStore.get(userId) ?? { at: 0, ids: [] }
   const ids = new Set(cache.ids)
   if (on) ids.add(id)
   else ids.delete(id)
@@ -112,10 +123,16 @@ function applyToCache(userId: string, id: string, on: boolean): void {
 }
 
 let flushing: Promise<void> | null = null
+// A tap that came in while a flush ran: one more pass right after it
+let again = false
 
 /** One flush at a time; wishes go out one after the other (spec 13 §6.5.4 steps 3-6). */
 export function flushFavourites(userId: string): Promise<void> {
-  flushing ??= (async () => {
+  if (flushing) {
+    again = true
+    return flushing
+  }
+  flushing = (async () => {
     try {
       const tried = new Map<string, boolean>()
       let reread = false
@@ -126,7 +143,10 @@ export function flushFavourites(userId: string): Promise<void> {
         tried.set(id, on)
         const outcome = await sendOp(id, on)
         if (outcome === 'wait') break // offline: try again later
-        if (outcome === 'sent') applyToCache(userId, id, on)
+        if (outcome === 'sent') {
+          applyToCache(userId, id, on)
+          readGeneration++ // reads already on their way predate this wish
+        }
         // Only removed when the wish did not change while the call ran
         if (queue && queue.userId === userId) commit({ userId, ops: settleOp(queue.ops, id, on) })
         reread = true
@@ -135,6 +155,10 @@ export function flushFavourites(userId: string): Promise<void> {
       if (reread) await refreshFavourites(userId)
     } finally {
       flushing = null
+      if (again) {
+        again = false
+        void flushFavourites(userId)
+      }
     }
   })()
   return flushing
