@@ -9,7 +9,12 @@ import { HoldToLogButton, type HoldToLogHandle } from '../../components/HoldToLo
 import { RestSlot } from '../../components/RestTimer'
 import { RollingNumber } from '../../components/RollingNumber'
 import { SetChip } from '../../components/SetChip'
+import { SegmentedControl } from '../../components/SegmentedControl'
 import { Stepper } from '../../components/Stepper'
+import { CardioInputs } from '../cardio/CardioInputs'
+import { describeDistance, describeIntensity, describeTime, formatIntensity } from '../cardio/format'
+import { INDOOR_LABELS } from '../cardio/indoor'
+import { isImplausiblyFast } from '../cardio/pace'
 import { formatClock } from '../../lib/format'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
@@ -43,10 +48,12 @@ import {
   WEIGHT_GRID,
   WEIGHT_MAX,
   WEIGHT_STEP,
+  cardioContext,
   describeValues,
   formatLastTime,
   formatValues,
   lastTimeFor,
+  normalizeForExercise,
   normalizeValues,
   suggestValues,
 } from './suggest'
@@ -120,7 +127,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   // ---- values of the visible exercise ----
   const liveKey = ex ? `${ex.exerciseId}|${ex.sets.length}|${editing}` : ''
   const baseValues = (e: DraftExercise, edit: number | null): SetValues =>
-    normalizeValues(e.kind, e.allowsAddedWeight, edit !== null && e.sets[edit] ? e.sets[edit] : suggestValues(e))
+    normalizeForExercise(e, edit !== null && e.sets[edit] ? e.sets[edit] : suggestValues(e))
   const currentValues = (): SetValues => {
     if (!ex) return normalizeValues('weighted', false, { reps: null, weightKg: null, addedWeightKg: null, durationSec: null })
     return liveRef.current?.key === liveKey ? liveRef.current.values : baseValues(ex, editing)
@@ -166,7 +173,11 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   useEffect(() => {
     if (lastAnnounced.current === index || !ex) return
     lastAnnounced.current = index
-    setAnnounce(`Exercise ${index + 1} of ${count}: ${ex.name}. Set ${Math.min(ex.sets.length + 1, ex.targetSets)} of ${ex.targetSets}.`)
+    setAnnounce(
+      ex.kind === 'cardio'
+        ? `Exercise ${index + 1} of ${count}: ${ex.name}.`
+        : `Exercise ${index + 1} of ${count}: ${ex.name}. Set ${Math.min(ex.sets.length + 1, ex.targetSets)} of ${ex.targetSets}.`,
+    )
     const active = document.activeElement
     if (!active || active === document.body || active.closest('[inert]')) {
       rootRef.current?.querySelector<HTMLElement>('[data-active-title]')?.focus({ preventScroll: true })
@@ -185,14 +196,14 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
     if (!ex) return
     if (closeIfLocked()) return
     const now = new Date()
-    const values = normalizeValues(ex.kind, ex.allowsAddedWeight, currentValues())
+    const values = normalizeForExercise(ex, currentValues())
     liveRef.current = null
     setLive(null)
     setJustLogged(`${ex.exerciseId}|${ex.sets.length}`)
     updateDraft((d) => {
       const logged = logSet(d, index, values, now)
-      // Rest starts after every logged set (times on only)
-      return prefs.showTimes
+      // Rest starts after every logged set (times on only); a cardio entry is not a set between sets
+      return prefs.showTimes && ex.kind !== 'cardio'
         ? { ...logged, rest: { endsAt: new Date(now.getTime() + ex.restSec * 1000).toISOString(), totalSec: ex.restSec, exerciseId: ex.exerciseId } }
         : logged
     })
@@ -202,7 +213,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
 
   const saveEdit = () => {
     if (editing === null || closeIfLocked()) return
-    const values = normalizeValues(ex!.kind, ex!.allowsAddedWeight, currentValues())
+    const values = normalizeForExercise(ex!, currentValues())
     const at = editing
     setEditing(null)
     liveRef.current = null
@@ -350,8 +361,9 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
     const values = valuesFor(e, i)
     const n = Math.min(e.sets.length + 1, Math.max(e.targetSets, e.sets.length + 1))
     const done = e.sets.length >= e.targetSets
-    const lastRef = lastTimeFor(e, e.sets.length + 1)
-    const setLabel = editing !== null && isCurrent ? `EDITING SET ${editing + 1}` : null
+    const cardio = cardioContext(e)
+    const lastRef = cardio ? (e.last[0] ?? null) : lastTimeFor(e, e.sets.length + 1)
+    const setLabel = editing !== null && isCurrent ? `EDITING ${cardio ? 'ENTRY' : 'SET'} ${editing + 1}` : null
     const longName = e.name.length > 22
     const dumbbell = /^dumbbell/i.test(e.name)
 
@@ -369,6 +381,15 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
           <p className="type-label flex items-center gap-1 text-text-hi">
             {setLabel ? (
               setLabel
+            ) : cardio ? (
+              e.sets.length === 0 ? (
+                <span>ENTRY 1</span>
+              ) : (
+                <>
+                  <span>{e.sets.length} LOGGED</span>
+                  <CheckIcon />
+                </>
+              )
             ) : done ? (
               <>
                 <span>
@@ -385,7 +406,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
             )}
           </p>
           <p className="type-label text-right text-text-mid">
-            {lastRef ? `LAST TIME ${formatLastTime(lastRef, e.kind)}` : 'FIRST TIME'}
+            {lastRef ? (cardio ? `LAST ${formatLastTime(lastRef, e.kind, cardio).toUpperCase()}` : `LAST TIME ${formatLastTime(lastRef, e.kind)}`) : 'FIRST TIME'}
           </p>
         </div>
 
@@ -500,6 +521,35 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
               onSettled={settleValues}
             />
           ) : null}
+          {cardio ? (
+            <>
+              {e.indoorOption ? (
+                // a tap target inside the sliding area: it must never start an exercise swipe
+                <div data-swipe-ignore>
+                  <SegmentedControl
+                    label="Where"
+                    value={values.indoor ? 'in' : 'out'}
+                    options={[
+                      { value: 'out', label: INDOOR_LABELS[e.indoorOption][0] },
+                      { value: 'in', label: INDOOR_LABELS[e.indoorOption][1] },
+                    ]}
+                    onChange={(v) => {
+                      changeValues({ indoor: v === 'in' })
+                      settleValues()
+                    }}
+                  />
+                </div>
+              ) : null}
+              <CardioInputs
+                metric={cardio.metric}
+                distanceM={values.distanceM ?? null}
+                durationSec={values.durationSec ?? 0}
+                onChange={(v) => changeValues(v)}
+                onSettled={settleValues}
+              />
+              <CardioHints exercise={e} values={values} />
+            </>
+          ) : null}
           {dumbbell && e.kind === 'weighted' ? <p className="type-body-s text-center text-text-low">per dumbbell</p> : null}
         </div>
       </div>
@@ -512,13 +562,35 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   const setsLeft = exerciseFull || workoutFull
   const nextSet = ex ? ex.sets.length + 1 : 1
   const target = ex ? ex.targetSets : 0
-  const holdLabel = ex ? `Log set ${nextSet} of ${Math.max(target, nextSet)}, ${describeValues(normalizeValues(ex.kind, ex.allowsAddedWeight, currentValues()), ex.kind)}` : 'Log set'
+  const exCardio = ex ? cardioContext(ex) : undefined
+  const holdLabel = ex
+    ? exCardio
+      ? `Log entry, ${describeValues(normalizeForExercise(ex, currentValues()), ex.kind, exCardio)}`
+      : `Log set ${nextSet} of ${Math.max(target, nextSet)}, ${describeValues(normalizeForExercise(ex, currentValues()), ex.kind)}`
+    : 'Log set'
   // If the set about to be logged is a record, the announcement says so (spec 07 §4.5)
-  const nextValues = ex ? normalizeValues(ex.kind, ex.allowsAddedWeight, currentValues()) : null
+  const nextValues = ex ? normalizeForExercise(ex, currentValues()) : null
   const nextBests = ex ? recordsCache?.byExercise[ex.exerciseId] : undefined
-  const nextRecord = ex && nextBests && nextValues ? liveRecordSet(nextBests, [...ex.sets, nextValues], ex.kind, ex.allowsAddedWeight) : null
-  const recordNote = ex && nextValues && nextRecord && nextRecord.index === ex.sets.length ? ` New record: ${prTypeName(nextRecord.types[0])}, ${spokenRecord(nextRecord.types[0], nextValues)}.` : ''
-  const holdAnnouncement = ex ? `Set ${nextSet} logged.${recordNote}${prefs.showTimes ? ` Rest ${ex.restSec} seconds.` : ''}` : 'Set logged'
+  const nextRecord = ex && nextBests && nextValues ? liveRecordSet(nextBests, [...ex.sets, nextValues], ex.kind, ex.allowsAddedWeight, ex.cardioMetric) : null
+  const isNewRecord = !!(ex && nextValues && nextRecord && nextRecord.index === ex.sets.length)
+  const cardioRecord = (): string => {
+    if (!ex || !nextValues || !nextRecord) return ''
+    return String(nextRecord.types[0]) === 'distance'
+      ? ` New record: longest distance, ${describeDistance(nextValues.distanceM ?? 0, ex.cardioMetric ?? 'km_pace')}.`
+      : ` New record: longest time, ${describeTime(nextValues.durationSec ?? 0)}.`
+  }
+  const recordNote =
+    ex && nextValues && nextRecord && isNewRecord
+      ? exCardio
+        ? cardioRecord()
+        : ` New record: ${prTypeName(nextRecord.types[0])}, ${spokenRecord(nextRecord.types[0], nextValues)}.`
+      : ''
+  const paceNote = exCardio && nextValues ? describeIntensity(nextValues.durationSec, nextValues.distanceM, exCardio.metric) : null
+  const holdAnnouncement = ex
+    ? exCardio
+      ? `Entry logged.${paceNote ? ` ${paceNote}.` : ''}${recordNote}`
+      : `Set ${nextSet} logged.${recordNote}${prefs.showTimes ? ` Rest ${ex.restSec} seconds.` : ''}`
+    : 'Set logged'
 
   return (
     <main ref={rootRef} className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[var(--column-max)] flex-col gap-2">
@@ -591,7 +663,19 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
               label={holdLabel}
               announcement={holdAnnouncement}
               onComplete={onLog}
-              helperText={ex && ex.sets.length >= ex.targetSets ? (prefs.tapToLog ? 'TAP TO LOG AN EXTRA SET' : 'HOLD TO LOG AN EXTRA SET') : undefined}
+              helperText={
+                exCardio
+                  ? ex && ex.sets.length >= 1
+                    ? prefs.tapToLog
+                      ? 'TAP TO LOG ANOTHER ENTRY'
+                      : 'HOLD TO LOG ANOTHER ENTRY'
+                    : undefined
+                  : ex && ex.sets.length >= ex.targetSets
+                    ? prefs.tapToLog
+                      ? 'TAP TO LOG AN EXTRA SET'
+                      : 'HOLD TO LOG AN EXTRA SET'
+                    : undefined
+              }
             />
           )
         ) : null}
@@ -679,14 +763,15 @@ function SetChips({
     if (el) el.scrollLeft = el.scrollWidth
   }, [exercise.sets.length])
   // The set that holds this workout's record is gold; edits and deletes recompute it
-  const live = bests ? liveRecordSet(bests, exercise.sets, exercise.kind, exercise.allowsAddedWeight) : null
+  const live = bests ? liveRecordSet(bests, exercise.sets, exercise.kind, exercise.allowsAddedWeight, exercise.cardioMetric) : null
+  const cardio = cardioContext(exercise)
   return (
     <div ref={ref} data-swipe-ignore className="-mx-1 flex h-10 items-center gap-2 overflow-x-auto px-1">
       {exercise.sets.map((set, i) => (
         <SetChip
           key={`${exercise.exerciseId}-${i}`}
-          text={`${i + 1} · ${formatValues(set, exercise.kind)}${live?.index === i ? ' · PR' : ''}`}
-          label={`Set ${i + 1}, ${describeValues(set, exercise.kind)}${live?.index === i ? ', personal record' : ''}. Edit.`}
+          text={`${i + 1} · ${formatValues(set, exercise.kind, cardio)}${live?.index === i ? ' · PR' : ''}`}
+          label={`${cardio ? 'Entry' : 'Set'} ${i + 1}, ${describeValues(set, exercise.kind, cardio)}${live?.index === i ? ', personal record' : ''}. Edit.`}
           record={live?.index === i}
           selected={selected === i}
           disabled={disabled}
@@ -695,5 +780,25 @@ function SetChips({
         />
       ))}
     </div>
+  )
+}
+
+/** Derived pace / speed line and the typo hint under the cardio inputs (spec 12 §6.2.1, §6.2.4). Not animated. */
+function CardioHints({ exercise, values }: { exercise: DraftExercise; values: SetValues }) {
+  const metric = exercise.cardioMetric ?? 'time'
+  const line = formatIntensity(values.durationSec, values.distanceM, metric)
+  const spoken = describeIntensity(values.durationSec, values.distanceM, metric)
+  const fast = !!values.durationSec && !!values.distanceM && isImplausiblyFast(exercise.slug, values.durationSec, values.distanceM)
+  return (
+    <>
+      {/* hidden on short screens so the hold button never moves */}
+      {line ? (
+        <p className="type-label text-center uppercase text-text-mid [@media(max-height:699px)]:hidden">
+          <span aria-hidden="true">{line}</span>
+          <span className="sr-only">{spoken}</span>
+        </p>
+      ) : null}
+      {fast ? <p className="type-body-s text-center text-text-mid">That's very fast. Check distance and time.</p> : null}
+    </>
   )
 }

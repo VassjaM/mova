@@ -14,17 +14,23 @@ import { useSignedIn } from '../auth/useAuth'
 import { markWorkoutSaved } from '../goals/saveEvent'
 import { entryAt, formatKg, refreshBodyWeightOnce, useBodyWeightLog } from '../profile/bodyWeight'
 import { NewRecords, type RecordRow } from '../progress/NewRecords'
-import { workoutRecords } from '../progress/records'
+import { EMPTY_BESTS, workoutRecords } from '../progress/records'
+import { cardioPartsOfDraft } from '../cardio/meta'
+import { distanceParts, formatEntryTime, formatIntensity, totalTimeParts } from '../cardio/format'
+import { paceFor } from '../cardio/pace'
 import { applyWorkoutToRecords, loadRecords, recordsAreStale, recordsStore } from '../progress/useRecords'
 import { clearDraft, totalSets, updateDraft, useDraft, type WorkoutDraft } from './draft'
 import { buildOutboxItem, buildPayload, discardOutboxItem, readOutbox, retryItem, saveToOutbox, type SendResult } from './outbox'
-import { formatValues } from './suggest'
+import { cardioContext, formatCardioEntry, formatValues } from './suggest'
 import {
   durationMinutes,
+  cardioSeconds,
   exerciseCount,
   formatDurationTile,
   formatVolume,
   hasBodyweightSets,
+  isCardioOnly,
+  strengthSetCount,
   vsLastTime,
   workoutTimes,
   workoutVolume,
@@ -37,7 +43,7 @@ const rejectionOf = (id: string): string => readOutbox().find((i) => i.payload.i
 
 type Outcome = { kind: 'idle' } | { kind: 'saved' } | { kind: 'pending'; id: string } | { kind: 'unstored' } | { kind: 'rejected'; error: string; id: string }
 
-function StatTile({ label, unit, value, format, delay, animate, wide }: { label: string; unit: string; value: number; format: (n: number) => string; delay: number; animate: boolean; wide?: boolean }) {
+function StatTile({ label, unit, value, format, delay, animate, wide, count = true }: { label: string; unit: string; value: number; format: (n: number) => string; delay: number; animate: boolean; wide?: boolean; count?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const numberRef = useRef<HTMLSpanElement>(null)
   const final = format(value)
@@ -55,11 +61,13 @@ function StatTile({ label, unit, value, format, delay, animate, wide }: { label:
       const counter = { v: 0 }
       let cancelled = false
       gsap.set(tile, { opacity: 0, y: sequence.focus.statY })
-      number.textContent = format(0)
+      // C8: a pace never counts up (it would read as getting slower); its tile just fades in
+      number.textContent = count ? format(0) : final
       void whenSplashLeaving().then(() => {
         if (cancelled) return
         played.current = true
         gsap.to(tile, { opacity: 1, y: 0, duration: duration.base, delay, ease: ease.snappy })
+        if (!count) return
         gsap.to(counter, {
           v: value,
           duration: duration.emphasis,
@@ -77,7 +85,7 @@ function StatTile({ label, unit, value, format, delay, animate, wide }: { label:
         cancelled = true
       }
     },
-    { dependencies: [value, animate], scope: ref },
+    { dependencies: [value, animate, final], scope: ref },
   )
 
   return (
@@ -165,7 +173,11 @@ export default function SummaryPage() {
 
   if (!draft) return <Navigate to="/today" replace />
 
-  const sets = totalSets(draft)
+  const sets = totalSets(draft) // entries of every kind: nothing logged yet when 0
+  const strengthSets = strengthSetCount(draft)
+  const cardioOnly = isCardioOnly(draft)
+  const cardioSec = cardioSeconds(draft)
+  const cardioParts = cardioPartsOfDraft(draft.exercises)
   // The body weight in effect at the workout's date counts (spec 07 §9.7); none = only added weight
   const bodyEntry = entryAt(log.entries, draft.workoutDate ?? localDateIn(draft.timeZone ?? deviceTimeZone(), new Date()))
   const volume = workoutVolume(draft, bodyEntry?.kg ?? null)
@@ -176,11 +188,47 @@ export default function SummaryPage() {
   const filled = draft.exercises.filter((e) => e.sets.length > 0)
   const recordRows: RecordRow[] = bests
     ? filled
-        .map((e) => ({ exerciseId: e.exerciseId, name: e.name, records: workoutRecords(bests[e.exerciseId] ?? { sessionCount: 0, lastDate: null, weightKg: null, weightReps: null, e1rmKg: null, reps: null, addedKg: null, addedReps: null, durationSec: null }, e.sets, e.kind, e.allowsAddedWeight) }))
+        .map((e) => ({ exerciseId: e.exerciseId, name: e.name, records: workoutRecords(bests[e.exerciseId] ?? EMPTY_BESTS, e.sets, e.kind, e.allowsAddedWeight, e.cardioMetric) }))
         .filter((row) => row.records.length > 0)
     : []
+  // Totals (spec 12 §6.3): strength and mixed keep their tiles (mixed adds CARDIO), cardio only shows TIME / DISTANCE / PACE
+  interface Tile { key: string; label: string; unit: string; value: number; format: (n: number) => string; wide?: boolean; count?: boolean }
+  const tiles: Tile[] = []
+  if (cardioOnly) {
+    tiles.push({ key: 'time', label: 'TIME', unit: '', value: cardioSec, format: (n) => formatEntryTime(n), wide: true })
+    const withDistance = cardioParts.filter((p) => p.distanceM)
+    const only = cardioParts.length === 1 && withDistance.length === 1 ? withDistance[0] : null
+    if (only?.distanceM) {
+      // pace of the entries that have a distance (an entry without one must not skew it)
+      const entries = filled.flatMap((e) => (e.name === only.name ? e.sets.filter((s) => s.distanceM) : []))
+      const dist = entries.reduce((n, s) => n + (s.distanceM ?? 0), 0)
+      const secs = entries.reduce((n, s) => n + (s.durationSec ?? 0), 0)
+      const unit = distanceParts(dist, only.metric).unit.toUpperCase()
+      tiles.push({ key: 'distance', label: 'DISTANCE', unit, value: dist, format: (n) => distanceParts(n, only.metric).value })
+      const intensity = formatIntensity(secs, dist, only.metric)
+      if (intensity) {
+        const speed = paceFor(only.metric) === 'speed'
+        const cut = intensity.indexOf(' ')
+        tiles.push({ key: 'pace', label: speed ? 'SPEED' : 'PACE', unit: intensity.slice(cut + 1).toUpperCase(), value: secs, format: () => intensity.slice(0, cut), count: false })
+      }
+    } else {
+      tiles.push({ key: 'activities', label: 'ACTIVITIES', unit: '', value: cardioParts.length, format: String })
+    }
+  } else {
+    tiles.push({ key: 'volume', label: 'VOLUME', unit: volume > 0 ? 'KG' : '', value: volume, format: (n) => (volume > 0 ? formatVolume(n) : '–'), wide: !showDurationTile })
+  }
+  if (showDurationTile) tiles.push({ key: 'duration', label: 'DURATION', unit: formatDurationTile(minutes ?? 0).unit, value: minutes ?? 0, format: (n) => formatDurationTile(n).value })
+  if (!cardioOnly) {
+    tiles.push({ key: 'sets', label: 'SETS', unit: '', value: strengthSets, format: String })
+    tiles.push({ key: 'exercises', label: 'EXERCISES', unit: '', value: exerciseCount(draft), format: String })
+    if (cardioSec > 0) {
+      const cardioMinutes = Math.round(cardioSec / 60)
+      tiles.push({ key: 'cardio', label: 'CARDIO', unit: totalTimeParts(cardioSec).unit, value: cardioMinutes, format: (n) => totalTimeParts(n * 60).value })
+    }
+  }
+  const tileDelay = (i: number) => sequence.focus.headlineDelay + sequence.focus.statDelays[Math.min(i, sequence.focus.statDelays.length - 1)]
   // R2 starts a beat after the last stat tile starts
-  const lastTileDelay = sequence.focus.headlineDelay + sequence.focus.statDelays[showDurationTile ? 3 : 2]
+  const lastTileDelay = tileDelay(tiles.length - 1)
   const auto = draftTitle({ title: '', exercises: draft.exercises }, groups)
   const tooLate = lock === 'tooLate'
   const readOnly = closed || outcome.kind !== 'idle'
@@ -251,8 +299,6 @@ export default function SummaryPage() {
     else navigate('/workout', { replace: true, state: { inApp: true } })
   }
 
-  const showDuration = showDurationTile
-  const dur = minutes !== null ? formatDurationTile(minutes) : null
 
   return (
     <main ref={rootRef} className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[var(--column-max)] flex-col gap-6">
@@ -276,12 +322,9 @@ export default function SummaryPage() {
       ) : (
         <>
           <section aria-label="Totals" className="grid grid-cols-2 gap-x-4 gap-y-6">
-            <StatTile label="VOLUME" unit={volume > 0 ? 'KG' : ''} value={volume} format={(n) => (volume > 0 ? formatVolume(n) : '–')} delay={sequence.focus.headlineDelay + sequence.focus.statDelays[0]} animate={rewardMotion} wide={!showDuration} />
-            {showDuration && dur ? (
-              <StatTile label="DURATION" unit={dur.unit} value={minutes ?? 0} format={(n) => formatDurationTile(n).value} delay={sequence.focus.headlineDelay + sequence.focus.statDelays[1]} animate={rewardMotion} />
-            ) : null}
-            <StatTile label="SETS" unit="" value={sets} format={String} delay={sequence.focus.headlineDelay + sequence.focus.statDelays[showDuration ? 2 : 1]} animate={rewardMotion} />
-            <StatTile label="EXERCISES" unit="" value={exerciseCount(draft)} format={String} delay={sequence.focus.headlineDelay + sequence.focus.statDelays[showDuration ? 3 : 2]} animate={rewardMotion} />
+            {tiles.map((t, i) => (
+              <StatTile key={t.key} label={t.label} unit={t.unit} value={t.value} format={t.format} delay={tileDelay(i)} animate={rewardMotion} wide={t.wide} count={t.count} />
+            ))}
           </section>
           {prefs.showTimes && minutes === null && draft.workoutDate ? (
             <p className="type-body-s -mt-3 text-text-low">Spread over several days: no duration.</p>
@@ -303,7 +346,23 @@ export default function SummaryPage() {
                 <div key={e.exerciseId} className="flex items-start justify-between gap-3 border-b border-line py-3">
                   <div className="min-w-0">
                     <h2 className="type-title-s text-text-hi">{e.name}</h2>
-                    <p className="type-body-s tabular text-text-mid">{e.sets.map((s) => formatValues(s, e.kind)).join(', ')}</p>
+                    {cardioContext(e) ? (
+                      e.sets.map((s, i) => {
+                        const c = cardioContext(e)!
+                        const intensity = formatIntensity(s.durationSec, s.distanceM, c.metric)
+                        const text = formatCardioEntry(s, c)
+                        // "5.20 km in 28:30 · 5:29 /km"
+                        const line = s.distanceM ? text.replace(' · ', ' in ') : text
+                        return (
+                          <p key={i} className="type-body-s tabular text-text-mid">
+                            {line}
+                            {intensity ? ` · ${intensity}` : ''}
+                          </p>
+                        )
+                      })
+                    ) : (
+                      <p className="type-body-s tabular text-text-mid">{e.sets.map((s) => formatValues(s, e.kind)).join(', ')}</p>
+                    )}
                   </div>
                   {delta ? <span className={`type-label shrink-0 ${delta.gain ? 'text-text-hi' : 'text-text-mid'}`}>{delta.text}</span> : null}
                 </div>

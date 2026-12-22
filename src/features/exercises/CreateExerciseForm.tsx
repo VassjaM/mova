@@ -3,12 +3,21 @@ import { Button } from '../../components/Button'
 import { Switch } from '../../components/Switch'
 import { TextField } from '../../components/TextField'
 import { createExercise, updateExercise } from './catalog'
-import type { CatalogExercise, ExerciseKind, MuscleGroup } from './types'
+import type { CardioMetric, CatalogExercise, ExerciseKind, MuscleGroup } from './types'
 
 const KINDS: { kind: ExerciseKind; label: string }[] = [
   { kind: 'weighted', label: 'WEIGHTS' },
   { kind: 'bodyweight', label: 'BODYWEIGHT' },
   { kind: 'timed', label: 'TIME' },
+  { kind: 'cardio', label: 'CARDIO' },
+]
+
+/** What a own cardio activity logs besides time (spec 12 §3); NONE is time only. */
+const DISTANCES: { metric: CardioMetric; label: string }[] = [
+  { metric: 'km_pace', label: 'KM · PACE' },
+  { metric: 'km_speed', label: 'KM · SPEED' },
+  { metric: 'm_pace100', label: 'METRES' },
+  { metric: 'time', label: 'NONE' },
 ]
 
 interface Props {
@@ -27,6 +36,7 @@ export function CreateExerciseForm({ userId, initialName, groups, existingNames,
   const [name, setName] = useState(editing?.name ?? initialName)
   const [kind, setKind] = useState<ExerciseKind>(editing?.kind ?? 'weighted')
   const [allowsAdded, setAllowsAdded] = useState(editing?.allowsAddedWeight ?? false)
+  const [metric, setMetric] = useState<CardioMetric>('km_pace')
   const [group, setGroup] = useState<string | null>(editing?.muscleGroup ?? null)
   const [error, setError] = useState<string>()
   const [saving, setSaving] = useState(false)
@@ -44,8 +54,9 @@ export function CreateExerciseForm({ userId, initialName, groups, existingNames,
       : createExercise(userId, {
       name: trimmed,
       kind,
-      muscleGroup: group,
+      muscleGroup: kind === 'cardio' ? null : group,
       allowsAddedWeight: kind === 'bodyweight' && allowsAdded,
+      cardioMetric: kind === 'cardio' ? metric : null,
     }))
     setSaving(false)
     if ('error' in result) {
@@ -83,10 +94,32 @@ export function CreateExerciseForm({ userId, initialName, groups, existingNames,
 
       {!editing && kind === 'bodyweight' ? <Switch label="Extra weight possible (+ kg)" checked={allowsAdded} onChange={setAllowsAdded} /> : null}
 
+      {!editing && kind === 'cardio' ? (
+        <div className="flex flex-col gap-2">
+          <span className="type-label text-text-mid">DISTANCE</span>
+          <div className="flex flex-wrap gap-2">
+            {DISTANCES.map((item) => (
+              <Button
+                key={item.metric}
+                variant="secondary"
+                size="s"
+                aria-pressed={metric === item.metric}
+                className={metric === item.metric ? 'bg-surface-3' : ''}
+                onClick={() => setMetric(item.metric)}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* cardio is always in the group 'cardio', so it has no chips; other kinds never offer that group */}
+      {(editing?.kind ?? kind) !== 'cardio' ? (
       <div className="flex flex-col gap-2">
         <span className="type-label text-text-mid">MUSCLE GROUP (OPTIONAL)</span>
         <div className="flex flex-wrap gap-2">
-          {groups.map((g) => (
+          {groups.filter((g) => g.key !== 'cardio').map((g) => (
             <Button
               key={g.key}
               variant="secondary"
@@ -100,6 +133,7 @@ export function CreateExerciseForm({ userId, initialName, groups, existingNames,
           ))}
         </div>
       </div>
+      ) : null}
 
       <div className="flex gap-2">
         <Button type="submit" variant="secondary" size="m" loading={saving} disabled={!name.trim()}>
