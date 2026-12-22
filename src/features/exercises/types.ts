@@ -1,4 +1,10 @@
-export type ExerciseKind = 'weighted' | 'bodyweight' | 'timed'
+export type ExerciseKind = 'weighted' | 'bodyweight' | 'timed' | 'cardio'
+
+/** Which distance an activity logs and how its intensity reads (spec 12 §3). */
+export type CardioMetric = 'km_pace' | 'km_speed' | 'm_pace100' | 'm_pace500' | 'time'
+
+/** Which OUTDOOR / TREADMILL style switch an activity offers (spec 12 §3). */
+export type IndoorOption = 'treadmill' | 'indoor_bike' | 'pool'
 
 export interface CatalogExercise {
   id: string
@@ -11,6 +17,10 @@ export interface CatalogExercise {
   allowsAddedWeight: boolean
   /** Stable name of a global exercise (templates map to it); missing in older caches. */
   slug?: string | null
+  /** Cardio only; missing in caches from before cardio (treated as 'time'). */
+  cardioMetric?: CardioMetric | null
+  /** Cardio only: the switch the activity offers, if any. */
+  indoorOption?: IndoorOption | null
 }
 
 export interface MuscleGroup {
@@ -25,7 +35,12 @@ export interface SetValues {
   weightKg: number | null
   /** Bodyweight exercises with allowsAddedWeight only; 0 is stored as null. */
   addedWeightKg: number | null
+  /** Holds, and the time of a cardio entry. */
   durationSec: number | null
+  /** Cardio entries only: integer metres for every activity (spec 12 §9.1). Missing = null. */
+  distanceM?: number | null
+  /** Cardio entries with an indoor switch: true = treadmill / indoor bike / pool. Missing = null. */
+  indoor?: boolean | null
 }
 
 /** Last time's sets per exercise, for suggestions and "vs last time". */

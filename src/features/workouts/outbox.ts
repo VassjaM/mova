@@ -9,7 +9,8 @@ import { readJson, writeJson } from '../../lib/storage'
 import type { Json } from '../../lib/database.types'
 import { supabase } from '../../lib/supabase'
 import type { WorkoutDraft } from './draft'
-import { formatVolume, workoutTimes, workoutVolume } from './summary'
+import { cardioPartsOfDraft, workoutMeta } from '../cardio/meta'
+import { strengthSetCount, workoutTimes, workoutVolume } from './summary'
 import { weekStartOf } from './week'
 
 export const OUTBOX_KEY = 'mova.workoutOutbox'
@@ -34,6 +35,9 @@ export interface SaveWorkoutPayload {
       weight_kg: number | null
       added_weight_kg: number | null
       duration_sec: number | null
+      /** Cardio only: integer metres and the indoor switch; null for strength sets (spec 12 §9.8). */
+      distance_m: number | null
+      indoor: boolean | null
       logged_at: string
     }[]
   }[]
@@ -78,6 +82,8 @@ export function buildPayload(
           weight_kg: gridWeight(s.weightKg),
           added_weight_kg: gridWeight(s.addedWeightKg),
           duration_sec: s.durationSec,
+          distance_m: s.distanceM ?? null,
+          indoor: s.indoor ?? null,
           logged_at: s.loggedAt,
         })),
       })),
@@ -85,14 +91,14 @@ export function buildPayload(
 }
 
 export function buildOutboxItem(draft: WorkoutDraft, payload: SaveWorkoutPayload, title: string, bodyWeightKg: number | null): OutboxItem {
-  const sets = draft.exercises.reduce((n, e) => n + e.sets.length, 0)
+  const sets = strengthSetCount(draft)
   // Same as-of value as the summary (spec 07 §9.7)
   const volume = workoutVolume(draft, bodyWeightKg)
   return {
     userId: draft.userId,
     payload,
     title,
-    meta: `${sets} ${sets === 1 ? 'set' : 'sets'}${volume > 0 ? ` · ${formatVolume(volume)} kg` : ''}`,
+    meta: workoutMeta(sets, volume, cardioPartsOfDraft(draft.exercises)),
     weekStart: weekStartOf(payload.workout_date),
     status: 'pending',
   }
@@ -193,6 +199,8 @@ function updateCaches(userId: string, payload: SaveWorkoutPayload): void {
           weightKg: s.weight_kg,
           addedWeightKg: s.added_weight_kg,
           durationSec: s.duration_sec,
+          distanceM: s.distance_m,
+          indoor: s.indoor,
         }),
       ),
     }

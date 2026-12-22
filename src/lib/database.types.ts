@@ -1,6 +1,17 @@
 // Hand-written (phases 3-5). Replace with `supabase gen types` once the CLI is linked.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
+/** One cardio activity of a workout as returned by workout_summaries* (spec 12 §9.5). */
+export interface CardioSummary {
+  exercise_id: string
+  name: string
+  metric: string
+  entries: number
+  /** Summed metres, null when no entry had a distance. */
+  distance_m: number | null
+  duration_sec: number
+}
+
 export type Database = {
   public: {
     Tables: {
@@ -98,13 +109,16 @@ export type Database = {
           allows_added_weight: boolean
           archived_at: string | null
           created_at: string
+          cardio_metric: string | null // cardio only: km_pace, km_speed, m_pace100, m_pace500, time
+          indoor_option: string | null // cardio only, global activities only: treadmill, indoor_bike, pool
         }
-        // The API may only insert these four columns; user_id comes from the column default
+        // The API may only insert these five columns; user_id comes from the column default
         Insert: {
           name: string
           kind: string
           muscle_group?: string | null
           allows_added_weight?: boolean
+          cardio_metric?: string | null
         }
         Update: { name?: string; muscle_group?: string | null; archived_at?: string | null }
         Relationships: [
@@ -149,6 +163,8 @@ export type Database = {
           weight_kg: number | null
           added_weight_kg: number | null
           duration_sec: number | null
+          distance_m: number | null // cardio only, integer metres
+          indoor: boolean | null // cardio only: treadmill / indoor bike / pool
           logged_at: string
         }
         // Written by save_workout only
@@ -252,6 +268,7 @@ export type Database = {
           week_prs: number | null
           last_workout_date: string | null
           prev_workout_date: string | null
+          week_cardio_sec: (number | null)[] | null
         }[]
       }
       get_wrapped_stats: {
@@ -280,6 +297,8 @@ export type Database = {
           added_weight_kg: number | null
           duration_sec: number | null
           workout_date: string
+          distance_m: number | null
+          indoor: boolean | null
         }[]
       }
       workout_summaries: {
@@ -296,6 +315,7 @@ export type Database = {
           volume_kg: number
           muscle_groups: string[] | null
           exercise_names: string[] | null
+          cardio: CardioSummary[] | null
         }[]
       }
       workout_summaries_between: {
@@ -313,6 +333,7 @@ export type Database = {
           muscle_groups: string[] | null
           exercise_names: string[] | null
           created_at: string
+          cardio: CardioSummary[] | null
         }[]
       }
       set_weekly_goal: {
@@ -366,6 +387,9 @@ export type Database = {
           pr_reps: boolean
           pr_added: boolean
           pr_duration: boolean
+          max_distance_m: number | null
+          best_sec_per_km: number | null
+          pr_distance: boolean
         }[]
       }
       exercise_records: {
@@ -381,11 +405,13 @@ export type Database = {
           max_added_kg: number | null
           max_added_reps: number | null
           max_duration_sec: number | null
+          max_distance_m: number | null
+          best_sec_per_km: number | null
         }[]
       }
       training_days: {
         Args: { p_from: string }
-        Returns: { workout_date: string; workout_count: number; set_count: number; volume_kg: number }[]
+        Returns: { workout_date: string; workout_count: number; set_count: number; volume_kg: number; cardio_sec: number }[]
       }
       muscle_group_sets: {
         Args: { p_from: string }

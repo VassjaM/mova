@@ -4,7 +4,8 @@
  */
 import { readUserCache, writeJson } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
-import type { CatalogExercise, ExerciseKind, LastSets, MuscleGroup, SetValues } from './types'
+import { toKind } from './kind'
+import type { CardioMetric, CatalogExercise, ExerciseKind, IndoorOption, LastSets, MuscleGroup, SetValues } from './types'
 
 export const CATALOG_KEY = 'mova.exercises'
 export const LAST_SETS_KEY = 'mova.lastSets'
@@ -31,11 +32,22 @@ export interface LastWorkoutCache {
   exercises: { exerciseId: string; sets: number }[]
 }
 
-const EXERCISE_COLUMNS = 'id, user_id, name, kind, muscle_group, allows_added_weight, slug'
+const EXERCISE_COLUMNS = 'id, user_id, name, kind, muscle_group, allows_added_weight, slug, cardio_metric, indoor_option'
 
-type ExerciseRow = { id: string; user_id: string | null; name: string; kind: string; muscle_group: string | null; allows_added_weight: boolean; slug?: string | null }
+type ExerciseRow = {
+  id: string
+  user_id: string | null
+  name: string
+  kind: string
+  muscle_group: string | null
+  allows_added_weight: boolean
+  slug?: string | null
+  cardio_metric?: string | null
+  indoor_option?: string | null
+}
 
-const toKind = (kind: string): ExerciseKind => (kind === 'bodyweight' || kind === 'timed' ? kind : 'weighted')
+const CARDIO_METRICS: readonly string[] = ['km_pace', 'km_speed', 'm_pace100', 'm_pace500', 'time']
+const INDOOR_OPTIONS: readonly string[] = ['treadmill', 'indoor_bike', 'pool']
 
 export const toCatalogExercise = (row: ExerciseRow): CatalogExercise => ({
   id: row.id,
@@ -45,6 +57,8 @@ export const toCatalogExercise = (row: ExerciseRow): CatalogExercise => ({
   muscleGroup: row.muscle_group,
   allowsAddedWeight: row.allows_added_weight,
   slug: row.slug ?? null,
+  cardioMetric: row.cardio_metric && CARDIO_METRICS.includes(row.cardio_metric) ? (row.cardio_metric as CardioMetric) : null,
+  indoorOption: row.indoor_option && INDOOR_OPTIONS.includes(row.indoor_option) ? (row.indoor_option as IndoorOption) : null,
 })
 
 // ---------- catalog ----------
@@ -70,7 +84,7 @@ export async function fetchCatalog(userId: string): Promise<CatalogCache | null>
 
 export async function createExercise(
   userId: string,
-  input: { name: string; kind: ExerciseKind; muscleGroup: string | null; allowsAddedWeight: boolean },
+  input: { name: string; kind: ExerciseKind; muscleGroup: string | null; allowsAddedWeight: boolean; cardioMetric?: CardioMetric | null },
 ): Promise<{ exercise: CatalogExercise } | { error: 'duplicate' | 'failed' }> {
   if (!supabase) return { error: 'failed' }
   const { data, error } = await supabase
@@ -80,6 +94,8 @@ export async function createExercise(
       kind: input.kind,
       muscle_group: input.muscleGroup,
       allows_added_weight: input.kind === 'bodyweight' && input.allowsAddedWeight,
+      // cardio: the database requires the metric and the muscle group 'cardio' (spec 12 §9.2)
+      ...(input.kind === 'cardio' ? { cardio_metric: input.cardioMetric ?? 'time', muscle_group: 'cardio' } : {}),
     })
     .select(EXERCISE_COLUMNS)
     .single()
@@ -102,6 +118,8 @@ type LastSetRow = {
   added_weight_kg: number | null
   duration_sec: number | null
   workout_date: string
+  distance_m?: number | null
+  indoor?: boolean | null
 }
 
 export const toSetValues = (row: {
@@ -109,11 +127,15 @@ export const toSetValues = (row: {
   weight_kg: number | null
   added_weight_kg: number | null
   duration_sec: number | null
+  distance_m?: number | null
+  indoor?: boolean | null
 }): SetValues => ({
   reps: row.reps,
   weightKg: row.weight_kg === null ? null : Number(row.weight_kg),
   addedWeightKg: row.added_weight_kg === null ? null : Number(row.added_weight_kg),
   durationSec: row.duration_sec,
+  distanceM: row.distance_m ?? null,
+  indoor: row.indoor ?? null,
 })
 
 function groupLastSets(rows: LastSetRow[]): Record<string, LastSets> {
@@ -207,7 +229,7 @@ export async function fetchExercise(id: string): Promise<{ exercise: CatalogExer
   if (!supabase) return 'error'
   const { data, error } = await supabase
     .from('exercises')
-    .select('id, user_id, name, kind, muscle_group, allows_added_weight, archived_at')
+    .select('id, user_id, name, kind, muscle_group, allows_added_weight, slug, cardio_metric, indoor_option, archived_at')
     .eq('id', id)
     .maybeSingle()
   if (error) return 'error'
