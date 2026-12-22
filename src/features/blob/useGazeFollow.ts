@@ -54,7 +54,9 @@ export function useGazeFollow(root: RefObject<HTMLElement | null>, { size, runni
   // The newest svg in the blob (the sign-up blob briefly holds two while it crossfades)
   const svgOf = () => Array.from(root.current?.querySelectorAll('svg') ?? []).pop() ?? null
 
-  // Aim while the blob runs; when it pauses the eyes glide home (the library's own pursuit time), then the driver stops
+  // Aim while the blob runs; when it pauses the eyes glide home (the library's own pursuit time), then the driver stops.
+  // `size` is a dependency on purpose: a tier change swaps the svg (Today hero <-> xl), so the old driver drops and
+  // the new svg is armed (spec 15 G3).
   useEffect(() => {
     if (!gaze || !eligible || !running || travel === undefined) return
     const svg = svgOf()
@@ -62,7 +64,7 @@ export function useGazeFollow(root: RefObject<HTMLElement | null>, { size, runni
     gaze.follow(svg, travel)
     return () => gaze.release(svg, duration.slow * 1000)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- svgOf only reads the root ref
-  }, [gaze, eligible, running, travel, seed])
+  }, [gaze, eligible, running, travel, size, seed])
 
   // Switch off, reduced motion or unmount: stop at once
   useEffect(() => {
@@ -71,5 +73,5 @@ export function useGazeFollow(root: RefObject<HTMLElement | null>, { size, runni
     if (!svg) return
     return () => gaze.drop(svg)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- svgOf only reads the root ref
-  }, [gaze, eligible, seed])
+  }, [gaze, eligible, size, seed])
 }
