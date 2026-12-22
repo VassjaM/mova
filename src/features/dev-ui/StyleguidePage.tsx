@@ -12,6 +12,7 @@ import {
   TextFieldSection,
 } from './ComponentSections'
 import { DevToolbar } from './DevToolbar'
+import { BrowseSection } from './BrowseSection'
 import { CardioSection } from './CardioSection'
 import { FocusSection } from './FocusSection'
 import { HoldSection } from './HoldSection'
@@ -52,6 +53,7 @@ export default function StyleguidePage() {
         <HoldSection />
         <FocusSection />
         <CardioSection />
+        <BrowseSection />
         <ProgressSection />
         <CrewSection />
       </main>
