@@ -241,9 +241,19 @@ export function TodayPanel() {
     setLeaving(gone.length === 1 && !added && active && Number.isInteger(getProgress()) ? { row: gone[0], index: prevRows.indexOf(gone[0]) } : null)
   }
   const leavingId = leaving?.row.id
+  // The running leave fade, so a list that finishes the leave early cannot strand its card at opacity 0
+  const leaveRef = useRef<{ tween: gsap.core.Tween; targets: gsap.TweenTarget } | null>(null)
   useGSAP(
     () => {
-      if (!leaving || sheetOpen) return
+      if (!leaving) {
+        if (leaveRef.current) {
+          leaveRef.current.tween.kill()
+          gsap.set(leaveRef.current.targets, { clearProps: 'opacity' })
+          leaveRef.current = null
+        }
+        return
+      }
+      if (sheetOpen) return
       const root = listRef.current
       const card = root?.querySelector<HTMLElement>(`[data-flip-id="${leaving.row.id}"]`)
       const rect = card?.getBoundingClientRect()
@@ -254,16 +264,19 @@ export function TodayPanel() {
       const section = card.closest('section')
       const emptied = section?.querySelectorAll('[data-card]').length === 1
       const header = emptied ? section?.querySelector<HTMLElement>('[data-header]') : null
-      gsap.to(header ? [card, header] : card, {
+      const targets = header ? [card, header] : card
+      const tween = gsap.to(targets, {
         opacity: 0,
         duration: duration.fast,
         ease: ease.snappy,
         onComplete: () => {
+          leaveRef.current = null
           if (!reduced) flipStateRef.current = Flip.getState(root.querySelectorAll('[data-flip-id]'))
           setLeaving(null)
           setFlipTick((n) => n + 1)
         },
       })
+      leaveRef.current = { tween, targets }
     },
     { dependencies: [leavingId, sheetOpen], scope: listRef },
   )
@@ -277,10 +290,14 @@ export function TodayPanel() {
       if (!root || (!state && !insertId)) return
       flipStateRef.current = null
       insertRef.current = null
+      let insertCard: HTMLElement | null = null
+      let insertHeader: HTMLElement | null = null
       if (insertId) {
         const card = root.querySelector<HTMLElement>(`[data-flip-id="${insertId}"]`)
         const section = card?.closest('section')
         const header = section?.querySelectorAll('[data-card]').length === 1 ? section.querySelector<HTMLElement>('[data-header]') : null
+        insertCard = card ?? null
+        insertHeader = header ?? null
         if (card && reduced) {
           gsap.fromTo(header ? [card, header] : card, { opacity: 0 }, { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' })
         } else if (card) {
@@ -291,7 +308,10 @@ export function TodayPanel() {
       }
       // Never while the pager is between two panels (spec 10 §6.3)
       if (state && !reduced && Number.isInteger(getProgress())) {
-        Flip.from(state, { targets: root.querySelectorAll('[data-flip-id]'), duration: duration.base, ease: ease.soft })
+        // Not the entering card or its header: Flip would record their fade-in start values and restore them when it ends
+        const entering = new Set<Element | null>([insertCard, insertHeader])
+        const targets = [...root.querySelectorAll('[data-flip-id]')].filter((el) => !entering.has(el))
+        Flip.from(state, { targets, duration: duration.base, ease: ease.soft })
       }
     },
     { dependencies: [flipTick], scope: listRef },
