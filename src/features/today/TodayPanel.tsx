@@ -10,8 +10,10 @@ import { Card } from '../../components/Card'
 import { LivingBlob, type CheerCue } from '../../components/LivingBlob'
 import { RollingNumber } from '../../components/RollingNumber'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
+import { useLayoutTier } from '../../lib/layout'
 import { duration, ease, sequence } from '../../lib/motion'
 import { usePrefs } from '../../lib/prefs'
+import { useStickyFit } from '../../lib/useStickyFit'
 import { cardioMeta, cardioPartsOfRow } from '../cardio/meta'
 import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
@@ -194,6 +196,10 @@ export function TodayPanel() {
   // Not cleared here: the goal ring consumes it once G3 played, and it expires on its own
   const [saveEvent] = useState(peekWorkoutSaved)
   const goals = useWeeklyGoal(userId)
+  // Wide tiers: the left column sticks only while it fits in the window (spec 15 T1); the blob is bigger on desktops (T2)
+  const tier = useLayoutTier()
+  const asideRef = useRef<HTMLDivElement>(null)
+  useStickyFit(asideRef)
 
   // ---------- F20 / F21: cards arrive and leave with a Flip (spec 10 §6) ----------
   const listRef = useRef<HTMLDivElement>(null)
@@ -428,17 +434,17 @@ export function TodayPanel() {
               TODAY
             </h1>
           </div>
-          {/* The blob never makes the header taller: its cell stretches to the text and the 64 px blob is centred in it (spec 16 Q1) */}
-          <div className="relative w-16 shrink-0 self-stretch">
+          {/* The blob never makes the header taller: its cell stretches to the text and the blob (64 px, 96 px on desktops) is centred in it (spec 16 Q1, spec 15 T2) */}
+          <div className="relative w-16 shrink-0 self-stretch expanded:w-24">
             <div className="absolute right-0 top-1/2 -translate-y-1/2">
-              <LivingBlob username={profile.username} size="hero" mood={mood} label="Your blob" panel="today" own cheer={cheer} />
+              <LivingBlob username={profile.username} size={tier === 'expanded' ? 'xl' : 'hero'} mood={mood} label="Your blob" panel="today" own cheer={cheer} />
             </div>
           </div>
         </header>
 
         <div className="flex flex-col gap-[var(--stack-gap)] medium:grid medium:grid-cols-[var(--aside-w)_minmax(0,1fr)] medium:items-start medium:gap-[var(--section-gap)]">
-          {/* Sticks to the document while the recent list scrolls (no transformed ancestor in static mode) */}
-          <div className="flex flex-col gap-[var(--stack-gap)] medium:sticky medium:top-[var(--page-top)]">
+          {/* Sticks to the document while the recent list scrolls, only when it fits the window (useStickyFit; no transformed ancestor in static mode) */}
+          <div ref={asideRef} className="flex flex-col gap-[var(--stack-gap)] medium:data-sticky-fits:sticky medium:data-sticky-fits:top-(--page-top)">
             {goals.known ? (
               <GoalCard
                 userId={userId}
