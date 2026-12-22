@@ -54,11 +54,13 @@ export const readRecentIds = (userId: string): Set<string> => new Set((readUserC
 const requestFirstPage = () => supabase!.rpc('workout_summaries', { p_weeks: WEEKS_PER_PAGE })
 type FirstPage = ReturnType<typeof requestFirstPage>
 
-// Today and Me both read this list (one for the ring, one for the blob's mood): concurrent loads share one request
-let inFlight: { startedAt: number; result: FirstPage } | null = null
-function firstPageRequest(): { startedAt: number; result: FirstPage } {
-  if (inFlight) return inFlight
-  const request = { startedAt: Date.now(), result: requestFirstPage() }
+// Today and Me both read this list (one for the ring, one for the blob's mood): concurrent INITIAL loads of the
+// same user share one request. A reload after a change (save, upload, delete, retry) always starts a fresh
+// request, so it can never get a list from before the change, and later callers then share that fresh one.
+let inFlight: { userId: string; startedAt: number; result: FirstPage } | null = null
+function firstPageRequest(userId: string, reload: boolean): { startedAt: number; result: FirstPage } {
+  if (!reload && inFlight && inFlight.userId === userId) return inFlight
+  const request = { userId, startedAt: Date.now(), result: requestFirstPage() }
   inFlight = request
   void Promise.resolve(request.result).finally(() => {
     if (inFlight === request) inFlight = null
@@ -81,9 +83,9 @@ export function useRecentWorkouts(userId: string) {
     rowsRef.current = rows
   })
 
-  const loadFirst = useCallback(async () => {
+  const loadFirst = useCallback(async (reload: boolean) => {
     if (!supabase) return
-    const { startedAt, result } = firstPageRequest()
+    const { startedAt, result } = firstPageRequest(userId, reload)
     const { data, error } = await result
     if (error) {
       setStatus((s) => (s === 'loading' ? 'error' : s))
@@ -100,8 +102,8 @@ export function useRecentWorkouts(userId: string) {
   }, [userId])
 
   useEffect(() => {
-    void loadFirst()
-    return onWorkoutSaved(() => void loadFirst())
+    void loadFirst(false)
+    return onWorkoutSaved(() => void loadFirst(true))
   }, [loadFirst])
 
   const loadMore = async () => {
@@ -126,7 +128,7 @@ export function useRecentWorkouts(userId: string) {
     loadMore: () => void loadMore(),
     retry: () => {
       setStatus('loading')
-      void loadFirst()
+      void loadFirst(true)
     },
   }
 }
