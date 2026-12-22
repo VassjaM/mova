@@ -126,8 +126,10 @@ export function useStepTransition(
 }
 
 /** A6: welcome moment after sign-up. Elements: [data-welcome="avatar|headline|rest"]. */
-export function useWelcomeMotion(scope: RefObject<HTMLElement | null>): void {
+/** Returns true once the avatar entrance has landed (spec 16 BL9: the blob smiles then). */
+export function useWelcomeMotion(scope: RefObject<HTMLElement | null>): boolean {
   const reduced = useReducedMotion()
+  const [landed, setLanded] = useState(false)
   useGSAP(
     () => {
       const root = scope.current
@@ -137,7 +139,7 @@ export function useWelcomeMotion(scope: RefObject<HTMLElement | null>): void {
       const rest = root.querySelectorAll('[data-welcome="rest"]')
 
       if (reduced) {
-        gsap.from([avatar, headline, ...rest], { opacity: 0, duration: duration.fast, ease: ease.snappy })
+        gsap.from([avatar, headline, ...rest], { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: () => setLanded(true) })
         return
       }
 
@@ -147,6 +149,7 @@ export function useWelcomeMotion(scope: RefObject<HTMLElement | null>): void {
         scale: auth.welcomeAvatarScale,
         duration: duration.emphasis,
         ease: ease.bouncy,
+        onComplete: () => setLanded(true),
       })
       if (headline) {
         const split = SplitText.create(headline, { type: 'words', mask: 'words' })
@@ -166,4 +169,5 @@ export function useWelcomeMotion(scope: RefObject<HTMLElement | null>): void {
     },
     { scope, dependencies: [reduced] },
   )
+  return landed
 }

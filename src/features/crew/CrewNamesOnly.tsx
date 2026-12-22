@@ -1,6 +1,6 @@
-import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { LivingBlob } from '../../components/LivingBlob'
 import { displayName, type CrewRow } from './crew'
 
 interface Props {
@@ -30,13 +30,13 @@ export function CrewNamesOnly({ rows, onOpenSelf, onSettings }: Props) {
           <li key={row.user_id}>
             {row.is_me ? (
               <button type="button" onClick={onOpenSelf} aria-label="You. Open what your crew sees" className="pressable flex min-h-14 w-full items-center gap-3 rounded-m px-1 text-left">
-                <Avatar username={row.username} size="s" ring />
+                <LivingBlob username={row.username} size="s" ring panel="crew" own playList="names" />
                 <span className="type-body-m min-w-0 truncate text-text-hi">{displayName(row)}</span>
                 <span className="type-label-s shrink-0 text-text-mid">YOU</span>
               </button>
             ) : (
               <div className="flex min-h-14 items-center gap-3 px-1">
-                <Avatar username={row.username} size="s" />
+                <LivingBlob username={row.username} size="s" panel="crew" playList="names" />
                 <span className="type-body-m min-w-0 truncate text-text-hi">{displayName(row)}</span>
               </div>
             )}

@@ -51,6 +51,30 @@ export const readRecentIds = (userId: string): Set<string> => new Set((readUserC
  * Today's list (spec 06 §4.1): whole weeks, 4 per page, newest first. The first page is cached and
  * shown at once (stale-while-revalidate); it reloads after a save, an upload or a delete.
  */
+const requestFirstPage = () => supabase!.rpc('workout_summaries', { p_weeks: WEEKS_PER_PAGE })
+// A real promise: the Postgrest builder starts a NEW request on every .then, so it must be awaited exactly once here
+type FirstPage = Promise<Awaited<ReturnType<typeof requestFirstPage>>>
+
+// Today and Me both read this list (one for the ring, one for the blob's mood): concurrent INITIAL loads of the
+// same user share one request. A reload after a change (save, upload, delete, retry) always starts a fresh
+// request, so it can never get a list from before the change, and later callers then share that fresh one.
+// Every save, upload or delete bumps `generation` once. Reloads caused by the same change (Today and Me both listen)
+// share one fresh request; one that started before the change is never reused after it.
+let generation = 0
+onWorkoutSaved(() => {
+  generation += 1
+})
+let inFlight: { userId: string; generation: number; startedAt: number; result: FirstPage } | null = null
+function firstPageRequest(userId: string, reload: boolean): { startedAt: number; result: FirstPage } {
+  if (inFlight && inFlight.userId === userId && (!reload || inFlight.generation === generation)) return inFlight
+  const request = { userId, generation, startedAt: Date.now(), result: Promise.resolve(requestFirstPage()) }
+  inFlight = request
+  void request.result.finally(() => {
+    if (inFlight === request) inFlight = null
+  })
+  return request
+}
+
 export function useRecentWorkouts(userId: string) {
   const [rows, setRows] = useState<WorkoutSummaryRow[]>(() => readUserCache<Cache>(RECENT_KEY, userId)?.rows ?? [])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(() => (readUserCache<Cache>(RECENT_KEY, userId) ? 'ready' : 'loading'))
@@ -66,10 +90,10 @@ export function useRecentWorkouts(userId: string) {
     rowsRef.current = rows
   })
 
-  const loadFirst = useCallback(async () => {
+  const loadFirst = useCallback(async (reload: boolean) => {
     if (!supabase) return
-    const startedAt = Date.now()
-    const { data, error } = await supabase.rpc('workout_summaries', { p_weeks: WEEKS_PER_PAGE })
+    const { startedAt, result } = firstPageRequest(userId, reload)
+    const { data, error } = await result
     if (error) {
       setStatus((s) => (s === 'loading' ? 'error' : s))
       setStale(true)
@@ -85,8 +109,8 @@ export function useRecentWorkouts(userId: string) {
   }, [userId])
 
   useEffect(() => {
-    void loadFirst()
-    return onWorkoutSaved(() => void loadFirst())
+    void loadFirst(false)
+    return onWorkoutSaved(() => void loadFirst(true))
   }, [loadFirst])
 
   const loadMore = async () => {
@@ -111,7 +135,7 @@ export function useRecentWorkouts(userId: string) {
     loadMore: () => void loadMore(),
     retry: () => {
       setStatus('loading')
-      void loadFirst()
+      void loadFirst(true)
     },
   }
 }

@@ -22,8 +22,9 @@ Released to production (https://mova-vm.vercel.app):
 | Start page (**v1.2.0**) | `/` for signed-out visitors: poster hero, LOG IN + join with a code, five moments, no Supabase calls | `specs/11-landing.md` | `reviews/11-…` |
 | Cardio (**v1.3.0**) | 10 activities + own ones, indoor/outdoor, time required / distance optional, LOG CARDIO sheet, records, crew minutes and distance. Never: GPS, live timer, imports | `specs/12-cardio.md` | `reviews/12-…` |
 | Exercise browsing (**v1.4.0**) | Picker with FAVOURITES, MOST USED and muscle-group boxes; private favourites (`exercise_favourites`); Me with 5 latest exercises + Exercises sheet, SETUP block, gear → Settings; LOG CARDIO quick buttons + ALL ACTIVITIES | `specs/13-exercise-browsing.md` | `reviews/13-…` |
+| Living Blobatars (**v1.5.0**) | Blob next to TODAY, on Me, Settings, summary, Welcome, Crew rows and the member sheet; short happy/wink moments, sleepy after 7+ days; tap reactions; crew play scenes (glance, wink, wow, giggle) with no data input; eyes follow the mouse; Settings → DISPLAY → Animated blobs | `specs/16-blobatars.md` | `reviews/16-…` |
 
-Releases: semantic versions with git tags (`v1.0.0` … `v1.4.2`). Rule in `CLAUDE.md`.
+Releases: semantic versions with git tags (`v1.0.0` … `v1.5.0`). Rule in `CLAUDE.md`.
 
 Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261222001000_exercise_favourites` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
 
@@ -31,14 +32,14 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.4.2** is live (1.4.2 = fix: the newest Today card stayed invisible after its entrance, because Flip restored its fade-in start styles; 2026-12-22). Three new topics from the user (2026-12-22), in this order:
+MOVA **1.5.0** is live (2026-12-22). 1.4.2 fixed the invisible newest Today card; 1.5.0 = Living Blobatars (spec 16).
 
 ### 1. Summary: SAVE WORKOUT reachable without scrolling – done, **v1.4.1** (2026-12-22)
 Spec 14: sticky bottom action bar, closed-week notice under the date. Review 14 (no must-fix, N1–N5 done; N6 spec wording open), iPhone checklist passed.
 
 Order decided by the user: spec 14 → **spec 16 (Blobatars)** → spec 15 (desktop), each released before the next starts. Spec 16 answers: recommendations except Q4 (crew blobs also look at each other and show random, funny emotions; privacy must hold), Q5 (every blob animates while shown: Today only your own, Crew and Me the blobs displayed there), Q12 (eyes follow the mouse now). Spec 15: all recommendations, Q6 yes.
 
-### 2. Desktop / large screens
+### 2. Desktop / large screens – **next** (spec 15, finalize with the answers above, then build)
 Adapt all pages, sheets and Wrapped properly to large screens (builds on spec 03 tiers). **Mobile first stays unchanged**: nothing on phones may change.
 
 ### 3. Blobatars in the design

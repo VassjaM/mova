@@ -4,6 +4,7 @@ import { markAppReady, whenSplashLeaving } from '../../app/splash'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
+import { LivingBlob, type CheerCue } from '../../components/LivingBlob'
 import { MorphLabel } from '../../components/MorphLabel'
 import { TextField } from '../../components/TextField'
 import { gsap, SplitText, useGSAP } from '../../lib/gsap'
@@ -11,6 +12,7 @@ import { duration, ease, sequence } from '../../lib/motion'
 import { usePrefs } from '../../lib/prefs'
 import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
+import { summaryMood, type SummaryMood } from '../blob/summaryMood'
 import { markWorkoutSaved } from '../goals/saveEvent'
 import { entryAt, formatKg, refreshBodyWeightOnce, useBodyWeightLog } from '../profile/bodyWeight'
 import { NewRecords, type RecordRow } from '../progress/NewRecords'
@@ -47,6 +49,29 @@ const closeKeyboardOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {
 }
 
 type Outcome = { kind: 'idle' } | { kind: 'saved' } | { kind: 'pending'; id: string } | { kind: 'unstored' } | { kind: 'rejected'; error: string; id: string }
+
+/**
+ * Your blob in the header (spec 16 section 5.4, BL7): cheers once with the headline words, with a "wow" beat when NEW RECORDS starts.
+ * The cue is sent once, after the splash lets go; later changes (the records cache refreshing) never replay it.
+ */
+function SummaryBlob({ username, mood, wowAt }: { username: string; mood: SummaryMood; wowAt: number | undefined }) {
+  const [cheer, setCheer] = useState<CheerCue | null>(null)
+  const latestWowAt = useRef(wowAt)
+  useEffect(() => {
+    latestWowAt.current = wowAt
+  })
+  useEffect(() => {
+    if (!mood.cheer) return
+    let cancelled = false
+    void whenSplashLeaving().then(() => {
+      if (!cancelled) setCheer({ delay: sequence.focus.headlineDelay, wowAt: latestWowAt.current })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [mood.cheer])
+  return <LivingBlob username={username} size="l" mood={mood.face} label="Your blob" own cheer={cheer} />
+}
 
 function StatTile({ label, unit, value, format, delay, animate, wide, count = true }: { label: string; unit: string; value: number; format: (n: number) => string; delay: number; animate: boolean; wide?: boolean; count?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -110,7 +135,7 @@ function StatTile({ label, unit, value, format, delay, animate, wide, count = tr
 
 /** /workout/summary (spec 06 §4.6): numbers, "vs last time", title, note and SAVE. */
 export default function SummaryPage() {
-  const { userId } = useSignedIn()
+  const { userId, profile } = useSignedIn()
   const current = useDraft(userId)
   // SAVE clears the draft; the screen keeps showing the frozen copy until it navigates away
   const [frozen, setFrozen] = useState<WorkoutDraft | null>(null)
@@ -234,6 +259,7 @@ export default function SummaryPage() {
   const tileDelay = (i: number) => sequence.focus.headlineDelay + sequence.focus.statDelays[Math.min(i, sequence.focus.statDelays.length - 1)]
   // R2 starts a beat after the last stat tile starts
   const lastTileDelay = tileDelay(tiles.length - 1)
+  const blobMood = summaryMood({ closed, sets, hasRecords: recordRows.length > 0 })
   const auto = draftTitle({ title: '', exercises: draft.exercises }, groups)
   const tooLate = lock === 'tooLate'
   const readOnly = closed || outcome.kind !== 'idle'
@@ -314,17 +340,20 @@ export default function SummaryPage() {
         ) : null}
       </div>
 
-      <header>
-        <h1 ref={headlineRef} tabIndex={-1} className="type-display-title text-text-hi">
-          {closed ? 'WEEK CLOSED.' : 'WORKOUT DONE.'}
-        </h1>
-        {day ? <p className="type-body-m mt-2 text-text-mid">{day}</p> : null}
-        {/* Explains the whole page and its buttons, so it is read first (spec 14 Q4) */}
-        {closed ? (
-          <p className="type-body-m mt-3 text-text-mid" role={lockSwitch ? 'alert' : undefined}>
-            {tooLate ? `Too late to save: ${week} closed more than a week ago.` : `${week} is closed. You can save what you logged or discard it.`}
-          </p>
-        ) : null}
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 ref={headlineRef} tabIndex={-1} className="type-display-title text-text-hi">
+            {closed ? 'WEEK CLOSED.' : 'WORKOUT DONE.'}
+          </h1>
+          {day ? <p className="type-body-m mt-2 text-text-mid">{day}</p> : null}
+          {/* Explains the whole page and its buttons, so it is read first (spec 14 Q4) */}
+          {closed ? (
+            <p className="type-body-m mt-3 text-text-mid" role={lockSwitch ? 'alert' : undefined}>
+              {tooLate ? `Too late to save: ${week} closed more than a week ago.` : `${week} is closed. You can save what you logged or discard it.`}
+            </p>
+          ) : null}
+        </div>
+        <SummaryBlob username={profile.username} mood={blobMood} wowAt={recordRows.length > 0 ? lastTileDelay + sequence.progress.recordsAfter - sequence.focus.headlineDelay : undefined} />
       </header>
 
       {sets === 0 ? (

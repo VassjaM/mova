@@ -35,3 +35,17 @@ export const DEMO_SEEDS = [
 export const HERO_SEEDS = DEMO_SEEDS.slice(0, 5)
 export const CROWD_SEEDS = DEMO_SEEDS.slice(5, 19)
 export const CLOSING_SEEDS = DEMO_SEEDS.slice(19, 24)
+
+/**
+ * Still poses of the demo blobs (spec 16 Q10, §4.7): some smile, some wink, the rest keep the seed's own eyes.
+ * They are baked into the static image, so nothing moves beyond the L7 pop. Decoration only, never data.
+ */
+export type DemoPose = 'idle' | 'happy' | 'wink'
+
+export const HERO_POSES: readonly DemoPose[] = ['idle', 'happy', 'wink', 'idle', 'happy']
+
+/** Crowd: every 3rd blob smiles, every 5th winks, the rest are idle. */
+export const crowdPose = (index: number): DemoPose => ((index + 1) % 5 === 0 ? 'wink' : (index + 1) % 3 === 0 ? 'happy' : 'idle')
+
+/** The closing row stays calm. */
+export const CLOSING_POSE: DemoPose = 'idle'

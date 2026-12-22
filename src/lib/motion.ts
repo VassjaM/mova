@@ -160,6 +160,46 @@ export const sequence = {
     blobsAfter: 0.06, // L7: crowd / closing blobs start this long after their card's reveal starts
     blobDelays: [0, 0.03, 0.05, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.21, 0.23, 0.25, 0.26], // L7 (non-uniform)
   },
+  // Crew play scenes (spec 16 §6.3). Moves are on the blob wrapper, in % of the blob's own size, so they read at 24 and 40 px.
+  blob: {
+    // Tap reactions (BL3-BL7). Moves are on the blob wrapper (`transform` only).
+    pressSquash: [1.06, 0.92], // BL3: scaleX, scaleY while pressed
+    hopY: -6, // BL4: hop height in px
+    hopStretch: [0.97, 1.04], // BL4: scaleX, scaleY at the top of the hop
+    cheerHopY: -8, // BL7: a cheer hops a bit higher than a tap
+    crewHopY: -4, // BL8: crew blobs hop small when everyone hit their goal
+    wiggle: [0, 4, -4, 3, 0], // BL5: rotate keyframes in degrees (first value = start)
+    reactHold: 1.2, // s: a reaction face stays this long (BL4, BL5, BL7)
+    // BL12: a running blob rests on idle and shows its happy / wink data face as a short moment (random per blob, same for everyone)
+    moment: { first: [1, 3], gap: [6, 14], hold: 1.6 }, // s: first after, then every, shown for
+    wowHold: 0.6, // s: "wow" before happy on a record (summary, spec 16 section 5.4)
+    rapidTaps: 3, // BL5: this many taps ...
+    rapidWindow: 1.5, // s: ... within this window = giggle
+    cycleReset: 4, // s: the BL4 cycle (happy, wink, happy) starts over after this long without a tap
+    cancelMove: 10, // px: pointer travel that cancels a press (BL3c)
+    // Performance (spec 16 section 7): living blobs running at once. Start value, tuned on the iPhone, never below 8
+    maxRunning: 16,
+    // Eye-follow excursion in viewBox units, only for blobs of 56 px and up (spec 16 section 6.4, D2). Set through the driver, never in CSS
+    gazeTravel: { l: 2.5, hero: 3, xl: 3 },
+    play: {
+      firstDelay: [4, 8], // s: random wait before the first scene once two crew blobs run
+      gap: [8, 20], // s: random wait between scenes (one scene at a time on the whole screen)
+      quietAfterInput: 2, // s: no scene starts this soon after a tap, scroll or swipe (or the crew hop)
+      glanceShift: 14, // % of blob height the blob moves towards its vertical neighbour
+      glanceTilt: 4, // deg, both heads cock towards each other
+      lean: 12, // deg, horizontal neighbours lean towards each other
+      leanShift: 8, // % of blob width, horizontal neighbours also step closer
+      glanceHold: 1.1, // s: they look at each other
+      reactHold: 1.4, // s: the reaction face stays
+      popY: -12, // % of blob height: the reacting blob hops up, then settles with bouncy
+      answerDelay: 0.3, // s: the second blob answers a wow this much later
+      giggleStagger: 0.08, // s: the second blob's giggle starts this much later
+      wiggle: [0, 7, -7, 5, -5, 0], // deg: giggle rotate keyframes
+      wiggleStep: 0.07, // s per wiggle keyframe
+      scenes: { hello: 0.4, wink: 0.2, wow: 0.2, giggle: 0.2 }, // weights
+      autoGap: [3, 6], // s: /dev/ui "Auto" only; the real scheduler uses its own longer gaps
+    },
+  },
   sheet: {
     dismissMin: 0.16, // spec 02 §6.5: fastest drag-dismiss (= duration.fast, own name for the role)
     // dismiss max = duration.exit; snap back = duration.base .. duration.slow

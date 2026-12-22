@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Avatar } from '../../components/Avatar'
 import { Button, type ButtonVariant } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { ProgressRing } from '../../components/ProgressRing'
@@ -154,30 +153,6 @@ export function RingSection() {
         ))}
       </div>
       <Note>Gold only from 100% (goal reached). At 0 no dot, at 120% a full ring with the label 120%.</Note>
-    </Section>
-  )
-}
-
-const NAMES = ['anna', 'ben', 'carla', 'dmitri', 'eva', 'felix', 'gina', 'hugo']
-
-export function AvatarsSection() {
-  return (
-    <Section id="avatars" title="Avatars">
-      <div className="flex items-end gap-4">
-        {(['xs', 's', 'm', 'l', 'xl'] as const).map((size) => (
-          <Avatar key={size} username="anna" size={size} />
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-4">
-        {NAMES.map((name) => (
-          <Avatar key={name} username={name} size="l" alt={name} />
-        ))}
-      </div>
-      <Caption>Me ring (chalk) and empty-username fallback</Caption>
-      <div className="flex items-center gap-5 p-1">
-        <Avatar username="anna" size="l" ring />
-        <Avatar size="l" />
-      </div>
     </Section>
   )
 }

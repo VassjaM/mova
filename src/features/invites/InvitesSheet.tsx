@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TabId } from '../../app/tabs'
 import { useReducedMotion } from '../../animations/useReducedMotion'
-import { Avatar } from '../../components/Avatar'
+import { LivingBlob } from '../../components/LivingBlob'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
 import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
@@ -279,7 +279,7 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
               </h3>
               {used.map((invite) => (
                 <div key={invite.code} data-flip-id={`used-${invite.code}`} className="flex items-center gap-3">
-                  {invite.used_by ? <Avatar username={invite.used_by.username} size="xs" /> : null}
+                  {invite.used_by ? <LivingBlob username={invite.used_by.username} size="xs" /> : null}
                   <div className="min-w-0 flex-1">
                     <p className="type-title-s truncate text-text-hi">
                       {invite.used_by ? invite.used_by.display_name || invite.used_by.username : 'Deleted account'}

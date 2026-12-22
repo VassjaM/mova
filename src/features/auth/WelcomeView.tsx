@@ -1,6 +1,6 @@
 import { useRef, type Ref } from 'react'
 import { useWelcomeMotion } from '../../animations/authMotion'
-import { Avatar } from '../../components/Avatar'
+import { LivingBlob } from '../../components/LivingBlob'
 import { Button } from '../../components/Button'
 
 const LONG_NAME = 10
@@ -18,7 +18,8 @@ export function WelcomeView({
   headingRef?: Ref<HTMLHeadingElement>
 }) {
   const scopeRef = useRef<HTMLDivElement>(null)
-  useWelcomeMotion(scopeRef)
+  // BL9: idle until the entrance has landed, then a smile (never tappable: joining is not a game)
+  const landed = useWelcomeMotion(scopeRef)
   // A long name would wrap to more than two display lines at 390px (spec 05 §9.4)
   const long = displayName.length > LONG_NAME
 
@@ -27,7 +28,7 @@ export function WelcomeView({
       <p className="type-label self-start text-text-mid">MOVA</p>
       <div className="flex-1" />
       <div data-welcome="avatar">
-        <Avatar username={username} size="xl" animated ring />
+        <LivingBlob username={username} size="xl" mood={landed ? 'happy' : 'idle'} own ring />
       </div>
       <h1
         ref={headingRef}

@@ -10,6 +10,8 @@ export interface Prefs {
   tapToLog: boolean
   /** Rest timer, workout clock and duration. */
   showTimes: boolean
+  /** Blobs breathe, blink, react and play. Off: faces stay, nothing moves (spec 16 section 9.2). Default on. */
+  livingBlobs: boolean
 }
 
 const KEY = 'mova.prefs'
@@ -17,7 +19,8 @@ const listeners = new Set<() => void>()
 
 function load(): Prefs {
   const stored = readJson<Partial<Prefs>>(KEY)
-  return { tapToLog: stored?.tapToLog === true, showTimes: stored?.showTimes === true }
+  // A missing key reads as on
+  return { tapToLog: stored?.tapToLog === true, showTimes: stored?.showTimes === true, livingBlobs: stored?.livingBlobs !== false }
 }
 
 let current = load()
