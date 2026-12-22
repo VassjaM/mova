@@ -12,6 +12,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     case 'unconfigured':
       return <NotConfiguredScreen />
     case 'signedOut': {
+      // Plain /today (bookmark, no log out, no ended session) shows the start page (spec 11 §3.2)
+      if (location.pathname.replace(/\/$/, '') === '/today' && !state.manual && !state.notice) return <Navigate to="/" replace />
       // After a deliberate log out there is nothing to come back to; /today is the default target anyway
       const path = location.pathname + location.search
       const next = state.manual || location.pathname === '/today' ? '' : `?next=${encodeURIComponent(path)}`
