@@ -8,6 +8,8 @@
 >
 > **Not run:** no Postgres, no build, no browser. I took the coder's word for tsc, build, `npm test` (19) and the bundle number. Not traced in detail: `StartFrom.tsx`, `CreateExerciseForm.tsx` apart from the new props, `InvitesSheet.tsx` apart from `SheetBack`.
 
+> **Update 2026-12-22 (fix round):** the coder fixed **S1–S6** and **N1–N7, N11** in commits `29c9bd9`, `ad4a213`, `070f975` and `4042756`. I took the coder's report as given and did not re-read the fixes line by line; device checks 10, 11, 16, 19 and 25 confirm them on the iPhone. N8 (verify against 1.3.0), N9 and N10 are still open and accepted for now. **Bundle correction:** the real growth of the entry is ≈ +4.2 kB, not +2.92 kB (a `useBrowseView` chunk loaded with the entry was missed). Decision in **§6**. The spec amendments from §4 are done.
+
 **Verdict: the migration and the smoke tests are ready. Run them now; they are purely additive and safe for production 1.3.0. The client has no must-fix item, but fix S1–S6 in one round before the branch goes to `staging`.**
 
 The six should-fix items, in short:
@@ -74,7 +76,7 @@ None.
 
 ### Should-fix
 
-**S1 – LOG CARDIO: the preselected activity can change after the sheet opened, to one without a chip.** `src/features/cardio/CardioSheet.tsx:65-79`
+**S1 – ✅ fixed (`29c9bd9`–`4042756`) – LOG CARDIO: the preselected activity can change after the sheet opened, to one without a chip.** `src/features/cardio/CardioSheet.tsx:65-79`
 
 `exercise = cardio.find(exerciseId) ?? fallback`, and `exerciseId` stays `null` until a chip is tapped. `fallback` comes from `catalog.lastSets`, which `useCatalog` refreshes in the background a moment after the sheet opens. Here is what happens if you logged cardio on another device (or on production) since this phone last cached `last_sets`:
 1. The sheet opens with Running preselected. The quick set is frozen with Running in it.
@@ -94,7 +96,7 @@ if (quickIds === null && cardio.length > 0) {
 ```
 Also, when `quick` is built, if `exercise` is not in it, put it in the last slot (the same rule as `pickActivity`). Add one unit test to `browse.test.ts` that keeps a selected id in the list.
 
-**S2 – Favourites: an older read can overwrite a newer star, and a star flickers off right after it is sent.** `src/features/exercises/favourites.ts:67-73, 104-112, 117-141`
+**S2 – ✅ fixed – Favourites: an older read can overwrite a newer star, and a star flickers off right after it is sent.** `src/features/exercises/favourites.ts:67-73, 104-112, 117-141`
 
 There are three related problems:
 - **(a) Stale read.** `refreshFavouritesOnce` starts a read when the sheet opens. If the member stars something before that read returns, the flush sends the op, settles it and adds the id to the cache. Then the **older** read arrives and replaces the cache without the id. The op is already gone, so the star turns off until the next read. Usually that is the flush's own re-read, but if the responses arrive out of order it lasts until the next session.
@@ -125,7 +127,7 @@ export function flushFavourites(userId: string): Promise<void> {
 }
 ```
 
-**S3 – Favourites are never re-read in the same app session after the session ended or another member logged in.** `src/features/exercises/favourites.ts:75-82`, `src/features/workouts/localData.ts:18-30`
+**S3 – ✅ fixed – Favourites are never re-read in the same app session after the session ended or another member logged in.** `src/features/exercises/favourites.ts:75-82`, `src/features/workouts/localData.ts:18-30`
 
 `clearWorkoutCaches` empties `favouritesStore`, but `refreshedThisSession` stays `true`. Logout does not reload the page (`AuthProvider.tsx:152-158`). So:
 - After a session ends by itself and the member logs in again, FAVOURITES is gone from the picker, the Exercises sheet and LOG CARDIO until the app is reloaded. That looks like data loss.
@@ -135,13 +137,13 @@ export function flushFavourites(userId: string): Promise<void> {
 
 *Fix:* export `resetFavouritesSession()` (sets the flag to `false` and `readGeneration++`) and call it in `clearWorkoutCaches`. `useRecords.ts:41` has the same old gap (from 1.1.0): reset its flag in the same place. Then MOST USED and the live PR chip also work right after a re-login.
 
-**S4 – In the side sheet, the lonely last box leaves a hole.** `src/features/exercises/browse/GroupGrid.tsx:23`, `browse.ts:72-74`
+**S4 – ✅ fixed – In the side sheet, the lonely last box leaves a hole.** `src/features/exercises/browse/GroupGrid.tsx:23`, `browse.ts:72-74`
 
 `col-span-full medium:col-auto` assumes 3 columns from `medium`. But the side sheet is `--sheet-side-w: var(--column-max)` = 480 px. The body is 440 px wide and `--stack-gap` is 16 px from `medium`. Three columns need 3 × 144 + 2 × 16 = 464 px. So the side sheet always has **2** columns, and FULL BODY sits alone with an empty cell on tablets and desktops. The bottom sheet is capped at 480 px too.
 
 *Fix:* drop `medium:col-auto` (`tile.spanFull ? 'col-span-full' : ''`). I will change spec §6.1.4 to "2 columns in every sheet (sheets are ≤ 480 px)".
 
-**S5 – The absolutely positioned pick badge can cover a long label on 375 px.** `src/features/exercises/browse/GroupGrid.tsx:37-50`
+**S5 – ✅ fixed – The absolutely positioned pick badge can cover a long label on 375 px.** `src/features/exercises/browse/GroupGrid.tsx:37-50`
 
 The numbers on 375 px:
 - Sheet body 335 px → box 161.5 px → content 129.5 px after the 16 px padding.
@@ -159,7 +161,7 @@ So with a pick in SHOULDERS, the badge touches or overlaps the "S". On 390 px th
 ```
 24 + 16 + 24 fits the 64 px minimum height. Nothing shifts, and the label gets ≈ 97 px. Check SHOULDERS with a pick at 375 px (iPhone item 19).
 
-**S6 – V1 / V10 cannot be checked at 0.25×.** `src/features/dev-ui/BrowseSection.tsx`, `DevToolbar.tsx:59-…` (overrides are reset when you leave `/dev/ui`)
+**S6 – ✅ fixed – V1 / V10 cannot be checked at 0.25×.** `src/features/dev-ui/BrowseSection.tsx`, `DevToolbar.tsx:59-…` (overrides are reset when you leave `/dev/ui`)
 
 The toolbar's slow-mo is GSAP-wide, which is fine for V9. But `/dev/ui` has no view change, and the slow-mo is switched off as soon as you navigate to the picker. So nobody can check the V1 quality gate (§8: no two views at once, no scroll jump, direction, retarget without a flash).
 
@@ -255,10 +257,26 @@ What is good:
 
 ---
 
-## 4. Docs to update after the fix round (advisor)
+## 4. Docs to update after the fix round (advisor) – ✅ done 2026-12-22 (spec 13 §6.1.4, §6.1.8, §6.2.2, §6.4, §6.5.4, §8 V10, §11.1, §11.2, §14, AC 29; `docs/decisions.md`)
 
 - Spec 13: §6.1.4 (2 columns in every sheet, S4; count colour), §6.2.2 (`?view=` query), §6.1.8 / §11.2 (memory key by the caller), §6.4 (NAME uses the field label), §8 V10 (C4 runs inside V10), §11.1 (`favouritesLogic.ts`), §6.5.4 (read generation, S2).
 - `docs/NEXT.md`: spec 13 "building → review done, fix round S1–S6". The phase row follows after the 1.4.0 release.
+
+---
+
+## 6. Bundle decision (after the fix round)
+
+**Accept ≈ +4.2 kB, with one required trim.** The entry chunk `index-*.js` is 47.53 kB gzip vs 43.33 kB in 1.3.0 (≈ +10 %).
+
+- **Trim (required, small):**
+  - **Change:** the picker loads `CreateExerciseForm` lazily: `React.lazy` + `Suspense`, a placeholder of the form's height, and a background prefetch after boot next to `prefetchSheets`.
+  - **Why it is safe:** the form only opens after a search without an exact match. Creating needs a connection anyway (`CreateExerciseForm.tsx:55`). The detail sheet already pulls it into its own lazy chunk.
+  - **Effect:** the first START WORKOUT tap and offline picking are not affected. It also removes 1.3.0 code from the entry, so it offsets part of the growth.
+  - **Measure:** write the before / after numbers into the PR.
+- **Not lazy, on purpose:**
+  - The boxes, `useBrowseView`, the group / favourites / all views, the favourites store and sync, the picker memory and the footer summary are exactly what the first tap on START WORKOUT renders. They must also work offline.
+  - Splitting them would put a Suspense fallback or a network wait on the app's primary action. Spec 10 keeps the start sheet eager for this reason, and spec 12 accepted its overrun for the same reason.
+- **Budget:** spec 13 §14 / AC 29 is now **≤ +4.5 kB gzip**, recorded in `docs/decisions.md`. P1 (no chunk > 500 kB) still holds.
 
 ---
 
