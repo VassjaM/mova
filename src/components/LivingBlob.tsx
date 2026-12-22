@@ -5,6 +5,7 @@ import type { TabId } from '../app/tabs'
 import { registerBlob, type BlobRegistration } from '../features/blob/blobRegistry'
 import { CrewPlayContext } from '../features/blob/crewPlayContext'
 import type { BlobPose, Mood } from '../features/blob/mood'
+import { useGazeFollow } from '../features/blob/useGazeFollow'
 import { wakeBlob } from '../features/blob/useOwnMood'
 import { gsap, useGSAP } from '../lib/gsap'
 import { duration, ease, sequence } from '../lib/motion'
@@ -68,6 +69,9 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
   useEffect(() => {
     live.current = { running, still }
   })
+
+  // Big blobs only, fine pointer only, only while running (own lazy chunk)
+  useGazeFollow(rootRef, { size, running, still, seed: username })
 
   const registration = useRef<BlobRegistration | null>(null)
   useEffect(() => {

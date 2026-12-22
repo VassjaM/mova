@@ -3,6 +3,8 @@ import { useReducedMotion } from '../../animations/useReducedMotion'
 import { Avatar } from '../../components/Avatar'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
+import { usePrefs } from '../../lib/prefs'
+import { useGazeFollow } from '../blob/useGazeFollow'
 
 const MIN_SEED = 3 // shorter usernames show the plain circle (spec 05 §9.3.1)
 
@@ -21,6 +23,7 @@ export function LiveBlobatar({ username }: { username: string }) {
   const [layers, setLayers] = useState<Layer[]>([{ id: 0, seed }])
   const nextId = useRef(1)
   const boxRef = useRef<HTMLDivElement>(null)
+  const prefs = usePrefs()
 
   // Debounce: the blob only changes after the user paused typing
   useEffect(() => {
@@ -36,6 +39,8 @@ export function LiveBlobatar({ username }: { username: string }) {
   }, [seed])
 
   const newestId = layers[layers.length - 1].id
+  // Eyes follow the mouse on desktop (spec 16 Q12); this blob is always on screen, so it always runs
+  useGazeFollow(boxRef, { size: 'xl', running: true, still: reduced || !prefs.livingBlobs, seed: String(newestId) })
   useGSAP(
     (_context, contextSafe) => {
       const box = boxRef.current

@@ -177,6 +177,8 @@ export const sequence = {
     cancelMove: 10, // px: pointer travel that cancels a press (BL3c)
     // Performance (spec 16 section 7): living blobs running at once. Start value, tuned on the iPhone, never below 8
     maxRunning: 16,
+    // Eye-follow excursion in viewBox units, only for blobs of 56 px and up (spec 16 section 6.4, D2). Set through the driver, never in CSS
+    gazeTravel: { l: 2.5, hero: 3, xl: 3 },
     play: {
       firstDelay: [4, 8], // s: random wait before the first scene once two crew blobs run
       gap: [8, 20], // s: random wait between scenes (one scene at a time on the whole screen)
