@@ -1,9 +1,11 @@
 import { Blobatar } from '@blobatar/react'
 import 'blobatar/motion.css'
+import { expressionOf, type BlobPose } from '../features/blob/mood'
 
-type AvatarSize = 'xs' | 's' | 'm' | 'l' | 'xl'
+type AvatarSize = 'xs' | 's' | 'm' | 'hero' | 'l' | 'xl'
 
-const pixels: Record<AvatarSize, number> = { xs: 24, s: 32, m: 40, l: 56, xl: 96 }
+// hero (64 px) is the Today header blob (spec 16 §4.1)
+const pixels: Record<AvatarSize, number> = { xs: 24, s: 32, m: 40, hero: 64, l: 56, xl: 96 }
 
 export interface AvatarProps {
   /** Seed for the blob (PLAN §9). Empty or missing renders a plain circle. */
@@ -13,15 +15,17 @@ export interface AvatarProps {
   ring?: boolean
   /** Decorative when the name is shown next to it; otherwise the display name is the alt text. */
   alt?: string
-  /** Living blob (xl only, one per screen: profile header, sign-up). Static under reduced motion (blobatar's own CSS). */
+  /** Living blob: inline SVG with the library's idle loop. Static under reduced motion (blobatar's own CSS). */
   animated?: boolean
+  /** Face to wear. Omitted = the seed's own eyes (idle). Never carries state by itself: callers pass a mood (spec 16 §5). */
+  expression?: BlobPose
 }
 
 /** Blobatar on our own surface: natural per-name hues, no background of its own (spec 01 §8.6). */
-export function Avatar({ username, size = 'm', ring = false, alt = '', animated = false }: AvatarProps) {
+export function Avatar({ username, size = 'm', ring = false, alt = '', animated = false, expression }: AvatarProps) {
   const px = pixels[size]
   const name = username?.trim()
-  const live = animated && size === 'xl'
+  const face = expression ? expressionOf(expression) : undefined
 
   return (
     <span
@@ -33,11 +37,11 @@ export function Avatar({ username, size = 'm', ring = false, alt = '', animated 
       style={{ width: px, height: px }}
     >
       {name ? (
-        live ? (
-          <Blobatar name={name} size={px} background={false} title={alt || undefined} animate="always" />
+        animated ? (
+          <Blobatar name={name} size={px} background={false} title={alt || undefined} animate="always" expression={face} />
         ) : (
-          // Static <img> mode; animation only at xl on a single profile header (spec 05 §9.8)
-          <Blobatar name={name} size={px} background={false} alt={alt} />
+          // Static <img> mode; the pose is baked into the image
+          <Blobatar name={name} size={px} background={false} alt={alt} expression={face} />
         )
       ) : null}
     </span>

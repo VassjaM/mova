@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { markAppReady } from '../../app/splash'
 import { ColorsSection } from './ColorsSection'
 import {
-  AvatarsSection,
   ButtonsSection,
   CardsSection,
   LockupSection,
@@ -11,6 +10,7 @@ import {
   StepperSection,
   TextFieldSection,
 } from './ComponentSections'
+import { AvatarsSection } from './AvatarsSection'
 import { DevToolbar } from './DevToolbar'
 import { BrowseSection } from './BrowseSection'
 import { CardioSection } from './CardioSection'

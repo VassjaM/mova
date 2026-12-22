@@ -18,12 +18,12 @@ import { goalChange, goalMet, pastWeekNote } from '../goals/goal'
 import { peekWorkoutSaved } from '../goals/saveEvent'
 import { useWeeklyGoal } from '../goals/useWeeklyGoal'
 import { useDraft, totalSets } from '../workouts/draft'
-import { discardOutboxItem, flushOutbox, recentUploads, retryItem, useOutbox, type OutboxItem } from '../workouts/outbox'
-import { ownExtraWorkouts } from '../workouts/ownPending'
+import { discardOutboxItem, flushOutbox, retryItem, useOutbox, type OutboxItem } from '../workouts/outbox'
 import { durationMinutes, formatVolume } from '../workouts/summary'
 import { titleOfRow, useRecentWorkouts, type WorkoutSummaryRow } from '../workouts/useRecentWorkouts'
 import { draftTitle } from '../workouts/title'
 import { useToday } from '../workouts/useToday'
+import { useWeekCount } from '../workouts/useWeekCount'
 import { useWeekLock } from '../workouts/useWeekLock'
 import { WrappedCard } from '../wrapped/WrappedCard'
 import { addDays, isoWeek, relativeDate, weekLabel, weekStartOf, weekdayName } from '../workouts/week'
@@ -339,10 +339,8 @@ export function TodayPanel() {
     weeks.set(row.week_start, [...(weeks.get(row.week_start) ?? []), { kind: 'saved', row }])
   }
   const sections = [...weeks.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1))
-  // The ring counts saved + queued workouts of this week; the open draft does not count (spec 07 §4.1)
-  // Same rule as the Crew row (spec 08 S1): saved + queued + just uploaded, never twice
-  const extras = ownExtraWorkouts({ outbox, uploads: recentUploads(), userId, weekStart: thisWeek, serverIds: uploaded, serverAt: recent.fetchedAt })
-  const weekCount = recent.rows.filter((r) => r.week_start === thisWeek).length + extras.length
+  // The ring counts saved + queued workouts of this week; the open draft does not count (spec 07 §4.1). Same hook as the blob mood (spec 16)
+  const weekCount = useWeekCount(userId, recent)
 
   const resumeLine = (() => {
     if (!draft) return ''
