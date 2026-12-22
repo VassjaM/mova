@@ -46,7 +46,7 @@ Spec 14: sticky bottom action bar, closed-week notice under the date. Review 14 
 Order decided by the user: spec 14 → **spec 16 (Blobatars)** → spec 15 (desktop), each released before the next starts. Spec 16 answers: recommendations except Q4 (crew blobs also look at each other and show random, funny emotions; privacy must hold), Q5 (every blob animates while shown: Today only your own, Crew and Me the blobs displayed there), Q12 (eyes follow the mouse now). Spec 15: all recommendations, Q6 yes.
 
 ### 2. Desktop / large screens – **in progress, paused** (spec 15 Approved v2)
-Branch `feature/desktop` holds 12 unreviewed commits (build steps 0–7, step 7 possibly incomplete; coder stopped by the user). Not on staging. Ask the user before continuing; follow the working rules above.
+Branch `feature/desktop` holds 12 unreviewed commits (build steps 0–7, step 7 possibly incomplete; coder stopped by the user). Local only (not pushed), not on staging. The Playwright test browsers were deleted at the user's request: before any browser test, ask the user how to test without loading their PC (e.g. a GitHub Actions run instead of local). Ask the user before continuing; follow the working rules above.
 Adapt all pages, sheets and Wrapped properly to large screens (builds on spec 03 tiers). **Mobile first stays unchanged**: nothing on phones may change.
 
 ### 3. Blobatars in the design
