@@ -101,7 +101,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_uid uuid := (select auth.uid());
   v_id uuid := (p_workout ->> 'id')::uuid;
@@ -239,7 +239,7 @@ begin
 
   return v_id;
 end;
-$;
+$$;
 
 -- ---------- exercises grants: own cardio activities need cardio_metric ----------
 -- Re-issued with cardio_metric. indoor_option is not insertable or updatable (global activities
@@ -813,7 +813,8 @@ $$;
 -- crew_member: same signature, replaced in place. Changes: days[].sets strength only,
 -- days[].muscle_groups and muscle_sets without cardio, + days[].cardio and top-level cardio
 -- (time and distance summed per activity; own activity names stay null), record rows carry kind
--- so the client can word 'duration' as "Longest time" vs "Longest hold" (F1), records include
+-- so the client can word 'duration' as "Longest time" vs "Longest hold" (F1) and metric (km vs m, null
+-- for strength), records include
 -- 'distance'. Never indoor, logged_at or per-entry rows (spec 12 §10 P3 amended).
 -- metric is added to days[].cardio entries (not identifying) so the client can format km vs m.
 create or replace function public.crew_member(p_username text, p_week_start date)
@@ -942,6 +943,7 @@ begin
       select jsonb_agg(jsonb_build_object(
                'exercise_name', r.exercise_name,
                'kind', r.kind,
+               'metric', r.metric,
                'date', r.workout_date,
                'pr_type', r.pr_type,
                'value', r.value,
@@ -952,7 +954,7 @@ begin
         select * from (
           select distinct on (x.exercise_id, x.workout_id)
                  case when e.user_id is null then e.name end as exercise_name,
-                 e.kind,
+                 e.kind, e.cardio_metric as metric,
                  x.workout_date, x.created_at, x.pr_type, x.value, x.reps, x.previous
           from private.member_records(v_id, p_week_start - 28) x
           join public.exercises e on e.id = x.exercise_id
@@ -975,7 +977,7 @@ language plpgsql
 stable
 security invoker
 set search_path = ''
-as $
+as $$
 declare
   v_uid uuid := (select auth.uid());
   v_from date;
@@ -1157,7 +1159,7 @@ begin
 
   return v_result;
 end;
-$;
+$$;
 
 -- ---------- grants: functions that were dropped and re-created get them back ----------
 -- (Supabase grants EXECUTE on new public functions to anon by default: close it.)
