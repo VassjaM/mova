@@ -13,6 +13,9 @@ import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, prefersReducedMotion, sequence } from '../../lib/motion'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { useSignedIn } from '../auth/useAuth'
+import { GroupHeader } from '../exercises/browse/GroupHeader'
+import { HOME_VIEW, useBrowseView } from '../exercises/browse/useBrowseView'
+import { refreshFavouritesOnce, useFavourites } from '../exercises/favourites'
 import { useCatalog } from '../exercises/useCatalog'
 import type { CatalogExercise, SetValues } from '../exercises/types'
 import { markWorkoutSaved } from '../goals/saveEvent'
@@ -22,6 +25,7 @@ import { EMPTY_BESTS, liveRecordSet, recordHeadline } from '../progress/records'
 import { applyWorkoutToRecords, refreshRecordsOnce, useRecords } from '../progress/useRecords'
 import { useToday } from '../workouts/useToday'
 import { addDays, deviceTimeZone, weekStartOf, weekdayName } from '../workouts/week'
+import { QUICK_ACTIVITIES, catalogOrder, groupActivities, quickActivities } from './activities'
 import { CardioInputs } from './CardioInputs'
 import { describeDistance, describeIntensity, describeTime, formatDistance, formatEntryTime, formatIntensity } from './format'
 import { INDOOR_LABELS, indoorDefault } from './indoor'
@@ -50,21 +54,30 @@ export function CardioSheet(_props: { tab: TabId; params: Record<string, string 
   const catalog = useCatalog(userId)
   const records = useRecords(userId)
 
-  useEffect(() => refreshRecordsOnce(userId), [userId])
+  useEffect(() => {
+    refreshRecordsOnce(userId)
+    refreshFavouritesOnce(userId)
+  }, [userId])
+  const favourites = useFavourites(userId)
 
-  // Cardio activities, most recently used first, then catalog order; own activities come after the globals (YOURS)
-  const activities = useMemo(() => {
-    const cardio = catalog.rows.filter((e) => e.kind === 'cardio')
+  const cardio = useMemo(() => catalog.rows.filter((e) => e.kind === 'cardio'), [catalog.rows])
+  // The last used activity is preselected; the first time (nothing logged yet) it is Running (spec 12 §6.1)
+  const fallback = useMemo(() => {
     const dateOf = (e: CatalogExercise) => catalog.lastSets[e.id]?.date ?? ''
     const used = cardio.filter((e) => dateOf(e)).sort((a, b) => (dateOf(a) < dateOf(b) ? 1 : -1))
-    const rest = cardio.filter((e) => !dateOf(e))
-    return [...used, ...rest]
-  }, [catalog.rows, catalog.lastSets])
+    return used[0] ?? cardio.find((e) => e.slug === 'running') ?? catalogOrder(cardio)[0]
+  }, [cardio, catalog.lastSets])
 
   const [exerciseId, setExerciseId] = useState<string | null>(memory?.exerciseId ?? null)
-  // First time (nothing logged yet) Running is preselected; afterwards the last used activity leads the list
-  const fallback = activities[0] && catalog.lastSets[activities[0].id] ? activities[0] : (activities.find((e) => e.slug === 'running') ?? activities[0])
-  const exercise = activities.find((e) => e.id === exerciseId) ?? fallback ?? null
+  const exercise = cardio.find((e) => e.id === exerciseId) ?? fallback ?? null
+
+  // Quick activities: computed once when the sheet opens, so the chips never move under your thumb (spec 13 §6.6.2)
+  const [quickIds, setQuickIds] = useState<string[] | null>(null)
+  if (quickIds === null && cardio.length > 0) {
+    setQuickIds(quickActivities(cardio, favourites, records.byExercise, catalog.lastSets, exercise?.id ?? null, today).map((e) => e.id))
+  }
+  const quick = (quickIds ?? []).map((id) => cardio.find((e) => e.id === id)).filter((e): e is CatalogExercise => e !== undefined)
+  const browse = useBrowseView(HOME_VIEW)
   const metric = exercise?.cardioMetric ?? 'time'
   const option = exercise?.indoorOption ?? null
   const last = exercise ? catalog.lastSets[exercise.id] : undefined
@@ -117,6 +130,8 @@ export function CardioSheet(_props: { tab: TabId; params: Record<string, string 
     setExerciseId(e.id)
     setTouched(null)
     memory = null
+    // An activity from the full list that is not a quick chip takes the last quick slot for this open
+    setQuickIds((ids) => (ids && !ids.includes(e.id) ? [...ids.slice(0, QUICK_ACTIVITIES - 1), e.id] : ids))
   }
 
   const [saving, setSaving] = useState(false)
@@ -216,107 +231,147 @@ export function CardioSheet(_props: { tab: TabId; params: Record<string, string 
     timer.current = setTimeout(() => closeSheet(), (record ? sequence.cardio.prHold : sequence.focus.savedHold) * 1000)
   }
 
+  const activitiesOpen = browse.view.kind === 'all'
+  const chip = (e: CatalogExercise) => {
+    const favourite = favourites.has(e.id)
+    const selected = exercise?.id === e.id
+    return (
+      <Button
+        key={e.id}
+        variant="secondary"
+        size="s"
+        data-browse-id={e.id}
+        aria-pressed={selected}
+        aria-label={`${e.name}${e.userId ? ', yours' : ''}${favourite ? ', favourite' : ''}`}
+        className={selected ? 'bg-surface-3' : ''}
+        onClick={() => {
+          pickActivity(e)
+          if (activitiesOpen) browse.back(e.id)
+        }}
+      >
+        {favourite ? (
+          <span aria-hidden="true" className="text-text-mid">
+            ★
+          </span>
+        ) : null}
+        {e.name}
+        {e.userId ? <span className="type-label-s ml-2 text-text-low">YOURS</span> : null}
+      </Button>
+    )
+  }
+
   return (
-    <div className="flex flex-col gap-5 pb-2">
-      <div className="flex flex-col gap-2">
-        <p className="type-label text-text-mid">ACTIVITY</p>
-        <div role="group" aria-label="Activity" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          {activities.map((e) => (
-            <Button
-              key={e.id}
-              variant="secondary"
-              size="s"
-              aria-pressed={exercise?.id === e.id}
-              className={`shrink-0 ${exercise?.id === e.id ? 'bg-surface-3' : ''}`}
-              onClick={() => pickActivity(e)}
-            >
-              {e.name}
-              {e.userId ? <span className="type-label-s ml-2 text-text-low">YOURS</span> : null}
-            </Button>
+    <div ref={browse.viewportRef} className="pb-2">
+      {activitiesOpen ? (
+        <div className="flex flex-col gap-5">
+          <GroupHeader title="ACTIVITIES" count={cardio.length} backLabel="BACK" onBack={browse.back} />
+          {groupActivities(cardio).map((group) => (
+            <section key={group.key} className="flex flex-col gap-2">
+              <h3 id={`activities-${group.key}`} className="type-label text-text-mid">
+                {group.label}
+              </h3>
+              <div role="group" aria-labelledby={`activities-${group.key}`} className="flex flex-wrap gap-2">
+                {group.items.map(chip)}
+              </div>
+            </section>
           ))}
         </div>
-      </div>
-
-      {exercise ? (
-        <div ref={blockRef} className="flex flex-col gap-4">
-          {option ? (
-            <SegmentedControl
-              label="Where"
-              value={values.indoor ? 'in' : 'out'}
-              options={[
-                { value: 'out', label: INDOOR_LABELS[option][0] },
-                { value: 'in', label: INDOOR_LABELS[option][1] },
-              ]}
-              onChange={(v) => update({ indoor: v === 'in' })}
-            />
-          ) : null}
-          <CardioInputs
-            metric={metric}
-            distanceM={distanceM}
-            durationSec={values.durationSec}
-            onChange={(v) => update({ distanceM: v.distanceM, durationSec: v.durationSec })}
-          />
-          <div className="flex flex-col gap-1">
-            {intensity ? (
-              <p className="type-label text-text-mid">
-                <span aria-hidden="true">{intensity}</span>
-                <span className="sr-only">{spokenIntensity}</span>
-              </p>
+      ) : null}
+      {/* The form stays mounted while the activities view is open, so nothing typed is lost */}
+      <div hidden={activitiesOpen} className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <p className="type-label text-text-mid">ACTIVITY</p>
+          <div role="group" aria-label="Activity" className="flex flex-wrap gap-2">
+            {quick.map(chip)}
+            {cardio.length > 0 ? (
+              <Button variant="ghost" size="s" data-browse-id="all" aria-label={`All activities, ${cardio.length}`} onClick={() => browse.open({ kind: 'all' }, 'all')}>
+                ALL ACTIVITIES ›
+              </Button>
             ) : null}
-            {tooFast ? <p className="type-body-s text-text-mid">That&apos;s very fast. Check distance and time.</p> : null}
-            <p className="type-body-s text-text-low">{lastText}</p>
           </div>
         </div>
-      ) : (
-        <p className="type-body-m text-text-mid">Loading activities…</p>
-      )}
 
-      <div className="flex flex-col gap-2">
-        <p className="type-label text-text-mid">DAY</p>
-        <div role="group" aria-label="Day" className="flex flex-wrap gap-2">
-          {days.map((d, i) => (
-            <Button
-              key={d}
-              variant="secondary"
-              size="s"
-              aria-pressed={i === dayIndex}
-              className={i === dayIndex ? 'bg-surface-3' : ''}
-              onClick={() => {
-                setDayIndex(i)
-                if (memory) memory = { ...memory, dayIndex: i }
-              }}
-            >
-              {dayLabel(d, i)}
-            </Button>
-          ))}
+        {exercise ? (
+          <div ref={blockRef} className="flex flex-col gap-4">
+            {option ? (
+              <SegmentedControl
+                label="Where"
+                value={values.indoor ? 'in' : 'out'}
+                options={[
+                  { value: 'out', label: INDOOR_LABELS[option][0] },
+                  { value: 'in', label: INDOOR_LABELS[option][1] },
+                ]}
+                onChange={(v) => update({ indoor: v === 'in' })}
+              />
+            ) : null}
+            <CardioInputs
+              metric={metric}
+              distanceM={distanceM}
+              durationSec={values.durationSec}
+              onChange={(v) => update({ distanceM: v.distanceM, durationSec: v.durationSec })}
+            />
+            <div className="flex flex-col gap-1">
+              {intensity ? (
+                <p className="type-label text-text-mid">
+                  <span aria-hidden="true">{intensity}</span>
+                  <span className="sr-only">{spokenIntensity}</span>
+                </p>
+              ) : null}
+              {tooFast ? <p className="type-body-s text-text-mid">That&apos;s very fast. Check distance and time.</p> : null}
+              <p className="type-body-s text-text-low">{lastText}</p>
+            </div>
+          </div>
+        ) : (
+          <p className="type-body-m text-text-mid">Loading activities…</p>
+        )}
+
+        <div className="flex flex-col gap-2">
+          <p className="type-label text-text-mid">DAY</p>
+          <div role="group" aria-label="Day" className="flex flex-wrap gap-2">
+            {days.map((d, i) => (
+              <Button
+                key={d}
+                variant="secondary"
+                size="s"
+                aria-pressed={i === dayIndex}
+                className={i === dayIndex ? 'bg-surface-3' : ''}
+                onClick={() => {
+                  setDayIndex(i)
+                  if (memory) memory = { ...memory, dayIndex: i }
+                }}
+              >
+                {dayLabel(d, i)}
+              </Button>
+            ))}
+          </div>
+          <p className="type-body-s text-text-low">{mondayOnly ? 'Only today: last week is closed.' : 'Only days of this week.'}</p>
         </div>
-        <p className="type-body-s text-text-low">{mondayOnly ? 'Only today: last week is closed.' : 'Only days of this week.'}</p>
-      </div>
 
-      <div className="flex flex-col gap-2">
-        {recordText ? (
-          <p ref={recordRef} className="type-label text-center text-accent">
-            {recordText}
+        <div className="flex flex-col gap-2">
+          {recordText ? (
+            <p ref={recordRef} className="type-label text-center text-accent">
+              {recordText}
+            </p>
+          ) : null}
+          {error ? (
+            <p role="alert" className="type-body-s text-center text-text-mid">
+              {error}
+            </p>
+          ) : null}
+          <Button
+            variant="primary"
+            size="l"
+            className="w-full"
+            disabled={!exercise || values.durationSec <= 0}
+            loading={saving}
+            onClick={() => void save()}
+          >
+            <MorphLabel active={saved !== null} idle="SAVE" done="SAVED" />
+          </Button>
+          <p role="status" aria-live="polite" className="sr-only">
+            {saved}
           </p>
-        ) : null}
-        {error ? (
-          <p role="alert" className="type-body-s text-center text-text-mid">
-            {error}
-          </p>
-        ) : null}
-        <Button
-          variant="primary"
-          size="l"
-          className="w-full"
-          disabled={!exercise || values.durationSec <= 0}
-          loading={saving}
-          onClick={() => void save()}
-        >
-          <MorphLabel active={saved !== null} idle="SAVE" done="SAVED" />
-        </Button>
-        <p role="status" aria-live="polite" className="sr-only">
-          {saved}
-        </p>
+        </div>
       </div>
     </div>
   )

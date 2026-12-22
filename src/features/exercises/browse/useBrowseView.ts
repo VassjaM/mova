@@ -41,7 +41,9 @@ export function useBrowseView(initial: BrowseView = HOME_VIEW, searching = false
     direction.current = 'deeper'
     setView(next)
   }
-  const back = () => {
+  // `focusKey` names the chip / box to focus afterwards (default: the one that opened the view); a click event is ignored
+  const back = (focusKey?: unknown) => {
+    if (typeof focusKey === 'string') openerId.current = focusKey
     direction.current = 'back'
     setView(HOME_VIEW)
   }
