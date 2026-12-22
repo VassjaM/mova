@@ -40,7 +40,8 @@ export function LiveBlobatar({ username }: { username: string }) {
 
   const newestId = layers[layers.length - 1].id
   // Eyes follow the mouse on desktop (spec 16 Q12); this blob is always on screen, so it always runs
-  useGazeFollow(boxRef, { size: 'xl', running: true, still: reduced || !prefs.livingBlobs, seed: String(newestId) })
+  const still = reduced || !prefs.livingBlobs
+  useGazeFollow(boxRef, { size: 'xl', running: true, still, seed: String(newestId) })
   useGSAP(
     (_context, contextSafe) => {
       const box = boxRef.current
@@ -65,7 +66,7 @@ export function LiveBlobatar({ username }: { username: string }) {
   )
 
   return (
-    <div ref={boxRef} className="relative mx-auto size-24" aria-hidden="true">
+    <div ref={boxRef} className={`relative mx-auto size-24 ${still ? 'blob-still' : ''}`} aria-hidden="true">
       {layers.map((layer) => (
         <div key={layer.id} className="absolute inset-0">
           <Avatar username={layer.seed} size="xl" animated />
