@@ -105,6 +105,10 @@ export function useMomentReveal(
 ): void {
   const reduced = useReducedMotion()
   const { instant } = options
+  const reducedRef = useRef(reduced)
+  useEffect(() => {
+    reducedRef.current = reduced
+  })
   // Latest callback without re-running the observer
   const onReveal = useRef(options.onReveal)
   useEffect(() => {
@@ -128,6 +132,7 @@ export function useMomentReveal(
 
       const extras = (card: HTMLElement, delay: number) => {
         const moment = card.dataset.moment
+        const motionOff = reducedRef.current
         if (moment === 'ring' || moment === 'hold') {
           gsap.delayedCall(delay, () => onReveal.current(moment))
         }
@@ -136,10 +141,11 @@ export function useMomentReveal(
           const cardBadge = card.querySelector<HTMLElement>('[data-badge]')
           const number = card.querySelector<HTMLElement>('[data-gold-number]')
           if (cardBadge) {
+            if (motionOff) gsap.set(cardBadge, { scale: 1 })
             gsap.to(cardBadge, {
               opacity: 1,
               scale: 1,
-              duration: reduced ? duration.fast : duration.base,
+              duration: motionOff ? duration.fast : duration.base,
               delay: start,
               ease: ease.snappy,
               clearProps: 'opacity,transform',
@@ -150,13 +156,14 @@ export function useMomentReveal(
         }
         const cardBlobs = gsap.utils.toArray<HTMLElement>('[data-blob]', card)
         cardBlobs.forEach((blob, index) => {
+          if (motionOff) gsap.set(blob, { scale: 1 })
           const crowd = blob.dataset.crowd
           const rank = crowd === undefined ? index : CROWD_ORDER.indexOf(Number(crowd))
           gsap.to(blob, {
             opacity: 1,
             scale: 1,
-            duration: reduced ? duration.fast : duration.base,
-            delay: delay + landing.blobsAfter + (reduced ? 0 : delayAt(landing.blobDelays, rank)),
+            duration: motionOff ? duration.fast : duration.base,
+            delay: delay + landing.blobsAfter + (motionOff ? 0 : delayAt(landing.blobDelays, rank)),
             ease: ease.snappy,
             clearProps: 'opacity,transform',
           })
@@ -170,12 +177,15 @@ export function useMomentReveal(
           .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
         hits.forEach((card, index) => {
           observer.unobserve(card)
+          const motionOff = reducedRef.current
+          // Reduce Motion switched on after the hidden state was set: drop the travel first
+          if (motionOff) gsap.set(card, { y: 0 })
           // Several at once (tall screens): non-uniform stagger in DOM order
-          const delay = reduced ? 0 : delayAt(landing.revealDelays, index)
+          const delay = motionOff ? 0 : delayAt(landing.revealDelays, index)
           gsap.to(card, {
             opacity: 1,
             y: 0,
-            duration: reduced ? duration.fast : duration.base,
+            duration: motionOff ? duration.fast : duration.base,
             delay,
             ease: ease.snappy,
             clearProps: 'opacity,transform',
@@ -196,7 +206,8 @@ export function useMomentReveal(
         observer?.disconnect()
       }
     },
-    { scope, dependencies: [reduced, instant], revertOnUpdate: true },
+    // Reduce Motion is read live (reducedRef), so flipping it never re-hides what was already revealed
+    { scope, dependencies: [instant] },
   )
 }
 
@@ -270,8 +281,8 @@ export function buildDemoRelease(
     },
   })
   if (reduced) {
-    progress.value = 0
-    render(parts, progress)
+    // The fill is information: it draws back over `fast` instead of jumping
+    tl.to(progress, { value: 0, duration: duration.fast, ease: ease.snappy, onUpdate: () => render(parts, progress) }, 0)
   } else {
     tl.to(progress, { value: 0, duration: seq.release, ease: ease.snappy, onUpdate: () => render(parts, progress) }, 0)
     tl.to(parts.stage, { scale: SQUEEZE.rest, duration: seq.release, ease: ease.snappy }, 0)
@@ -306,7 +317,7 @@ export function buildDemoComplete(parts: DemoParts, opts: { reduced: boolean }):
   tl.fromTo(
     parts.check,
     { opacity: 0, scale: CHECK_START_SCALE },
-    { opacity: 1, scale: 1, duration: duration.base, ease: ease.snappy },
+    { opacity: 1, scale: 1, transformOrigin: '50% 50%', duration: duration.base, ease: ease.snappy },
     0,
   )
   // Pop up, then settle with a little overshoot

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { hasHeroPlayed, useHeroEntrance, useMomentReveal, type RevealedMoment } from '../../animations/landingMotion'
 import { useReducedMotion } from '../../animations/useReducedMotion'
@@ -28,6 +28,11 @@ export default function LandingPage() {
     document.title = 'MOVA · Train with your crew'
     markAppReady()
   }, [])
+
+  useLayoutEffect(() => {
+    if (returning) window.scrollTo(0, 0) // back from /login: start at the top (spec 11 §8)
+    return () => window.scrollTo(0, 0) // the next page (login, signup) must open at the top
+  }, [returning])
 
   useHeroEntrance(mainRef, returning)
   useMomentReveal(mainRef, {
@@ -67,6 +72,9 @@ export default function LandingPage() {
           WORKOUTS WITH FRIENDS
         </p>
         <h1 className="type-display-poster mt-4 text-text-hi">
+          {/* One piece for VoiceOver; the block lines below are only the picture */}
+          <span className="sr-only">Show up. Log it. Together.</span>
+          <span aria-hidden="true" className="block">
           {POSTER_LINES.map((line) => (
             // Clip mask for the rise; the padding keeps Bebas overshoot (O, S, the period) from being cut
             <span key={line} className="-my-[0.08em] block overflow-clip py-[0.08em]">
@@ -75,6 +83,7 @@ export default function LandingPage() {
               </span>
             </span>
           ))}
+          </span>
         </h1>
         <p data-hero="rest" className="type-body-l mt-4 max-w-[var(--measure)] text-text-mid">
           Log a set with one hold. Hit your weekly goal. See how your crew is doing.
@@ -103,7 +112,7 @@ export default function LandingPage() {
           <h2 id="inside" ref={insideRef} tabIndex={-1} className="type-display-m mb-6 text-text-hi outline-none">
             WHAT&apos;S INSIDE
           </h2>
-          <LandingMoments ringValue={ringValue} ringSnap={instant} holdRevealed={holdRevealed} />
+          <LandingMoments ringValue={ringValue} ringSnap={instant} holdRevealed={holdRevealed} instant={instant} />
         </section>
 
         <section

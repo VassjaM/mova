@@ -237,8 +237,8 @@ export function HoldDemo({ revealed }: { revealed: boolean }) {
         onClick={(event) => {
           if (event.detail === 0 && !enterRepeating.current) fillThenComplete()
         }}
-        // No selection, loupe, callout or scroll while holding (iOS long-press side effects)
-        className="relative size-28 touch-none select-none rounded-full [-webkit-touch-callout:none]"
+        // No selection, loupe or callout while holding. pan-y (not none): this disc sits in a scrolling page, a vertical swipe scrolls and ends the hold via pointercancel
+        className="relative size-28 touch-pan-y select-none rounded-full [-webkit-touch-callout:none]"
       >
         <span ref={stageRef} className="absolute inset-0 block">
           <svg viewBox="0 0 112 112" className="absolute inset-0 size-full overflow-visible" aria-hidden="true">

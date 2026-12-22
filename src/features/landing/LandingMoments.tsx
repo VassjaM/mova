@@ -82,13 +82,16 @@ export function LandingMoments({
   ringValue,
   ringSnap,
   holdRevealed,
+  instant,
 }: {
   ringValue: number
   ringSnap: boolean
   holdRevealed: boolean
+  /** Return visit: show the end state (gold record) at once. */
+  instant: boolean
 }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(var(--card-min),1fr))] gap-[var(--stack-gap)]">
+    <div className="card-grid">
       <Moment
         moment="hold"
         index="01 · LOGGING"
@@ -138,7 +141,7 @@ export function LandingMoments({
             <div className="flex flex-col items-center gap-3">
               <p className="type-label text-text-mid">BENCH PRESS</p>
               <p className="flex items-baseline gap-2">
-                <span data-gold-number className="type-display-xl text-text-hi">
+                <span data-gold-number className={`type-display-xl ${instant ? 'text-accent' : 'text-text-hi'}`}>
                   82.5
                 </span>
                 <span className="type-label text-text-mid">KG</span>
