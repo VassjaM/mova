@@ -84,6 +84,47 @@ html[data-input='pointer'] :focus-visible:not(input, textarea, select, [contente
 }
 
 /*
+ * Summary action bar (spec 14): the primary action stays at the bottom while the page scrolls under it.
+ * Opaque page colour so content never shows through; it carries the bottom safe area itself.
+ */
+@utility action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  margin-top: auto;
+  /* Span the column: undo the page's side padding (safe-area aware) and pad the content back in */
+  margin-inline: calc(-1 * max(env(safe-area-inset-left), var(--page-x)))
+    calc(-1 * max(env(safe-area-inset-right), var(--page-x)));
+  /* The 12px top padding is part of --action-bar-h (tokens.css): change both together */
+  padding: 12px max(env(safe-area-inset-right), var(--page-x)) max(env(safe-area-inset-bottom), 16px)
+    max(env(safe-area-inset-left), var(--page-x));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+/* A field focused by Tab or iOS "next field" scrolls fully above the bar (WCAG 2.4.11) */
+html:has(.action-bar) {
+  scroll-padding-bottom: calc(var(--action-bar-h) + max(env(safe-area-inset-bottom), 16px));
+}
+
+/* iOS Safari keeps the layout viewport when the keyboard opens, so a sticky bar would float or hide behind it:
+   while a field has focus on a touch device the bar rests at the page end instead.
+   textarea:focus is kept for future multi-line notes. These two overrides must stay unlayered,
+   so they beat the action-bar utility in @layer utilities. */
+@media (pointer: coarse) {
+  main:has(input:focus, textarea:focus) .action-bar {
+    position: static;
+  }
+}
+
+/* Landscape phones: an 84px bar would cover a quarter of the screen */
+@media (max-height: 499px) {
+  .action-bar {
+    position: static;
+  }
+}
+
+/*
  * Press feedback for anything pressable: scale down fast, settle back slower (spec 01 §8.1).
  * Set --press-scale on the element to change the depth (Card uses 0.98).
  * Never combine with GSAP-driven transforms on the same element: the CSS transition
