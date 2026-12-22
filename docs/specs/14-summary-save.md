@@ -1,6 +1,6 @@
 # Spec 14 – Summary: SAVE WORKOUT without scrolling
 
-> Status: **Draft v1 (2026-12-22).** Waiting for the user's answers in §0.
+> Status: **Approved (user, 2026-12-22).** All §0 questions answered with the recommendation: Q1 A (sticky bottom action bar), Q2 A (← KEEP GOING stays top left), Q3 A (title and note stay visible), Q4 A (closed-week notice moves under the date), Q5 A (ships alone as 1.4.1).
 > Author: advisor · Branch (after approval): `feature/summary-save` (from `staging`)
 > Sources: user feedback 2026-12-22 · `CLAUDE.md` · `PLAN.md` §4, §7, §10 · `docs/NEXT.md` (next step 1) · spec 02 §3.5–§3.6 (fixed bar, Safari toolbar, viewport units) · spec 06 §2.1, §4.6, §10.3, F18, F20 · spec 07 §4.6 (NEW RECORDS, R2) · spec 10 (Focus Flow chunk) · spec 12 §6.3 (cardio tiles) · `src/features/workouts/SummaryPage.tsx`, `src/features/progress/NewRecords.tsx`, `src/components/TextField.tsx`, `buttonClass.ts`, `ArmedButton.tsx`, `src/features/exercises/ExercisePicker.tsx` (sticky footer), `src/styles/tokens.css`, `typography.css`, `index.css`, `src/lib/motion.ts`, `index.html` (viewport meta)
 > Scope: **mobile** (compact tier). Desktop and the wide tiers are spec 15 (written in parallel); this spec only has to keep them working.
