@@ -8,7 +8,7 @@ import { useSignedIn } from '../auth/useAuth'
 import { readCatalogCache } from '../exercises/catalog'
 import { useToday } from '../workouts/useToday'
 import { weekStartOf } from '../workouts/week'
-import { DaysBlock, MuscleBlock, RecordsBlock, ThisWeekBlock, WeeksBlock } from './MemberBlocks'
+import { CardioBlock, DaysBlock, MuscleBlock, RecordsBlock, ThisWeekBlock, WeeksBlock } from './MemberBlocks'
 import { TagChip } from './CrewRow'
 import { displayName, tagFor, viewerShares, withOwnPending } from './crew'
 import { useCrew, useOwnPendingDates } from './useCrew'
@@ -134,6 +134,7 @@ export function MemberSheet({ params }: { tab: TabId; params: Record<string, str
           {stale ? null : <ThisWeekBlock row={row} />}
           {extras ? <DaysBlock days={extras.days} groupLabel={groupLabel} /> : null}
           {stale ? null : <WeeksBlock row={row} weekStart={weekStart} />}
+          {extras ? <CardioBlock cardio={extras.cardio} /> : null}
           {extras ? <MuscleBlock sets={extras.muscleSets} groupLabel={groupLabel} /> : null}
           {extras ? <RecordsBlock records={extras.records} today={today} /> : null}
           {(stale ? crew.offline : !extras && member.offline) ? (

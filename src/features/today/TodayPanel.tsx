@@ -10,6 +10,7 @@ import { RollingNumber } from '../../components/RollingNumber'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { usePrefs } from '../../lib/prefs'
+import { cardioMeta, cardioPartsOfRow } from '../cardio/meta'
 import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
 import { GoalCard } from '../goals/GoalCard'
@@ -113,8 +114,12 @@ function sectionLabel(weekStart: string, thisWeek: string): string {
 }
 
 function cardMeta(row: WorkoutSummaryRow, today: string, showTimes: boolean): string {
-  const parts = [relativeDate(row.workout_date, today), `${row.set_count} ${row.set_count === 1 ? 'set' : 'sets'}`]
+  const parts = [relativeDate(row.workout_date, today)]
+  // Sets count strength only; a cardio-only workout shows its distance and time instead (spec 12 §6.3)
+  if (row.set_count > 0) parts.push(`${row.set_count} ${row.set_count === 1 ? 'set' : 'sets'}`)
   if (Number(row.volume_kg) > 0) parts.push(`${formatVolume(Number(row.volume_kg))} kg`)
+  const cardio = cardioMeta(cardioPartsOfRow(row.cardio), row.set_count === 0)
+  if (cardio) parts.push(cardio)
   if (showTimes && row.started_at && row.finished_at) parts.push(`${durationMinutes(row.started_at, row.finished_at)} min`)
   return parts.join(' · ')
 }
@@ -332,9 +337,14 @@ export function TodayPanel() {
   })()
 
   const cta = !draft ? (
-    <Button variant="primary" size="l" className="w-full" onClick={() => openSheet('start')}>
-      START WORKOUT
-    </Button>
+    <div className="flex flex-col gap-2">
+      <Button variant="primary" size="l" className="w-full" onClick={() => openSheet('start')}>
+        START WORKOUT
+      </Button>
+      <Button variant="secondary" size="m" className="w-full" onClick={() => openSheet('cardio')}>
+        LOG CARDIO
+      </Button>
+    </div>
   ) : lock === 'open' ? (
     <div className="flex flex-col gap-2">
       <Button variant="primary" size="l" className="w-full" onClick={() => navigate('/workout', { state: { inApp: true } })}>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CACHE_KEYS, createCacheStore, useCacheValue } from '../../lib/cacheStore'
 import { supabase } from '../../lib/supabase'
 import { readStoredUser } from '../auth/profileCache'
+import { readCatalogCache } from '../exercises/catalog'
 import { onWorkoutSaved, recentUploads, useOutbox } from '../workouts/outbox'
 import { ownExtraWorkouts } from '../workouts/ownPending'
 import { readRecentIds } from '../workouts/useRecentWorkouts'
@@ -131,7 +132,9 @@ export function useCrew(userId: string, weekStart: string, active: boolean) {
 }
 
 /** Device-side Crew memory (spec 08 §10). */
-export const crewIntroStore = createCacheStore<{ dismissed: true }>(CACHE_KEYS.crewIntro)
+/** Version 2 added the cardio line (spec 12 §6.6): members who dismissed version 1 see the card once more. */
+export const CREW_INTRO_VERSION = 2
+export const crewIntroStore = createCacheStore<{ dismissed: true; v?: number }>(CACHE_KEYS.crewIntro)
 /** The week whose "everyone hit their goal" moment this device has shown (spec 08 §9.4). */
 export const crewMomentStore = createCacheStore<{ weekStart: string }>(CACHE_KEYS.crewMoment)
 
@@ -159,4 +162,25 @@ export function useOwnPendingDates(userId: string, weekStart: string, serverAt: 
       ownExtraWorkouts({ outbox, uploads: recentUploads(), userId, weekStart, serverIds: readRecentIds(userId), serverAt: serverAt ?? undefined }).map((e) => e.date),
     [outbox, userId, weekStart, serverAt],
   )
+}
+
+/**
+ * Cardio seconds of your own queued workouts of this week (outbox only; an upload a moment ago
+ * has no payload left and shows with the next crew refresh). Cardio exercises come from the cached catalog.
+ */
+export function useOwnPendingCardioSec(userId: string, weekStart: string, serverAt: number | null): number {
+  const outbox = useOutbox()
+  return useMemo(() => {
+    const cardioIds = new Set((readCatalogCache(userId)?.rows ?? []).filter((r) => r.kind === 'cardio').map((r) => r.id))
+    if (cardioIds.size === 0) return 0
+    const extra = new Set(
+      ownExtraWorkouts({ outbox, uploads: recentUploads(), userId, weekStart, serverIds: readRecentIds(userId), serverAt: serverAt ?? undefined }).map((e) => e.id),
+    )
+    let sec = 0
+    for (const item of outbox) {
+      if (!extra.has(item.payload.id)) continue
+      for (const e of item.payload.exercises) if (cardioIds.has(e.exercise_id)) for (const s of e.sets) sec += s.duration_sec ?? 0
+    }
+    return sec
+  }, [outbox, userId, weekStart, serverAt])
 }

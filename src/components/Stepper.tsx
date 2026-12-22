@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { AUTO_REPEAT_DELAY_MS, AUTO_REPEAT_INTERVAL_MS, AXIS_LOCK_PX, AXIS_MAX_ANGLE_DEG, NUMBER_DRAG_STEP_PX, TAP_MAX_MS } from '../animations/gesture'
 import { useReducedMotion } from '../animations/useReducedMotion'
+import { cleanDigits, digitsOverLimit, digitsToSeconds, displayDigits, secondsToDigits } from '../lib/timeInput'
 import { formatNumber, roundToStep } from '../lib/format'
 import { gsap, useGSAP } from '../lib/gsap'
 import { duration, ease, sequence } from '../lib/motion'
@@ -36,6 +37,46 @@ export interface StepperProps {
   valueText?: (value: number) => string
   /** After a tap, the end of a drag or auto-repeat, or a typed commit: the moment to persist. */
   onSettled?: (value: number) => void
+  /** Typing takes digits that fill h:mm:ss from the right; the value is seconds (spec 12 §6.2.3). */
+  timeEntry?: boolean
+  /** Typing an empty value commits `min` instead of keeping the old value (cardio distance: no distance). */
+  emptyClears?: boolean
+  /** Spoken size of one step for the buttons (default: step + unit), e.g. '1 minute' when the value is in seconds. */
+  stepText?: string
+}
+
+/** The typing field of a time: digits fill from the right, an over-long value shows its limit. */
+function TimeField({ initial, className, onDone }: { initial: string; className: string; onDone: (digits: string | null) => void }) {
+  const [digits, setDigits] = useState(initial)
+  const errorId = useId()
+  const over = digitsOverLimit(digits)
+  return (
+    <>
+      <input
+        autoFocus
+        inputMode="numeric"
+        autoComplete="off"
+        value={displayDigits(digits)}
+        placeholder="h:mm:ss"
+        aria-label="Time, type digits for hours, minutes and seconds"
+        aria-describedby={over ? errorId : undefined}
+        onFocus={(event) => event.currentTarget.select()}
+        // Leading zeros are dropped, so Backspace on "0:02" empties the field
+        onChange={(event) => setDigits(cleanDigits(event.target.value).replace(/^0+/, ''))}
+        onBlur={() => onDone(digits)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur()
+          else if (event.key === 'Escape') onDone(null)
+        }}
+        className={`${className} tabular w-full min-w-0 bg-transparent text-center text-text-hi`}
+      />
+      {over ? (
+        <p id={errorId} role="alert" className="type-body-s absolute inset-x-0 top-full text-center text-text-mid">
+          Up to 24 hours.
+        </p>
+      ) : null}
+    </>
+  )
 }
 
 const MinusIcon = () => (
@@ -77,6 +118,9 @@ export function Stepper({
   name,
   valueText,
   onSettled,
+  timeEntry = false,
+  emptyClears = false,
+  stepText,
 }: StepperProps) {
   // Latest value, so several taps before a re-render still add up correctly
   const latest = useRef(value)
@@ -216,9 +260,21 @@ export function Stepper({
     { dependencies: [dragging, reduced], revertOnUpdate: false },
   )
 
+  const finishTime = (digits: string | null) => {
+    setTyping(false)
+    if (digits === null) return
+    commit(digitsToSeconds(digits))
+    onSettled?.(latest.current)
+  }
+
   const finishTyping = (text: string | null) => {
     setTyping(false)
     if (text === null) return
+    if (emptyClears && text.trim() === '') {
+      commit(min)
+      onSettled?.(latest.current)
+      return
+    }
     const parsed = Number(text.trim().replace(',', '.'))
     if (text.trim() === '' || !Number.isFinite(parsed)) return // invalid: keep the old value
     const g = grid ?? step
@@ -232,10 +288,12 @@ export function Stepper({
   const numberSize = layout === 'compact' ? 'type-display-xs' : layout === 'column' ? 'type-display-l' : 'type-display-xl'
   const interactive = draggable || editable
 
-  const valueNode = typing ? (
+  const valueNode = typing && timeEntry ? (
+    <TimeField initial={secondsToDigits(value)} className={numberSize} onDone={finishTime} />
+  ) : typing ? (
     <input
       autoFocus
-      defaultValue={formatNumber(value)}
+      defaultValue={emptyClears && value <= min ? '' : formatNumber(value)}
       inputMode={step % 1 === 0 && (grid ?? step) % 1 === 0 ? 'numeric' : 'decimal'}
       aria-label={`${label} in ${unitName}`}
       onFocus={(event) => event.currentTarget.select()}
@@ -270,7 +328,7 @@ export function Stepper({
       onPointerCancel={onValueUp}
       className={[
         numberSize,
-        'rounded-s text-text-hi select-none',
+        'relative rounded-s text-text-hi select-none',
         // Number zones are the one place that owns vertical touch (spec 06 §5.1)
         draggable ? 'touch-none' : '',
         layout === 'column' ? 'flex min-h-22 w-full items-center justify-center' : '',
@@ -287,7 +345,7 @@ export function Stepper({
       size={layout === 'compact' ? 'icon' : layout === 'column' ? 'l' : 'icon-l'}
       className={layout === 'column' ? 'flex-1 px-0' : undefined}
       icon={<MinusIcon />}
-      aria-label={`Decrease ${noun} by ${formatNumber(step)} ${unitName}`}
+      aria-label={`Decrease ${noun} by ${stepText ?? `${formatNumber(step)} ${unitName}`}`}
       disabled={disabled || value <= min}
       onClick={stepClick(-step)}
       {...repeatHandlers(-1)}
@@ -299,7 +357,7 @@ export function Stepper({
       size={layout === 'compact' ? 'icon' : layout === 'column' ? 'l' : 'icon-l'}
       className={layout === 'column' ? 'flex-1 px-0' : undefined}
       icon={<PlusIcon />}
-      aria-label={`Increase ${noun} by ${formatNumber(step)} ${unitName}`}
+      aria-label={`Increase ${noun} by ${stepText ?? `${formatNumber(step)} ${unitName}`}`}
       disabled={disabled || value >= max}
       onClick={stepClick(step)}
       {...repeatHandlers(1)}

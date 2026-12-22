@@ -10,7 +10,7 @@ function labelOf(key: string, groups: MuscleGroup[]): string {
  * @param groupKeys muscle group keys, most sets first
  * @param exerciseNames exercise names in workout order (used only when there are no groups)
  */
-export function autoTitle(groupKeys: readonly string[], exerciseNames: readonly string[], groups: MuscleGroup[]): string {
+export function autoTitle(groupKeys: readonly string[], exerciseNames: readonly string[], groups: MuscleGroup[], cardioOnly = false): string {
   const keys = groupKeys.slice(0, 2)
   if (keys.length > 0) {
     const [first, second] = keys.map((k) => labelOf(k, groups))
@@ -18,6 +18,12 @@ export function autoTitle(groupKeys: readonly string[], exerciseNames: readonly 
   }
   const names = exerciseNames.slice(0, 2).join(', ')
   const more = exerciseNames.length - 2
+  // Cardio only (spec 12 §11.4): "Running", "Running & cycling", "Running, cycling +1"
+  if (cardioOnly && exerciseNames.length > 0) {
+    const [first, second, third] = exerciseNames
+    if (!second) return first
+    return third ? `${first}, ${second.toLowerCase()} +${exerciseNames.length - 2}` : `${first} & ${second.toLowerCase()}`
+  }
   return names ? (more > 0 ? `${names} +${more}` : names) : 'Workout'
 }
 
@@ -36,11 +42,14 @@ export function groupKeysBySets(
 
 /** The title a workout is saved and listed under: the trimmed own title, else the auto title. */
 export function draftTitle(
-  draft: { title: string; exercises: readonly { name: string; muscleGroup: string | null; sets: readonly unknown[] }[] },
+  draft: { title: string; exercises: readonly { name: string; kind?: string; muscleGroup: string | null; sets: readonly unknown[] }[] },
   groups: MuscleGroup[],
 ): string {
   const own = draft.title.trim()
   if (own) return own
   const filled = draft.exercises.filter((e) => e.sets.length > 0)
-  return autoTitle(groupKeysBySets(filled, groups), filled.map((e) => e.name), groups)
+  // Cardio exercises are not muscle groups: a mixed workout is titled as if they were not there
+  const strength = filled.filter((e) => e.kind !== 'cardio')
+  if (strength.length === 0 && filled.length > 0) return autoTitle([], filled.map((e) => e.name), groups, true)
+  return autoTitle(groupKeysBySets(strength, groups), strength.map((e) => e.name), groups)
 }

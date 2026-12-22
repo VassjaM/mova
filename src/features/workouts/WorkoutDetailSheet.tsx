@@ -10,7 +10,11 @@ import { supabase } from '../../lib/supabase'
 import { useSignedIn } from '../auth/useAuth'
 import { entryAt, formatKg, useBodyWeightLog } from '../profile/bodyWeight'
 import { LAST_SETS_KEY, LAST_WORKOUT_KEY, toSetValues } from '../exercises/catalog'
-import type { ExerciseKind, SetValues } from '../exercises/types'
+import { distanceParts, formatDistance, formatEntryTime, formatIntensity, formatTotalTime } from '../cardio/format'
+import { indoorTag } from '../cardio/indoor'
+import { toMetric } from '../cardio/metric'
+import { toKind } from '../exercises/kind'
+import type { CardioMetric, ExerciseKind, IndoorOption, SetValues } from '../exercises/types'
 import { emitWorkoutsChanged, forgetUpload } from './outbox'
 import { formatValues } from './suggest'
 import { durationMinutes, formatDurationTile, formatVolume, setVolume } from './summary'
@@ -29,7 +33,7 @@ interface Detail {
   note: string | null
   startedAt: string | null
   finishedAt: string | null
-  exercises: { id: string | null; name: string; kind: ExerciseKind; sets: SetValues[] }[]
+  exercises: { id: string | null; name: string; kind: ExerciseKind; metric: CardioMetric; option: IndoorOption | null; sets: SetValues[] }[]
 }
 
 type Row = {
@@ -46,7 +50,9 @@ type Row = {
     weight_kg: number | null
     added_weight_kg: number | null
     duration_sec: number | null
-    exercise: { id: string; name: string; kind: string } | null
+    distance_m: number | null
+    indoor: boolean | null
+    exercise: { id: string; name: string; kind: string; cardio_metric: string | null; indoor_option: string | null } | null
   }[]
 }
 
@@ -57,7 +63,9 @@ function toDetail(row: Row): Detail {
     const entry = byPosition.get(s.position) ?? {
       id: s.exercise?.id ?? null,
       name: s.exercise?.name ?? 'Exercise',
-      kind: (s.exercise?.kind === 'bodyweight' || s.exercise?.kind === 'timed' ? s.exercise.kind : 'weighted') as ExerciseKind,
+      kind: toKind(s.exercise?.kind ?? 'weighted'),
+      metric: toMetric(s.exercise?.cardio_metric),
+      option: (['treadmill', 'indoor_bike', 'pool'].includes(s.exercise?.indoor_option ?? '') ? s.exercise?.indoor_option : null) as IndoorOption | null,
       sets: [],
     }
     entry.sets.push(toSetValues(s))
@@ -105,7 +113,7 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
     const { data, error } = await supabase
       .from('workouts')
       .select(
-        'id, workout_date, week_start, title, started_at, finished_at, note, workout_sets(position, set_number, reps, weight_kg, added_weight_kg, duration_sec, exercise:exercises(id, name, kind, muscle_group))',
+        'id, workout_date, week_start, title, started_at, finished_at, note, workout_sets(position, set_number, reps, weight_kg, added_weight_kg, duration_sec, distance_m, indoor, exercise:exercises(id, name, kind, muscle_group, cardio_metric, indoor_option))',
       )
       .eq('id', id)
       .maybeSingle()
@@ -155,7 +163,21 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
     )
   }
 
-  const sets = detail.exercises.reduce((n, e) => n + e.sets.length, 0)
+  // A cardio entry is not a set (spec 12 Q8)
+  const sets = detail.exercises.reduce((n, e) => (e.kind === 'cardio' ? n : n + e.sets.length), 0)
+  const cardio = detail.exercises.filter((e) => e.kind === 'cardio')
+  const cardioSec = cardio.reduce((n, e) => n + e.sets.reduce((m, set) => m + (set.durationSec ?? 0), 0), 0)
+  const cardioOnly = cardio.length > 0 && sets === 0
+  // Cardio only: one activity with a distance shows DISTANCE and PACE / SPEED, otherwise ACTIVITIES
+  const single = cardio.length === 1 && cardio[0].metric !== 'time' && cardio[0].sets.some((set) => set.distanceM) ? cardio[0] : null
+  const singleDistance = single ? single.sets.reduce((n, set) => n + (set.distanceM ?? 0), 0) : 0
+  const singleSec = single ? single.sets.filter((set) => set.distanceM).reduce((n, set) => n + (set.durationSec ?? 0), 0) : 0
+  const singleIntensity = single ? formatIntensity(singleSec, singleDistance, single.metric) : null
+  const entryLine = (e: Detail['exercises'][number], set: SetValues): string => {
+    if (e.kind !== 'cardio') return formatValues(set, e.kind)
+    const parts = [set.distanceM ? formatDistance(set.distanceM, e.metric) : '', formatEntryTime(set.durationSec ?? 0), formatIntensity(set.durationSec, set.distanceM, e.metric) ?? '', indoorTag(e.option, set.indoor) ?? '']
+    return parts.filter(Boolean).join(' · ')
+  }
   // Volume uses the body weight in effect at the workout's date (spec 07 §9.7)
   const bodyEntry = entryAt(log.entries, detail.workoutDate)
   const volume = detail.exercises.reduce((sum, e) => sum + e.sets.reduce((s, set) => s + setVolume(set, bodyEntry?.kg ?? null), 0), 0)
@@ -174,9 +196,26 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
 
       <div className="flex flex-wrap gap-x-8 gap-y-3">
         {duration ? <Tile label="DURATION" value={`${duration.value} ${duration.unit}`} /> : null}
-        <Tile label="SETS" value={String(sets)} />
-        {volume > 0 ? <Tile label="VOLUME" value={`${formatVolume(volume)} KG`} /> : null}
-        <Tile label="EXERCISES" value={String(detail.exercises.length)} />
+        {cardioOnly ? (
+          <>
+            <Tile label="TIME" value={formatEntryTime(cardioSec)} />
+            {single ? (
+              <>
+                <Tile label="DISTANCE" value={`${distanceParts(singleDistance, single.metric).value} ${distanceParts(singleDistance, single.metric).unit.toUpperCase()}`} />
+                {singleIntensity ? <Tile label={single.metric === 'km_speed' ? 'SPEED' : 'PACE'} value={singleIntensity.toUpperCase()} /> : null}
+              </>
+            ) : (
+              <Tile label="ACTIVITIES" value={String(cardio.length)} />
+            )}
+          </>
+        ) : (
+          <>
+            <Tile label="SETS" value={String(sets)} />
+            {volume > 0 ? <Tile label="VOLUME" value={`${formatVolume(volume)} KG`} /> : null}
+            {cardio.length > 0 ? <Tile label="CARDIO" value={formatTotalTime(cardioSec)} /> : null}
+            <Tile label="EXERCISES" value={String(detail.exercises.length)} />
+          </>
+        )}
       </div>
       {hasBodyweight && bodyEntry ? (
         <p className="type-body-s -mt-2 text-text-low">Volume includes your body weight of {formatKg(bodyEntry.kg)} kg.</p>
@@ -198,7 +237,7 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
             {e.sets.map((s, n) => (
               <p key={n} className="type-body-m tabular flex gap-4 text-text-mid">
                 <span className="w-4 text-text-low">{n + 1}</span>
-                <span>{formatValues(s, e.kind)}</span>
+                <span>{entryLine(e, s)}</span>
               </p>
             ))}
           </section>

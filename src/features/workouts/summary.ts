@@ -3,11 +3,12 @@
  * must match the `case` in the SQL function `workout_summaries`.
  */
 import { formatClock, formatNumber } from '../../lib/format'
-import type { ExerciseKind, SetValues } from '../exercises/types'
+import { formatEntryTime } from '../cardio/format'
+import type { CardioMetric, ExerciseKind, SetValues } from '../exercises/types'
 import type { DraftExercise, WorkoutDraft } from './draft'
 import { localDateIn } from './week'
 
-/** weighted: weight x reps; bodyweight: (body weight + added) x reps, a missing value counts 0; timed: 0. */
+/** weighted: weight x reps; bodyweight: (body weight + added) x reps, a missing value counts 0; timed and cardio: 0. */
 export function setVolume(set: SetValues, bodyWeightKg: number | null): number {
   if (set.weightKg !== null) return set.weightKg * (set.reps ?? 0)
   if (set.reps !== null) return ((bodyWeightKg ?? 0) + (set.addedWeightKg ?? 0)) * set.reps
@@ -31,6 +32,22 @@ export function formatVolume(kg: number): string {
 
 export const exerciseCount = (draft: Pick<WorkoutDraft, 'exercises'>): number =>
   draft.exercises.filter((e) => e.sets.length > 0).length
+
+/** Sets of strength and hold exercises: a cardio entry is not a set (spec 12 Q8). */
+export const strengthSetCount = (draft: Pick<WorkoutDraft, 'exercises'>): number =>
+  draft.exercises.reduce((n, e) => (e.kind === 'cardio' ? n : n + e.sets.length), 0)
+
+/** Seconds of cardio over all cardio entries of the workout. */
+export const cardioSeconds = (draft: Pick<WorkoutDraft, 'exercises'>): number =>
+  draft.exercises.reduce((n, e) => (e.kind === 'cardio' ? n + e.sets.reduce((m, s) => m + (s.durationSec ?? 0), 0) : n), 0)
+
+/** True when the workout has cardio entries. */
+export const hasCardio = (draft: Pick<WorkoutDraft, 'exercises'>): boolean =>
+  draft.exercises.some((e) => e.kind === 'cardio' && e.sets.length > 0)
+
+/** True when it has cardio and nothing else (a run, a swim). */
+export const isCardioOnly = (draft: Pick<WorkoutDraft, 'exercises'>): boolean =>
+  hasCardio(draft) && strengthSetCount(draft) === 0
 
 export const hasBodyweightSets = (draft: Pick<WorkoutDraft, 'exercises'>): boolean =>
   draft.exercises.some((e) => e.kind === 'bodyweight' && e.sets.length > 0)
@@ -78,8 +95,36 @@ function topSet(sets: readonly SetValues[], kind: ExerciseKind): SetValues | nul
 
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${formatNumber(Math.abs(n))}`
 
+/** Cardio: the longest entry by distance, or by time when nobody has a distance (spec 12 §6.2.1). Never gold. */
+function cardioVsLast(ex: Pick<DraftExercise, 'sets' | 'last'>, metric: CardioMetric): Delta | null {
+  const longest = (sets: readonly SetValues[]): SetValues | null =>
+    sets.length === 0
+      ? null
+      : sets.reduce((best, s) => ((s.distanceM ?? 0) > (best.distanceM ?? 0) || ((s.distanceM ?? 0) === (best.distanceM ?? 0) && (s.durationSec ?? 0) > (best.durationSec ?? 0)) ? s : best))
+  const now = longest(ex.sets)
+  if (!now) return null
+  const before = longest(ex.last)
+  if (!before) return { text: 'FIRST TIME', gain: false }
+  const timeDelta = (): Delta => {
+    const diff = (now.durationSec ?? 0) - (before.durationSec ?? 0)
+    return diff === 0 ? { text: 'SAME', gain: false } : { text: `${diff > 0 ? '+' : '−'}${formatEntryTime(Math.abs(diff))}`, gain: diff > 0 }
+  }
+  if (metric === 'time' || !now.distanceM || !before.distanceM) return timeDelta()
+  const sameDistance = Math.abs(now.distanceM - before.distanceM) / before.distanceM <= 0.005
+  if (!sameDistance) {
+    const diffM = now.distanceM - before.distanceM
+    const text = metric === 'm_pace100' || metric === 'm_pace500' ? `${signed(diffM)} M` : `${signed(diffM / 1000)} KM`
+    return { text, gain: diffM > 0 }
+  }
+  // same distance: faster is the good direction
+  const diff = (now.durationSec ?? 0) - (before.durationSec ?? 0)
+  if (diff === 0) return { text: 'SAME', gain: false }
+  return diff < 0 ? { text: `${formatEntryTime(-diff)} FASTER`, gain: true } : { text: `+${formatEntryTime(diff)}`, gain: false }
+}
+
 /** "vs last time" of one exercise (body weight is deliberately not part of it, spec 06 §9.4). */
-export function vsLastTime(ex: Pick<DraftExercise, 'sets' | 'last' | 'kind'>): Delta | null {
+export function vsLastTime(ex: Pick<DraftExercise, 'sets' | 'last' | 'kind' | 'cardioMetric'>): Delta | null {
+  if (ex.kind === 'cardio') return cardioVsLast(ex, ex.cardioMetric ?? 'time')
   const now = topSet(ex.sets, ex.kind)
   if (!now) return null
   const before = topSet(ex.last, ex.kind)

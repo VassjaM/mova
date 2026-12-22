@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react'
 import { ChartReadout } from '../../components/ChartReadout'
 import { LineChart } from '../../components/LineChart'
 import { SegmentedControl } from '../../components/SegmentedControl'
-import { formatClock, formatNumber } from '../../lib/format'
-import type { ExerciseKind } from '../exercises/types'
+import { formatNumber } from '../../lib/format'
+import { formatDistance, formatEntryTime } from '../cardio/format'
+import type { CardioMetric, ExerciseKind } from '../exercises/types'
 import { formatVolume } from '../workouts/summary'
 import { longDate, shortDate } from '../workouts/week'
 import {
   inRange,
+  isInverted,
   METRIC_LABEL,
   metricsFor,
   pointsFor,
@@ -33,11 +35,21 @@ const SPOKEN: Record<Metric, string> = {
   reps: 'Reps',
   extra: 'Extra weight',
   time: 'Time',
+  distance: 'Distance',
+  pace: 'Pace, faster is higher',
+  speed: 'Speed',
 }
 
 /** Value text of a metric: readout (with reps for HEAVIEST) and y labels. */
-function valueText(metric: Metric, y: number): string {
+function valueText(metric: Metric, y: number, cardioMetric?: CardioMetric | null): string {
+  const paceUnit = cardioMetric === 'm_pace100' ? '/100 M' : cardioMetric === 'm_pace500' ? '/500 M' : '/KM'
   switch (metric) {
+    case 'distance':
+      return formatDistance(y, cardioMetric ?? 'km_pace').toUpperCase()
+    case 'pace':
+      return `${formatEntryTime(Math.round(y))} ${paceUnit}`
+    case 'speed':
+      return `${y.toFixed(1)} KM/H`
     case 'strength':
       return `${formatNumber(displayE1rm(y))} KG`
     case 'heaviest':
@@ -49,22 +61,31 @@ function valueText(metric: Metric, y: number): string {
     case 'extra':
       return `+${formatNumber(y)} KG`
     case 'time':
-      return formatClock(y)
+      return formatEntryTime(y)
   }
 }
 
-const axisText = (metric: Metric, y: number): string => (metric === 'time' ? formatClock(y) : metric === 'volume' ? formatVolume(y) : formatNumber(metric === 'strength' ? displayE1rm(y) : y))
+const axisText = (metric: Metric, y: number, cardioMetric?: CardioMetric | null): string =>
+  metric === 'distance'
+    ? cardioMetric === 'm_pace100' || cardioMetric === 'm_pace500'
+      ? String(Math.round(y))
+      : formatNumber(Number((y / 1000).toFixed(1)))
+    : metric === 'pace'
+      ? formatEntryTime(Math.round(y))
+      : metric === 'speed'
+        ? formatNumber(Number(y.toFixed(1)))
+        : (metric === 'time' ? formatEntryTime(y) : metric === 'volume' ? formatVolume(y) : formatNumber(metric === 'strength' ? displayE1rm(y) : y))
 
 /** Chart block of the exercise detail (spec 07 §4.4.2): metric, readout with ‹ ›, chart, range. */
-export function ExerciseChart({ rows, kind, today }: { rows: readonly ProgressRow[]; kind: ExerciseKind; today: string }) {
+export function ExerciseChart({ rows, kind, today, cardioMetric }: { rows: readonly ProgressRow[]; kind: ExerciseKind; today: string; cardioMetric?: CardioMetric | null }) {
   const hasExtra = rows.some((r) => r.max_added_kg !== null && Number(r.max_added_kg) > 0)
-  const metrics = metricsFor(kind, hasExtra)
+  const metrics = metricsFor(kind, hasExtra, cardioMetric)
   const [metricPick, setMetricPick] = useState<Metric | null>(null)
   const metric = metricPick && metrics.includes(metricPick) ? metricPick : metrics[0]
   const [rangePick, setRangePick] = useState<Range | null>(null)
   const [selectedPick, setSelectedPick] = useState<string | null>(null)
 
-  const all = useMemo(() => pointsFor(rows, metric), [rows, metric])
+  const all = useMemo(() => pointsFor(rows, metric, cardioMetric), [rows, metric, cardioMetric])
   const firstDate = all[0]?.x ?? today
   // Opens on ALL when 3M has fewer than 2 points (spec 07 Q8)
   const defaultRange: Range = inRange(all, '3M', today).length >= 2 ? '3M' : 'ALL'
@@ -81,7 +102,7 @@ export function ExerciseChart({ rows, kind, today }: { rows: readonly ProgressRo
   const readout = selected
     ? metric === 'heaviest' && selectedRow?.top_weight_reps
       ? `${valueText(metric, selected.y)} × ${selectedRow.top_weight_reps}`
-      : valueText(metric, selected.y)
+      : valueText(metric, selected.y, cardioMetric)
     : ''
 
   const monthsWord = range === '3M' ? '3 months' : range === '1Y' ? 'a year' : 'all time'
@@ -116,7 +137,8 @@ export function ExerciseChart({ rows, kind, today }: { rows: readonly ProgressRo
         recordId={shownRecord}
         selectedId={selectedId}
         onSelect={setSelectedPick}
-        format={(y) => axisText(metric, y)}
+        format={(y) => axisText(metric, y, cardioMetric)}
+        invertY={isInverted(metric)}
         ariaLabel={ariaLabel}
         from={rangeStart(range, today, firstDate)}
         to={today}

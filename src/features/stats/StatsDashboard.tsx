@@ -14,12 +14,13 @@ import { useSignedIn } from '../auth/useAuth'
 import { cachedExerciseName, readCatalogCache } from '../exercises/catalog'
 import { useWeeklyGoal } from '../goals/useWeeklyGoal'
 import { currentEntry, entryAt, formatKg, useBodyWeightLog } from '../profile/bodyWeight'
+import { formatDistance, formatTotalTime, totalTimeParts } from '../cardio/format'
 import { recordHeadline, type PrType } from '../progress/records'
 import { useOutbox } from '../workouts/outbox'
 import { formatVolume } from '../workouts/summary'
 import { useToday } from '../workouts/useToday'
 import { addDays, dayMonth, weekStartOf } from '../workouts/week'
-import { average, mergePending, muscleRows, recordRows, rolling, weeklyCounts, WEEKS_SHOWN, type PendingWorkout } from './stats'
+import { average, cardioActivityRows, mergePending, muscleRows, recordRows, rolling, weeklyCounts, WEEKS_SHOWN, type CardioWorkout, type PendingWorkout } from './stats'
 import { markStatsRevealed, statsRevealed } from './reveal'
 import { useStats } from './useStats'
 
@@ -54,13 +55,20 @@ export function StatsDashboard() {
       .map((i) => {
         const groupPerSet: (string | null)[] = []
         let volume = 0
+        let cardioSec = 0
         for (const ex of i.payload.exercises) {
+          const isCardio = byId.get(ex.exercise_id)?.kind === 'cardio'
           for (const s of ex.sets) {
+            // a cardio entry is not a set and not a muscle group
+            if (isCardio) {
+              cardioSec += s.duration_sec ?? 0
+              continue
+            }
             groupPerSet.push(byId.get(ex.exercise_id)?.muscleGroup ?? null)
             volume += (s.weight_kg ?? 0) * (s.reps ?? 0)
           }
         }
-        return { date: i.payload.workout_date, sets: groupPerSet.length, volume, groupPerSet }
+        return { date: i.payload.workout_date, sets: groupPerSet.length, volume, groupPerSet, cardioSec }
       })
     return mergePending(stats.data.days, stats.data.muscleSets, pending)
   }, [stats.data, outbox, userId, catalog])
@@ -77,9 +85,32 @@ export function StatsDashboard() {
     [muscle, view],
   )
   const records = useMemo(() => (stats.data ? recordRows(stats.data.records, today) : []), [stats.data, today])
+  // F · CARDIO: saved cardio plus workouts still in the outbox
+  const cardioRows = useMemo(() => {
+    const byId = new Map((catalog?.rows ?? []).map((e) => [e.id, e]))
+    const pending: CardioWorkout[] = outbox
+      .filter((i) => i.userId === userId && i.status === 'pending')
+      .map((i) => ({
+        date: i.payload.workout_date,
+        cardio: i.payload.exercises
+          .filter((ex) => byId.get(ex.exercise_id)?.kind === 'cardio')
+          .map((ex) => ({
+            exercise_id: ex.exercise_id,
+            name: byId.get(ex.exercise_id)?.name ?? 'Cardio',
+            metric: byId.get(ex.exercise_id)?.cardioMetric ?? 'time',
+            entries: ex.sets.length,
+            distance_m: ex.sets.reduce((n, s) => n + (s.distance_m ?? 0), 0) || null,
+            duration_sec: ex.sets.reduce((n, s) => n + (s.duration_sec ?? 0), 0),
+          })),
+      }))
+      .filter((w) => w.cardio.length > 0)
+    return cardioActivityRows([...(stats.data?.cardioWorkouts ?? []), ...pending], today)
+  }, [stats.data, outbox, userId, catalog, today])
+  const hasCardio = (merged?.days ?? []).some((d) => (d.cardio_sec ?? 0) > 0)
   const weight = currentEntry(log)
   const ago = weight ? entryAt(log, addDays(today, -91)) : null
   const hasWorkouts = (merged?.days.length ?? 0) > 0
+  const byIdKind = (id: string) => catalog?.rows.find((e) => e.id === id)
 
   // D1: one entrance, only once the dashboard is on screen and has data
   const ready = stats.status === 'ready'
@@ -187,6 +218,36 @@ export function StatsDashboard() {
               </Card>
             </div>
 
+            {/* F · CARDIO (after B, only with cardio in the last 12 weeks) */}
+            {hasCardio ? (
+              <div data-block style={hideStyle}>
+                <Card>
+                  <div className="flex flex-col gap-2">
+                    <span className="type-label text-text-mid">CARDIO · LAST 4 WEEKS</span>
+                    <p className="flex items-baseline gap-2">
+                      <span className="type-display-m tabular text-text-hi">{totalTimeParts(win.now.cardioSec).value}</span>
+                      <span className="type-label text-text-mid">{totalTimeParts(win.now.cardioSec).unit === 'H' ? 'HOURS' : 'MIN'}</span>
+                    </p>
+                    <p className="type-body-s text-text-low">4 weeks before: {formatTotalTime(win.before.cardioSec, true)}</p>
+                    {cardioRows.length > 0 ? (
+                      <ul className="mt-1 flex flex-col gap-1">
+                        {cardioRows.slice(0, 4).map((r) => (
+                          <li key={r.key} className="flex items-baseline justify-between gap-3">
+                            <span className="type-body-m min-w-0 truncate text-text-hi">{r.name}</span>
+                            <span className="type-label tabular shrink-0 text-text-mid">
+                              {r.sessions}× · {r.distanceM ? `${formatDistance(r.distanceM, r.metric, 'total')} · ` : ''}
+                              {formatTotalTime(r.durationSec, true)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {cardioRows.length > 4 ? <p className="type-body-s text-text-low">+ {cardioRows.length - 4} more</p> : null}
+                  </div>
+                </Card>
+              </div>
+            ) : null}
+
             {/* C · MUSCLE GROUPS */}
             <div data-block style={hideStyle}>
               <Card>
@@ -219,7 +280,7 @@ export function StatsDashboard() {
                             <span className="flex min-w-0 flex-col">
                               <span className="type-title-s truncate text-text-hi">{cachedExerciseName(r.exerciseId) ?? 'Exercise'}</span>
                               <span className="type-body-s text-text-low">
-                                {recordHeadline({ type: r.type as PrType, value: r.value, reps: r.reps })} · {dayMonth(r.date)}
+                                {recordHeadline({ type: r.type as PrType, value: r.value, reps: r.reps }, byIdKind(r.exerciseId)?.kind, byIdKind(r.exerciseId)?.cardioMetric)} · {dayMonth(r.date)}
                               </span>
                             </span>
                             {r.isNew ? (

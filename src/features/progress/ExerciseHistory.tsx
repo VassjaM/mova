@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useShell } from '../../app/ShellContext'
 import { Button } from '../../components/Button'
-import type { ExerciseKind, SetValues } from '../exercises/types'
-import { formatValues } from '../workouts/suggest'
+import { formatIntensity } from '../cardio/format'
+import { indoorTag } from '../cardio/indoor'
+import type { CardioMetric, ExerciseKind, IndoorOption, SetValues } from '../exercises/types'
+import { cardioContext, formatCardioEntry, formatValues } from '../workouts/suggest'
 import { isoWeek, longDate, shortDate } from '../workouts/week'
 import { isPrRow, type ProgressRow } from './chartData'
 import { fetchSessionSets } from './useExerciseProgress'
@@ -10,7 +12,19 @@ import { fetchSessionSets } from './useExerciseProgress'
 const PAGE = 10
 
 /** HISTORY (spec 07 §4.4.1): sessions newest first, each a button that opens the workout. */
-export function ExerciseHistory({ exerciseId, kind, rows }: { exerciseId: string; kind: ExerciseKind; rows: readonly ProgressRow[] }) {
+export function ExerciseHistory({
+  exerciseId,
+  kind,
+  rows,
+  cardioMetric,
+  indoorOption,
+}: {
+  exerciseId: string
+  kind: ExerciseKind
+  rows: readonly ProgressRow[]
+  cardioMetric?: CardioMetric | null
+  indoorOption?: IndoorOption | null
+}) {
   const { openSheet } = useShell()
   const [shown, setShown] = useState(PAGE)
   const [sets, setSets] = useState<Map<string, SetValues[]>>(new Map())
@@ -33,7 +47,14 @@ export function ExerciseHistory({ exerciseId, kind, rows }: { exerciseId: string
       <h2 className="type-display-s mb-2 text-text-hi">HISTORY</h2>
       {newestFirst.map((row) => {
         const sessionSets = sets.get(row.workout_id)
-        const text = sessionSets ? sessionSets.map((s) => formatValues(s, kind)).join(', ') : '…'
+        const cardio = cardioContext({ kind, cardioMetric, indoorOption })
+        // cardio: "5.20 km · 28:30 · 5:29 /km" per entry; the switch side shows as a tag
+        const text = sessionSets
+          ? sessionSets
+              .map((s) => (cardio ? [formatCardioEntry(s, cardio, false), formatIntensity(s.durationSec, s.distanceM, cardio.metric)].filter(Boolean).join(' · ') : formatValues(s, kind)))
+              .join(', ')
+          : '…'
+        const tags = cardio && sessionSets ? [...new Set(sessionSets.map((s) => indoorTag(indoorOption, s.indoor)).filter((t): t is string => t !== null))] : []
         return (
           <button
             key={row.workout_id}
@@ -46,7 +67,14 @@ export function ExerciseHistory({ exerciseId, kind, rows }: { exerciseId: string
               <span className="type-label text-text-mid">
                 {shortDate(row.workout_date).toUpperCase()} · WEEK {isoWeek(row.workout_date).week}
               </span>
-              {isPrRow(row) ? <span className="type-label-s rounded-xs border border-text-hi px-1 text-text-hi">PR</span> : null}
+              <span className="flex gap-1">
+                {tags.map((tag) => (
+                  <span key={tag} className="type-label-s rounded-xs border border-line px-1 text-text-mid">
+                    {tag.toUpperCase()}
+                  </span>
+                ))}
+                {isPrRow(row) ? <span className="type-label-s rounded-xs border border-text-hi px-1 text-text-hi">PR</span> : null}
+              </span>
             </span>
             <span className="type-body-m tabular text-text-hi">{text}</span>
           </button>

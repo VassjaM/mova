@@ -68,7 +68,7 @@ export async function fetchSessionSets(exerciseId: string, workoutIds: string[])
   if (!supabase || workoutIds.length === 0) return new Map()
   const { data, error } = await supabase
     .from('workout_sets')
-    .select('workout_id, set_number, reps, weight_kg, added_weight_kg, duration_sec')
+    .select('workout_id, set_number, reps, weight_kg, added_weight_kg, duration_sec, distance_m, indoor')
     .eq('exercise_id', exerciseId)
     .in('workout_id', workoutIds)
     .order('set_number')

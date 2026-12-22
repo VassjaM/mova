@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react'
 import { CACHE_KEYS, createCacheStore, useCacheValue } from '../../lib/cacheStore'
 import { supabase } from '../../lib/supabase'
 import { EMPTY_BESTS, mergeBests, type Bests } from './records'
-import type { SetValues } from '../exercises/types'
+import type { CardioMetric, SetValues } from '../exercises/types'
 
 interface RecordsCache {
   at: number
@@ -30,6 +30,8 @@ export async function loadRecords(userId: string): Promise<boolean> {
       addedKg: num(row.max_added_kg),
       addedReps: row.max_added_reps,
       durationSec: row.max_duration_sec,
+      distanceM: row.max_distance_m,
+      bestSecPerKm: num(row.best_sec_per_km),
     }
   }
   recordsStore.set(userId, { at: Date.now(), byExercise })
@@ -49,11 +51,11 @@ export function refreshRecordsOnce(userId: string): void {
 export const recordsAreStale = (userId: string): boolean => !refreshedThisSession && recordsStore.get(userId) !== null
 
 /** After SAVE: folds a workout into the cached bests so the next workout compares against it (spec 07 §9.2). */
-export function applyWorkoutToRecords(userId: string, exercises: { exerciseId: string; sets: SetValues[] }[], date: string): void {
+export function applyWorkoutToRecords(userId: string, exercises: { exerciseId: string; sets: SetValues[]; cardioMetric?: CardioMetric | null }[], date: string): void {
   const cache = recordsStore.get(userId)
   if (!cache) return
   const byExercise = { ...cache.byExercise }
-  for (const e of exercises) byExercise[e.exerciseId] = mergeBests(byExercise[e.exerciseId] ?? EMPTY_BESTS, e.sets, date)
+  for (const e of exercises) byExercise[e.exerciseId] = mergeBests(byExercise[e.exerciseId] ?? EMPTY_BESTS, e.sets, date, e.cardioMetric)
   recordsStore.set(userId, { at: cache.at, byExercise })
 }
 

@@ -16,10 +16,12 @@ interface Cache {
 }
 
 /** Own title, else the auto title from muscle groups (spec 06 §9.1). */
-export function titleOfRow(row: Pick<WorkoutSummaryRow, 'title' | 'muscle_groups' | 'exercise_names'>): string {
+export function titleOfRow(row: Pick<WorkoutSummaryRow, 'title' | 'muscle_groups' | 'exercise_names' | 'set_count'> & { cardio?: WorkoutSummaryRow['cardio'] }): string {
   if (row.title) return row.title
   // The catalog cache is per user; read raw (the list itself is already the user's own)
-  return autoTitle(row.muscle_groups ?? [], row.exercise_names ?? [], readAnyGroups())
+  // No strength sets and cardio listed: a cardio-only workout is titled by its activities (spec 12 §11.4)
+  const cardioOnly = (row.cardio?.length ?? 0) > 0 && (row.muscle_groups?.length ?? 0) === 0 && row.set_count === 0
+  return autoTitle(row.muscle_groups ?? [], row.exercise_names ?? [], readAnyGroups(), cardioOnly)
 }
 
 function readAnyGroups() {

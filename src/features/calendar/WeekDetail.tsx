@@ -1,4 +1,5 @@
 import { useShell } from '../../app/ShellContext'
+import { cardioMeta, cardioPartsOfRow } from '../cardio/meta'
 import { formatVolume } from '../workouts/summary'
 import { titleOfRow } from '../workouts/useRecentWorkouts'
 import type { OutboxItem } from '../workouts/outbox'
@@ -60,8 +61,13 @@ export function WeekDetail({ date, week, rows, pending, search }: Props) {
         >
           <span className="type-title-s text-text-hi">{titleOfRow(row)}</span>
           <span className="type-body-s tabular text-text-low">
-            {row.set_count} {row.set_count === 1 ? 'set' : 'sets'}
-            {row.volume_kg > 0 ? ` · ${formatVolume(row.volume_kg)} kg` : ''}
+            {[
+              row.set_count > 0 ? `${row.set_count} ${row.set_count === 1 ? 'set' : 'sets'}` : '',
+              row.volume_kg > 0 ? `${formatVolume(row.volume_kg)} kg` : '',
+              cardioMeta(cardioPartsOfRow(row.cardio), row.set_count === 0),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
         </button>
       ))}
