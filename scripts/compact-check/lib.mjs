@@ -100,7 +100,7 @@ export async function serve(outDir, port) {
  * One page, fully deterministic: frozen date, fixed zone, mock backend, signed-in storage on demand.
  * `context` options come from the caller (phone or desktop profile).
  */
-export async function openPage(browser, baseUrl, route, contextOptions) {
+export async function openPage(browser, baseUrl, route, contextOptions, hooks = {}) {
   const context = await browser.newContext({ ...contextOptions, timezoneId: TIME_ZONE, locale: LOCALE, serviceWorkers: 'block' })
   await mockBackend(context)
   const storage = route.auth === false ? {} : signedInStorage()
@@ -112,6 +112,7 @@ export async function openPage(browser, baseUrl, route, contextOptions) {
   await page.clock.setFixedTime(FROZEN_ISO)
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
+  hooks.onPage?.(page)
   await page.goto(baseUrl + route.url, { waitUntil: 'load' })
   await page.waitForSelector('#splash', { state: 'detached', timeout: 15_000 }).catch(() => {})
   await page.evaluate(() => document.fonts.ready)
