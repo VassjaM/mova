@@ -14,6 +14,9 @@ export type Mood = 'idle' | 'happy' | 'sleepy' | 'wink' | 'wow'
 /** Looks at a neighbour, used by Crew play only (spec 16 §5.5). Never a data face. */
 export type PlayPose = 'glanceUp' | 'glanceDown'
 
+/** The only faces a crew play scene may use: never sleepy (spec 16 §6.3 rule 4), enforced by the type. */
+export type PlayFace = PlayPose | 'happy' | 'wink' | 'wow'
+
 /** Everything the Avatar can wear. */
 export type BlobPose = Mood | PlayPose
 
