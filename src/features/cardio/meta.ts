@@ -4,6 +4,8 @@
  */
 import { formatVolume } from '../workouts/summary'
 import type { DraftExercise } from '../workouts/draft'
+import type { CardioSummary } from '../../lib/database.types'
+import { toMetric } from './metric'
 import type { CardioMetric } from '../exercises/types'
 import { formatDistance, formatTotalTime } from './format'
 
@@ -61,4 +63,9 @@ export function workoutMeta(strengthSets: number, volumeKg: number, parts: reado
     strengthSets > 0 ? `${strengthSets} ${strengthSets === 1 ? 'set' : 'sets'}${volumeKg > 0 ? ` · ${formatVolume(volumeKg)} kg` : ''}` : ''
   const cardio = cardioMeta(parts, strengthSets === 0)
   return [strength, cardio].filter(Boolean).join(' · ')
+}
+
+/** Cardio parts of a saved row (workout_summaries*); older cached rows have no cardio column. */
+export function cardioPartsOfRow(cardio: readonly CardioSummary[] | null | undefined): CardioPart[] {
+  return (cardio ?? []).map((c) => ({ name: c.name, metric: toMetric(c.metric), entries: c.entries, distanceM: c.distance_m, durationSec: c.duration_sec }))
 }
