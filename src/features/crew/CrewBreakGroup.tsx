@@ -36,10 +36,10 @@ export function CrewBreakGroup({ rows, open, onToggle, onOpenMember }: Props) {
   if (rows.length === 0) return null
   return (
     <div className="flex flex-col gap-2">
-      <Button variant="secondary" size="m" className="w-full" aria-expanded={open} aria-controls={listId} onClick={onToggle}>
+      <Button variant="secondary" size="m" className="w-full medium:w-auto medium:max-w-(--action-max)" aria-expanded={open} aria-controls={listId} onClick={onToggle}>
         {open ? 'HIDE TAKING A BREAK' : `SHOW ${rows.length} TAKING A BREAK`}
       </Button>
-      <ul id={listId} ref={listRef} hidden={!open} className="flex flex-col">
+      <ul id={listId} ref={listRef} hidden={!open} className="flex flex-col medium:max-w-(--measure)">
         {rows.map((row) => (
           <li key={row.user_id}>
             <button

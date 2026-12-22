@@ -14,7 +14,7 @@ interface Props {
 export function CrewNamesOnly({ rows, onOpenSelf, onSettings }: Props) {
   return (
     <>
-      <Card>
+      <Card className="medium:max-w-(--measure)">
         <section aria-labelledby="crew-locked-title" className="flex flex-col items-start gap-3">
           <h2 id="crew-locked-title" className="type-label text-text-mid">
             YOU'RE NOT SHARING
@@ -25,7 +25,7 @@ export function CrewNamesOnly({ rows, onOpenSelf, onSettings }: Props) {
           </Button>
         </section>
       </Card>
-      <ul className="flex flex-col" data-names-only>
+      <ul className="flex flex-col medium:max-w-(--measure)" data-names-only>
         {rows.map((row) => (
           <li key={row.user_id}>
             {row.is_me ? (

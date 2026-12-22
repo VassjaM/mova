@@ -57,7 +57,7 @@ export function ExerciseList({ userId }: { userId: string }) {
       {done.length === 0 ? (
         <p className="type-body-m text-text-mid">Your exercises show up here after your first workout.</p>
       ) : (
-        <ul>
+        <ul className="medium:max-w-(--measure)">
           {done.slice(0, LATEST).map((e) => {
             const bests = byExercise?.[e.id]
             return (
@@ -78,7 +78,7 @@ export function ExerciseList({ userId }: { userId: string }) {
         </ul>
       )}
 
-      <Button variant="secondary" size="m" className="w-full" onClick={() => openSheet('exercises')}>
+      <Button variant="secondary" size="m" className="w-full medium:w-auto medium:max-w-(--action-max)" onClick={() => openSheet('exercises')}>
         ALL EXERCISES
         {done.length > 0 ? <span className="type-body-s text-text-mid">{done.length} trained</span> : null}
       </Button>
