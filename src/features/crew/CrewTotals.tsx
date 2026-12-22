@@ -6,7 +6,7 @@ import { RollingNumber } from '../../components/RollingNumber'
 import { gsap, SplitText, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { formatVolume } from '../workouts/summary'
-import type { CrewTotals as Totals } from './crew'
+import { cardioRecap, showCardioTile, type CrewTotals as Totals } from './crew'
 
 /** off: plain goals line. static: gold line without animation. play: CW6, the letters build once. */
 export type CrewMoment = 'off' | 'static' | 'play'
@@ -31,6 +31,9 @@ function Tile({ label, value, format, counted, animate }: { label: string; value
   )
 }
 
+/** Cardio minutes as a number for the tile: under 60 "45" (MIN), from 60 "3:05" (H), same split as totalTimeParts. */
+const cardioText = (minutes: number): string => (minutes < 60 ? String(minutes) : `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`)
+
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 
 /** CREW THIS WEEK (spec 08 §4.1.2): sharing members only, cooperative framing, never "x of y". */
@@ -42,10 +45,12 @@ export function CrewTotals({ totals, moment, counted, animate }: Props) {
   const previous = useRef<CrewMoment>(moment)
   const splitRef = useRef<SplitText | null>(null)
 
+  const cardioTile = showCardioTile(totals)
+  const cardioMinutes = Math.round(totals.cardioSec / 60)
   const monday = totals.workouts === 0 && totals.sets === 0 && totals.liftedKg === 0
   const recap =
     totals.lastWeekWorkouts > 0
-      ? `Last week: ${plural(totals.lastWeekWorkouts, 'workout', 'workouts')}${totals.lastWeekGoalsMet > 0 ? ` · ${plural(totals.lastWeekGoalsMet, 'goal', 'goals')} met` : ''}`
+      ? `Last week: ${plural(totals.lastWeekWorkouts, 'workout', 'workouts')}${totals.lastWeekGoalsMet > 0 ? ` · ${plural(totals.lastWeekGoalsMet, 'goal', 'goals')} met` : ''}${cardioRecap(totals.lastWeekCardioSec)}`
       : null
 
   // CW6 / CW6b: the goals line and the gold line share one grid cell while they crossfade (spec 10 §7.3).
@@ -114,10 +119,11 @@ export function CrewTotals({ totals, moment, counted, animate }: Props) {
             CREW THIS WEEK
           </h2>
           {monday && recap ? <p className="type-body-m text-text-mid">{recap}</p> : null}
-          <div className="grid grid-cols-3 gap-3">
+          <div className={cardioTile ? 'grid grid-cols-4 gap-2' : 'grid grid-cols-3 gap-3'}>
             <Tile label="WORKOUTS" value={totals.workouts} counted={counted} animate={animate} />
             <Tile label="SETS" value={totals.sets} counted={counted} animate={animate} />
             <Tile label="KG LIFTED" value={Math.round(totals.liftedKg)} format={formatVolume} counted={counted} animate={animate} />
+            {cardioTile ? <Tile label={cardioMinutes >= 60 ? 'CARDIO H' : 'CARDIO MIN'} value={cardioMinutes} format={cardioText} counted={counted} animate={animate} /> : null}
           </div>
           {showGold || showGoals ? (
             <div className="grid">
