@@ -1,6 +1,6 @@
 # Spec 16 – Living Blobatars
 
-> Status: **Approved v2 (user, 2026-12-22).** Draft v1 answers folded in; Q4, Q5 and Q12 changed by the user (see §0).
+> Status: **Approved v2 (user, 2026-12-22).** Draft v1 answers folded in; Q4, Q5 and Q12 changed by the user (see §0). **Implemented on `feature/living-blobs`; in review** (`docs/reviews/16-blobatars-review.md`: 1 M, 5 S open; iPhone test of steps 6–9 and the §7 measurements pending).
 > Author: advisor · Date: 2026-12-22 · Branch: `feature/living-blobs` (from `staging`)
 > Release: **MINOR 1.4.1 → 1.5.0**.
 > Sources: user request 2026-12-22 ("Blobatars more in the design, one on Today, animated on all pages, react to taps, show emotions") and the user's answers of 2026-12-22 · PLAN.md §1, §4, §10 · `docs/NEXT.md` (topic 3) · `CLAUDE.md` · specs 01 (§3.2.2 gold, §7 motion, §8.6 Avatar, §13 Q7), 02 (§12.2 `usePanelActive`), 05 (§9.8 live blob, A3, A6), 07 (G3, frequency rule D3), 08 (§0 Q1–Q12, §4.1, §4.5, CW6), 10 (§3 budgets, §5 a11y), 11 (§4.6 demo blobs, L7), 13 (V8 "Me does not animate"), 14 (sticky summary bar, shipped in 1.4.1), 15 (desktop) · code: `src/components/Avatar.tsx`, `src/features/{today/TodayPanel,me/MePanel,profile/ProfileSheet,crew/*,workouts/SummaryPage,auth/WelcomeView,landing/*}`, `src/app/ShellContext.tsx`, `src/lib/{motion,prefs}.ts` · library: `node_modules/blobatar` **2.7.0** (`README.md`, `src/expression.ts`, `src/motion.css`, `src/gaze.ts`, `src/gaze.css`, `src/react.tsx`), `@blobatar/react/gaze` · external research in §18.
@@ -244,6 +244,8 @@ Inputs (all already on the device, all already shown as text on Today):
 | `ready` | the recent list has loaded (fresh or cached) | not ready → `idle`, never guess |
 | `awake` | session memory: you tapped a sleepy blob this app session | resets on reload |
 
+**Resting face and moments (iPhone feedback, 2026-12-22):** a held happy face read as closed eyes, so `happy` and `wink` are not held. A running blob rests on `idle` and shows the data face as a short moment (BL12: first after a random 1–3 s, then every 6–14 s, held 1.6 s, `sequence.blob.moment`). `sleepy` stays held, `wow` is never a held mood. A still blob (switch off or reduced motion) shows `idle` for happy/wink; the text twin carries the information (§10.1). Scenes, taps and cheers override a moment and return to the resting face.
+
 Rule (first match wins):
 
 | # | Condition | Mood | Text that already says it |
@@ -268,6 +270,7 @@ A **pure function of what the same row shows as text**:
 | 3 | tag **PR**, **BACK AT IT** or **ON FIRE**, or the sub-line shows "Goal met" | `happy` |
 | 4 | otherwise | `idle` |
 
+- The mood is the data face; the blob shows `wink` and `happy` only as moments on top of `idle` (§5.2, BL12), timed per blob at random and identically for everyone.
 - Input is the computed `tag` and `subline(row).goalMet` (`crew.ts`), never raw arrays.
 - **No sleepy on Crew, ever** (also not your own row).
 - The member sheet uses the same function with the same row.
@@ -326,6 +329,7 @@ blob: {
   crewHopY: -4, // BL8: crew blobs hop small
   wiggle: [0, 4, -4, 3, 0], // BL5 + play giggle: rotate keyframes in degrees
   reactHold: 1.2, // BL4/BL5/BL7: a reaction pose stays this long (s)
+  moment: { first: [1, 3], gap: [6, 14], hold: 1.6 }, // BL12: happy / wink data face as a moment: first after, then every, shown for (s)
   wowHold: 0.6, // §5.4: "wow" before happy on a record (s)
   rapidTaps: 3, // BL5: this many taps ...
   rapidWindow: 1.5, // ... within this window (s) = giggle
@@ -368,6 +372,7 @@ blob: {
 | BL8 | Crew hop | CW6 "EVERYONE HIT THEIR GOAL" plays (once per week per device) | each **running** crew blob's wrapper `y: crewHopY` `fast` `snappy` → `0` `slow` `bouncy`, delays `sequence.crew.rowDelays`, starting with the CW6 letters; pose unchanged; any play scene is cancelled first | ≈ 0.7 s for 6 rows | as above | none (the gold line carries it) |
 | BL9 | Welcome happy | A6 entrance has landed | pose `idle` → `happy` | library | library | snaps |
 | BL10 | Crew play scene | play scheduler (§6.3) | poses (library morph) + optional wrapper `rotate` (lean, giggle) | ≤ 3.5 s per scene (stretched from 3 s so look and reaction are seen) | library / `soft` / `bouncy` | **off** |
+| BL12 | Data-face moment | a running blob whose mood is `happy` or `wink` (own timer per blob, uniform random, same for everyone) | rests on `idle`; library pose morph to the data face for `moment.hold`, repeating every `moment.gap`; tap, cheer, hop and play scenes override it (`reaction ?? playPose ?? moment`) | first 1–3 s, then 6–14 s, hold 1.6 s | library | still blob shows `idle`; timer stops while paused |
 | BL11 | Eye-follow | `pointermove` with a fine hover pointer while the blob runs (§6.4) | library gaze: eye custom properties on `.mo-eyes` | library pursuit | library | **off** (not attached) |
 
 **Interruptions:**
@@ -487,6 +492,8 @@ A **blob registry** (`blobRegistry.ts`) tracks every mounted `LivingBlob`: one s
 ## 10. Privacy and RLS
 
 ### 10.1 Data faces: "never the only carrier" and "never more than the text"
+
+Happy and wink are shown only as short moments (BL12), and not at all on a still blob, so the text twin always carries the information. Moment timing is uniform random and identical for everyone, so it encodes nothing.
 
 | Face shown | Already said in text on the same screen |
 |---|---|

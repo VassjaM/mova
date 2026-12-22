@@ -5,6 +5,7 @@ import type { TabId } from '../app/tabs'
 import { registerBlob, type BlobRegistration } from '../features/blob/blobRegistry'
 import { CrewPlayContext } from '../features/blob/crewPlayContext'
 import type { BlobPose, Mood } from '../features/blob/mood'
+import { createMoment, isMomentMood, restingFace } from '../features/blob/moment'
 import { useGazeFollow } from '../features/blob/useGazeFollow'
 import { wakeBlob } from '../features/blob/useOwnMood'
 import { gsap, useGSAP } from '../lib/gsap'
@@ -72,6 +73,16 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
 
   // Big blobs only, fine pointer only, only while running (own lazy chunk)
   useGazeFollow(rootRef, { size, running, still, seed: username })
+
+  // BL12: happy and wink are short moments on top of the resting idle face; only while running and moving
+  const [moment, setMoment] = useState(false)
+  const momentMood = isMomentMood(mood)
+  useEffect(() => {
+    if (!momentMood || !running || still) return
+    const cycle = createMoment(blob.moment, setMoment)
+    cycle.start()
+    return cycle.stop
+  }, [momentMood, running, still])
 
   const registration = useRef<BlobRegistration | null>(null)
   useEffect(() => {
@@ -239,7 +250,7 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
 
   // Non-interactive blobs (crew rows) are flex boxes, so no line-height strut adds height under the 40 px blob
   const classes = [label ? 'inline-block' : 'inline-flex', 'rounded-full', still ? 'blob-still' : '', running ? '' : 'blob-paused', label ? 'blob-button' : ''].join(' ')
-  const face = reaction ?? playPose ?? mood
+  const face = reaction ?? playPose ?? (moment ? mood : restingFace(mood))
 
   if (!username?.trim()) return <Avatar size={size} />
 
