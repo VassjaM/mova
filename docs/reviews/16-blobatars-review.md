@@ -64,3 +64,11 @@
 - [ ] Crew zwei Minuten offen lassen, Handy in der Hand: Das Handy wird nicht warm (dazu die Safari-Timeline, S5).
 - [ ] Abgemeldet die Startseite öffnen: Einige Demo-Blobs lachen oder zwinkern. Nach dem Aufpoppen bewegt sich keiner mehr.
 - [ ] Nach M1: Netzwerk-Tab → Today öffnen → genau **ein** `workout_summaries`-Aufruf. Nach dem Speichern eines Trainings genau einer (nach S2).
+
+## Outcome (2026-12-22)
+
+- M1, S1–S4, N1 and N7 are fixed on `feature/living-blobs`.
+- Added after the user test: data faces became short moments (BL12; idle most of the time).
+- S5: the user ran the iPhone checklists for steps 1–9 and the 16-blob stress grid: smooth, no warm phone. `maxRunning` stays **16**.
+- No Safari Timeline CPU recording (there is no Mac in the setup). The CPU targets were judged by feel on the device.
+- Released as **v1.5.0**.
