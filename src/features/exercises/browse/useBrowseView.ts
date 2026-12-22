@@ -9,6 +9,12 @@ export type BrowseView = { kind: 'home' } | { kind: 'group'; key: string } | { k
 export const HOME_VIEW: BrowseView = { kind: 'home' }
 export const viewKeyOf = (view: BrowseView): string => (view.kind === 'group' ? `group:${view.key}` : view.kind)
 
+/** Reads a view back from its key (the Exercises sheet gets it in the query string when it is re-opened from a detail). */
+export function viewFromKey(key: string | null): BrowseView {
+  if (key?.startsWith('group:')) return { kind: 'group', key: key.slice(6) }
+  return key === 'favourites' || key === 'all' || key === 'archived' ? { kind: key } : HOME_VIEW
+}
+
 /**
  * View state of a browser with the V1 change (spec 13 §8): the outgoing view is gone at once, the
  * incoming one fades and shifts in (deeper from the right, back from the left). The scroll offset is
@@ -53,7 +59,7 @@ export function useBrowseView(initial: BrowseView = HOME_VIEW, searching = false
       if (sc) sc.scrollTop = 0
       el?.querySelector<HTMLElement>('[data-browse-heading]')?.focus({ preventScroll: true })
     }
-  }, [key])
+  }, [key, view.kind])
 
   // V1: opacity + x, `base` / snappy; reduced motion: opacity only, `fast`
   useGSAP(

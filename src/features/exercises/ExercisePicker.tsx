@@ -22,6 +22,7 @@ import {
 } from './browse'
 import { GroupGrid } from './browse/GroupGrid'
 import { GroupHeader } from './browse/GroupHeader'
+import { SearchIcon } from './browse/SearchIcon'
 import { HOME_VIEW, useBrowseView } from './browse/useBrowseView'
 import { CreateExerciseForm } from './CreateExerciseForm'
 import { useFavourites } from './favourites'
@@ -56,13 +57,6 @@ const ORDINALS = ['1st', '2nd', '3rd']
 const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`
 // NFD makes the search accent-insensitive
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-
-const SearchIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="mr-2 shrink-0 text-text-mid">
-    <circle cx="11" cy="11" r="7" />
-    <path d="M20 20l-3.5-3.5" />
-  </svg>
-)
 
 /** "Chest · last 80 × 8"; in a group view without the group name. */
 function metaOf(e: CatalogExercise, groups: MuscleGroup[], last: LastSets | undefined, showGroup: boolean): string {
@@ -99,7 +93,7 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
 
   const [memory] = useState(() => readPickerMemory(memoryKey))
   const [query, setQuery] = useState(memory?.query ?? '')
-  const [selected, setSelected] = useState<string[]>(memory?.selected ?? [])
+  const [pickedIds, setSelected] = useState<string[]>(memory?.selected ?? [])
   const [planned, setPlanned] = useState<Record<string, number> | null>(memory?.planned ?? null)
   const [repeatOf, setRepeatOf] = useState<string | null>(memory?.repeatOf ?? null)
   const [routine, setRoutine] = useState<{ id: string; name: string } | null>(memory?.routine ?? null)
@@ -107,6 +101,8 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
   const [announce, setAnnounce] = useState('')
 
   const { rows, groups, lastSets } = catalog
+  // A restored pick whose exercise was archived meanwhile is dropped silently (same rule as REPEAT LAST)
+  const selected = useMemo(() => (catalog.status === 'ready' ? pickedIds.filter((id) => rows.some((e) => e.id === id)) : pickedIds), [pickedIds, rows, catalog.status])
   const q = normalize(query.trim())
   const searching = q !== ''
   const browse = useBrowseView(memory?.view ?? HOME_VIEW, searching)
@@ -114,7 +110,9 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
 
   // Keep the picks, view and search when the picker closes without START / ADD (spec 13 §6.1.8)
   const latest = useRef({ selected, planned, repeatOf, routine, view, query })
-  latest.current = { selected, planned, repeatOf, routine, view, query }
+  useEffect(() => {
+    latest.current = { selected, planned, repeatOf, routine, view, query }
+  })
   const submitted = useRef(false)
   useEffect(
     () => () => {
@@ -122,12 +120,6 @@ export function ExercisePicker({ userId, mode, existingIds = [], existingLabel =
     },
     [memoryKey],
   )
-
-  // A restored pick whose exercise was archived meanwhile is dropped silently (same rule as REPEAT LAST)
-  useEffect(() => {
-    if (catalog.status !== 'ready') return
-    setSelected((current) => (current.every((id) => rows.some((e) => e.id === id)) ? current : current.filter((id) => rows.some((e) => e.id === id))))
-  }, [catalog.status, rows])
 
   const visible = useMemo(
     () =>
