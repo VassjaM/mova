@@ -1,6 +1,7 @@
 # Spec 11 – Start page for signed-out visitors (landing)
 
-> Status: **Approved v2 (user, 2026-12-22).** Direction B "Poster + moments". v2 changes: headline "SHOW UP. LOG IT. TOGETHER." (Q5), more Blobatars (crew crowd in M3, blob cluster in the hero brand row, "your spot" row in the closing, §4.2, §6.9), expanded poster size 10rem (§7.1), Q7 clarified. Decisions in **§0**.
+> Status: **Released in v1.2.0 (2026-12-22).** iPhone test on staging passed all 18 steps (§16). Review 11 N6 accepted by the user as fine (swiping back after login returns to Today; no LoginPage change). Amended after review 11: §6.5 (`touch-pan-y` on the demo, ring drawn with `setArc`).
+> Approval: **Approved v2 (user, 2026-12-22).** Direction B "Poster + moments". v2 changes: headline "SHOW UP. LOG IT. TOGETHER." (Q5), more Blobatars (crew crowd in M3, blob cluster in the hero brand row, "your spot" row in the closing, §4.2, §6.9), expanded poster size 10rem (§7.1), Q7 clarified. Decisions in **§0**.
 > Author: advisor · Date: 2026-12-22 · Branch: `feature/landing` (from `staging`) · Release: **1.2.0** (MINOR, a feature)
 > Sources: PLAN.md §1, §4, §10 · spec 01 (§3 palette F + gold rules, §4 grain, §5 type, §7 motion, §8 components, §9 hold-to-log) · spec 03 (tiers) · spec 04 (splash, `whenSplashLeaving`) · spec 05 (§4 routes + gate, §9.0 auth layout, §11 A1) · spec 08 (privacy) · spec 10 (§3 code-splitting, P2) · reference `docs/design/references/Screenshot 2026-12-16 095058.png` ("TAP TO / PLAY WITH NUMBERS / START")
 > Code read: `src/App.tsx`, `src/features/auth/*` (LoginPage, AuthPage, authPages.ts, RequireAuth, AuthProvider), `src/app/splash.ts`, `src/app/lazyRoute.tsx`, `src/animations/authMotion.ts`, `src/components/{Button,ProgressRing,Avatar}.tsx`, `src/styles/tokens.css`, `src/styles/typography.css`, `src/lib/motion.ts`
@@ -288,7 +289,7 @@ No edge gestures (PLAN §6.2), no swipe-back interference.
 
 ## 6. Animation
 
-All values from `motion.ts` / `tokens.css`; new one-off values in `sequence.landing` (§7.2). GSAP code in `useGSAP` with a scope ref, in `src/animations/landingMotion.ts`. Only `transform`, `opacity` and colour (plus DrawSVG on one 112 px SVG). Frequency check (emil-design-eng): the start page is seen rarely, by new or signed-out people, so a short first-time entrance is allowed; anything a returning visitor triggers again (back from `/login`) does **not** animate.
+All values from `motion.ts` / `tokens.css`; new one-off values in `sequence.landing` (§7.2). GSAP code in `useGSAP` with a scope ref, in `src/animations/landingMotion.ts`. Only `transform`, `opacity` and colour (plus the stroke of one 112 px ring, drawn with the shared `setArc` helper, §6.5). Frequency check (emil-design-eng): the start page is seen rarely, by new or signed-out people, so a short first-time entrance is allowed; anything a returning visitor triggers again (back from `/login`) does **not** animate.
 
 ### 6.1 L1 – Hero entrance (first mount per page load)
 
@@ -330,21 +331,25 @@ The ring mounts with `value={0}` and switches to `2/3` when M2 is revealed. That
 
 A light component of its own, `HoldDemo` (`src/features/landing/HoldDemo.tsx`), that **looks and feels** like spec 01 §9 but logs nothing and does not use MorphSVG (Q6).
 
+> **Amended after review 11 (2026-12-22, released in v1.2.0):**
+> 1. **Touch action (review S2):** the demo button uses `touch-action: pan-y` (Tailwind `touch-pan-y`), **not** `none`. On a scrolling page a `touch-none` disc would trap the page's main gesture. A vertical finger move starts native scrolling, iOS fires `pointercancel`, and that runs the normal cancel path (Release early, no tap hint). Holding still works. `pan-y` also disables double-tap zoom; `user-select: none` and `-webkit-touch-callout: none` still block the loupe and callout. The real `HoldToLogButton` stays `touch-none` (spec 01 §9.5 unchanged).
+> 2. **Ring drawing (review deviation 1):** the ring fill is drawn with the existing `setArc(el, fraction)` helper (`src/animations/arc.ts`, also used by `ProgressRing` and the real button), with GSAP tweening a plain `progress` value 0 → 1. No DrawSVG. Wherever this section says "DrawSVG `0% x%`", read `setArc` with fraction `x / 100` (e.g. `0% 100%` = 1, `0% 15%` = 0.15, `0% 0%` = 0). Durations and eases are unchanged.
+
 **Geometry:** exactly spec 01 §9.2 (112 × 112 button, 88 px disc `--surface-2`, track r 52 `--surface-3` stroke 4, fill ring path from 12 o'clock in `--primary-text`, "LOG" `type-display-s`, check path `M38,57 L51,70 L75,44` stroke 7 `--primary-ink`, starting at opacity 0). Helper "HOLD TO LOG" `type-label` `--text-mid` 12 px below.
 
 **States:** `idle → holding → done → (auto reset) → idle`; `holding → releasing → idle`. `data-state` on the button.
 
 | Moment | Properties | Duration | Ease | Reduced motion |
 |---|---|---|---|---|
-| Press | scale 1 → 0.96, then → 0.92 over the rest of the hold; disc `--surface-2` → `--surface-3`; ring DrawSVG current → `0% 100%` | `press` 0.1, then `hold` − `press`; disc `press`; ring `(1 − progress) × hold` | `snappy`, then `linear`; ring `linear` | no scale; disc colour and ring fill stay (the fill is information, spec 01 §7.3) |
-| Release early | ring → `0% 0%`; scale → 1; disc → `--surface-2` | `sequence.holdToLog.release` 0.2; disc `fast` | `snappy` | ring + colour only, `fast` |
+| Press | scale 1 → 0.96, then → 0.92 over the rest of the hold; disc `--surface-2` → `--surface-3`; ring `setArc` progress current → 1 | `press` 0.1, then `hold` − `press`; disc `press`; ring `(1 − progress) × hold` | `snappy`, then `linear`; ring `linear` | no scale; disc colour and ring fill stay (the fill is information, spec 01 §7.3) |
+| Release early (also a vertical move / `pointercancel`) | ring progress → 0; scale → 1; disc → `--surface-2` | `sequence.holdToLog.release` 0.2; disc `fast` | `snappy` | ring + colour only, `fast` |
 | Tap (< 25 %) | helper turns `--text-hi` for `sequence.holdToLog.tapHint` (1.2 s) | colour `fast` | `ease.color` | same |
 | Complete | label "LOG" opacity → 0 (`labelOut` 0.12); ring opacity → 0 (`labelOut`); disc → `--primary` (`fast`); check opacity 0 → 1 and scale 0.9 → 1 (`base`); button scale 0.92 → 1.06 (`pop` 0.18) → 1 (`settle` 0.32) | as listed | `snappy`; settle `bouncy` (rare, first-time moment) | colour + opacity only, `fast`, no scale |
-| Auto reset after `sequence.landing.demoReset` (1.2 s) | check opacity → 0 (`fast`); disc → `--surface-2` (`base`, `soft`); ring set to `0% 0%` while invisible, then opacity 1; label opacity → 1 (`fast`, delay `labelInDelay` 0.08) | as listed | as listed | opacity/colour only |
-| First reveal hint (once per page load, only if untouched) | ring DrawSVG → `0% 15%` then back to `0% 0%` | `fast`, then `release` 0.2 | `snappy` | **none** |
+| Auto reset after `sequence.landing.demoReset` (1.2 s) | check opacity → 0 (`fast`); disc → `--surface-2` (`base`, `soft`); ring progress set to 0 while invisible, then opacity 1; label opacity → 1 (`fast`, delay `labelInDelay` 0.08) | as listed | as listed | opacity/colour only |
+| First reveal hint (once per page load, only if untouched) | ring progress → 0.15 then back to 0 | `fast`, then `release` 0.2 | `snappy` | **none** |
 
 - Completion is **chalk only**, never gold (spec 01 §9.4 C colour rule).
-- Input handling copies spec 01 §9.5: primary pointer only, `setPointerCapture`, > 10 px movement cancels, `pointercancel` / `visibilitychange` hidden / window `blur` cancel, `user-select: none`, `-webkit-touch-callout: none`, `touch-action: none` on the button, `contextmenu` prevented, presses during `done` ignored, unmount kills all tweens (`useGSAP` cleanup).
+- Input handling copies spec 01 §9.5: primary pointer only, `setPointerCapture`, > 10 px movement cancels, `pointercancel` / `visibilitychange` hidden / window `blur` cancel, `user-select: none`, `-webkit-touch-callout: none`, **`touch-action: pan-y`** on the button (amended, see the note above; vertical move → `pointercancel` → cancel), `contextmenu` prevented, presses during `done` ignored, unmount kills all tweens (`useGSAP` cleanup).
 - Keyboard (spec 01 §9.7): Enter/Space non-repeat keydown → ring fills in `fast` then Complete; clicks with `event.detail === 0` the same; pointer clicks ignored.
 - `aria-label="Try hold to log"`, `aria-describedby` → helper + visually hidden "Press and hold. With a keyboard, press Enter. This is a demo, nothing is saved." A polite live region says "Logged. That's all it takes." on completion. Focus stays on the button.
 - No haptics (iOS has none, spec 01 §9.6), no storage, no network.
@@ -480,7 +485,7 @@ Colours: only existing tokens. Gold: `--accent` / `--accent-ink` in M4 only.
 | P2: signed-in `/today` cold-load JS | Unchanged within +0.5 kB of 242.8 kB gzip. The landing code must not be in the entry or its static imports |
 | Signed-out chunk (`authPages`, now ~6 kB gzip) | **≤ 12 kB gzip** with the start page |
 | Assets | No images, video, new fonts or npm dependencies. Visuals are tokens, inline SVG and existing components (`ProgressRing`, `Avatar`, `Card`) |
-| GSAP | Only what `lib/gsap` already registers (DrawSVG, CustomEase). **No MorphSVG, SplitText, Flip or Draggable** in the landing code |
+| GSAP | Only what `lib/gsap` already registers (CustomEase); the demo ring uses `setArc`, not DrawSVG (§6.5 amendment). **No MorphSVG, SplitText, Flip or Draggable** in the landing code |
 | Blobs | 24 static `Avatar`s (blobatar already in the entry chunk), no animated blobs |
 | Runtime | One IntersectionObserver; no scroll listeners; no `will-change` left on elements; nothing runs after the entrance and reveals |
 

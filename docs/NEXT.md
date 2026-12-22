@@ -19,6 +19,7 @@ Released to production (https://mova-vm.vercel.app):
 | 6 – Crew dashboard | Crew tab: totals, members by latest workout (no ranking, own-goal ring), positive tags, "taking a break" group, member sheet (week days, 12-week bars, records), share switch + preview in Profile, reciprocal privacy (private = names only), lifted-only kg via `crew_overview` / `crew_member` RPCs | `specs/08-crew-dashboard.md` | `reviews/08-…` |
 | 7 – Wrapped | Data-driven December Wrapped (`wrapped/slides.json`, `themes.json`, `fixtures.json`), story player (tap / swipe / ‹ › / keys, no autoplay), share as 1080×1920 PNG with "MOVA · WRAPPED <year>", Today card only 1 Dec – 31 Jan (server refuses outside, device cache purged), demo below 3 workouts, `/wrapped/preview` all year. Side fix: admin can remove deleted-account / expired / revoked invites | `specs/09-wrapped.md` | `reviews/09-…` |
 | 8 – Polish (**v1.1.0**) | No PWA (browser web app). Code-splitting: `/today` cold-load JS −17.5 % gzip (entry ~38 kB), Focus Flow one lazy chunk prefetched after boot (offline save safe), lazy sheets, RELOAD / TRY AGAIN chunk-error state, `/assets` immutable. Flip on Today (F20/F21), refined crew animations (CW2/CW3/CW6/CW6b), 8 a11y / review fixes, version line in Profile (`MOVA x.y.z`, staging adds the commit) | `specs/10-polish.md` | `reviews/10-…` |
+| Start page (**v1.2.0**) | `/` for signed-out visitors: poster hero "SHOW UP. LOG IT. TOGETHER.", LOG IN + join with a code, five moments (hold-to-log demo, goal ring, crew blobs, gold record, Wrapped), invite-only closing; signed in `/` still goes to Today; no member data, no Supabase calls | `specs/11-landing.md` | `reviews/11-…` |
 
 Releases: semantic versions with git tags (`v1.0.0` = phases 0–7, `v1.1.0` = phase 8, `v1.2.0` = start page, spec 11). Rule in `CLAUDE.md`.
 
@@ -88,19 +89,16 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.2.0** is live (phases 0–8 + start page). Two new features are in planning (user request 2026-12-22), in this order:
+MOVA **1.2.0** is live (phases 0–8 + start page). Next is cardio (spec 12, release 1.3.0).
 
-### 1. Landing page (spec 11) – released as **v1.2.0** (2026-12-22)
+### 1. Landing page (spec 11) – done, released as **v1.2.0** (2026-12-22)
 
-iPhone test on staging passed, all 18 steps (user, 2026-12-22). N6: after login, swiping back simply returns to Today, which is fine (user) – closed, no LoginPage change.
+- [x] Review 11 fixes in `bd2dbe4` (N1 skipped). iPhone test on staging passed all 18 steps. N6 (swiping back after login returns to Today) accepted by the user as fine.
+- [x] Spec 11 §6.5 amended (`touch-pan-y` on the demo, ring via `setArc` instead of DrawSVG); status set to released.
 
-Build history:
+### 2. Cardio (spec 12) – next, release **1.3.0**
 
-`docs/specs/11-landing.md` **approved v2**. Built on `feature/landing`, reviewed (`reviews/11-landing-review.md`: M1, M2, S1–S3, N2–N5, N7 fixed in `bd2dbe4`; N1 skipped; N6 = short pass through `/` when swiping back after login, left as is unless the user minds it, the fix would touch LoginPage), merged into `staging` on 2026-12-22. Next: user runs the 18-step iPhone checklist at the end of the review (signed out / private tab on staging) → fixes if needed → release **1.2.0**. Open for the advisor: amend spec 11 §6.5 (`touch-pan-y`, `setArc` instead of DrawSVG).
-
-### 2. Cardio (spec 12) – approved, starts after 1.2.0
-
-`docs/specs/12-cardio.md` **Approved v2 (user, 2026-12-22)**, release **1.3.0**. All 13 questions answered as recommended; Q11 (GPS / live timer) and Q12 (imports) are permanent non-goals. `CLAUDE.md` units rule and `PLAN.md` updated (spec 12 §16.1/§16.2). Still to do before the coder: advisor updates `decisions.md` and the spec 08 note (§16.3). Then `coder` on `feature/cardio` (from `staging` after 1.2.0) → review → staging → release 1.3.0.
+`docs/specs/12-cardio.md` **Approved v2 (user, 2026-12-22)**. All 13 questions answered as recommended; Q11 (GPS / live timer) and Q12 (imports) are permanent non-goals. Doc prep done: `CLAUDE.md` units rule and `PLAN.md` (§16.1/§16.2), `decisions.md` entries Q1–Q13 and the spec 08 notes at §4.1.4 / §8.3 P3 (§16.3). Next: `coder` on `feature/cardio` (from `staging`) following spec 12 §17 build order → review → staging (migration `…000900_cardio.sql` + iPhone checklist §20, keep the transition window short, §9.9) → release 1.3.0. The coder updates `LINKS.md` (`/today/cardio`).
 
 Answered questions (for reference, all "passt" from the user):
 
@@ -129,7 +127,7 @@ Also noted in spec 12 §9.5/§9.7: current PR functions and `get_wrapped_stats` 
 - link preview image for the landing page (spec 11 Q8);
 - the small nice-to-haves (reviews 05–10).
 
-**Note for Claude when resuming:** the landing page is released (1.2.0). Next the advisor does spec 11 §6.5 amendment and spec 12 §16.3 (decisions.md, spec 08 note), and continue with the usual flow (coder on `feature/cardio` → review → staging → release). Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
+**Note for Claude when resuming:** the landing page is released (1.2.0) and all advisor doc prep for cardio is done. Next: coder on `feature/cardio` (spec 12) → review → staging → release 1.3.0. Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
 
 ## How to resume with Claude
 
