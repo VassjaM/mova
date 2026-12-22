@@ -194,7 +194,8 @@ export function domSnapshot(page) {
         .sort()
         .join(' ')
       let out = `${'  '.repeat(depth)}<${tag}${attrs ? ' ' + attrs : ''}>\n`
-      if (tag === 'svg') return out
+      // aria-hidden content is decoration (rolling digits, icons): its inner nodes come and go with animation timing
+      if (tag === 'svg' || node.getAttribute('aria-hidden') === 'true') return out
       for (const child of node.childNodes) out += walk(child, depth + 1)
       return out
     }
