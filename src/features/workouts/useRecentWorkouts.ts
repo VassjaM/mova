@@ -58,10 +58,16 @@ type FirstPage = Promise<Awaited<ReturnType<typeof requestFirstPage>>>
 // Today and Me both read this list (one for the ring, one for the blob's mood): concurrent INITIAL loads of the
 // same user share one request. A reload after a change (save, upload, delete, retry) always starts a fresh
 // request, so it can never get a list from before the change, and later callers then share that fresh one.
-let inFlight: { userId: string; startedAt: number; result: FirstPage } | null = null
+// Every save, upload or delete bumps `generation` once. Reloads caused by the same change (Today and Me both listen)
+// share one fresh request; one that started before the change is never reused after it.
+let generation = 0
+onWorkoutSaved(() => {
+  generation += 1
+})
+let inFlight: { userId: string; generation: number; startedAt: number; result: FirstPage } | null = null
 function firstPageRequest(userId: string, reload: boolean): { startedAt: number; result: FirstPage } {
-  if (!reload && inFlight && inFlight.userId === userId) return inFlight
-  const request = { userId, startedAt: Date.now(), result: Promise.resolve(requestFirstPage()) }
+  if (inFlight && inFlight.userId === userId && (!reload || inFlight.generation === generation)) return inFlight
+  const request = { userId, generation, startedAt: Date.now(), result: Promise.resolve(requestFirstPage()) }
   inFlight = request
   void request.result.finally(() => {
     if (inFlight === request) inFlight = null
