@@ -283,12 +283,14 @@ A **pure function of what the same row shows as text**:
 
 ### 5.5 Glance poses (play only)
 
-Built in `mood.ts` from public exports only: `{ ...idle, p: { ...idle.p, edy, bdy } }` (an `Expression` is a plain object; `idle.p` is the identity pose). Start values, tuned at the step-1 gate in `/dev/ui`:
+Built in `mood.ts` from public exports only: `{ ...idle, p: { ...idle.p, edy, bdy } }` (an `Expression` is a plain object; `idle.p` is the identity pose). Tuned at the step-1 gate on the iPhone (first values −2.2 / +2.0 were too weak; now the largest that keeps the eyes inside the face, reach < 1 over 800 seeds):
 
 | Pose | `edy` (eyes, viewBox units) | `bdy` (body) | Everything else |
 |---|---|---|---|
-| `glanceUp` | −2.2 | −0.3 | identity (round eyes, no lids, no tilt) |
-| `glanceDown` | +2.0 | 0 | identity |
+| `glanceUp` | −4.2 | −0.6 | `esy` 1.06 (eyes a little open), no lids, no tilt |
+| `glanceDown` | +5.0 | +0.4 | identity |
+
+**Exaggerated library poses (step-1 gate):** `happy`, `sleepy`, `wink` and `wow` are the library pose with stronger channels (data in `mood.ts`, old values in its comments): happy `esx` 1.9 / `esy` 0.26 / `tilt` 10 / `edy` −2.0 / `bdy` −3.0; sleepy `esx` 1.25 / `esy` 0.16 / `edy` 3.2 / `bdy` 1.8 (tilt stays 0); wink `esx` 1.45 / `esy` 0.9 / `esy2` −0.78 / `edy` −1.0 / `bdy` −1.6; wow `esx` 1.5 / `esy` 1.42 / `edy` −1.6 / `edx` 0.7 / `bdy` −2.0.
 
 - Eyes stay round and open (`esy` unchanged), no convergence change: a look, not a feeling. Must not read as sad (sad lowers **and** spreads the eyes) or sleepy (sleepy flattens them).
 - **Fallback if `glanceDown` reads sad on the iPhone:** the upper blob does not look down; it answers the lower blob's look with its reaction face only.
