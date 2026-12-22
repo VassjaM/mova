@@ -23,7 +23,7 @@ Released to production (https://mova-vm.vercel.app):
 | Cardio (**v1.3.0**) | 10 activities + own ones, indoor/outdoor, time required / distance optional, LOG CARDIO sheet, records, crew minutes and distance. Never: GPS, live timer, imports | `specs/12-cardio.md` | `reviews/12-…` |
 | Exercise browsing (**v1.4.0**) | Picker with FAVOURITES, MOST USED and muscle-group boxes; private favourites (`exercise_favourites`); Me with 5 latest exercises + Exercises sheet, SETUP block, gear → Settings; LOG CARDIO quick buttons + ALL ACTIVITIES | `specs/13-exercise-browsing.md` | `reviews/13-…` |
 
-Releases: semantic versions with git tags (`v1.0.0` … `v1.4.0`). Rule in `CLAUDE.md`.
+Releases: semantic versions with git tags (`v1.0.0` … `v1.4.2`). Rule in `CLAUDE.md`.
 
 Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261222001000_exercise_favourites` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
 
@@ -31,7 +31,7 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.4.0** is live. Three new topics from the user (2026-12-22), in this order:
+MOVA **1.4.2** is live (1.4.2 = fix: the newest Today card stayed invisible after its entrance, because Flip restored its fade-in start styles; 2026-12-22). Three new topics from the user (2026-12-22), in this order:
 
 ### 1. Summary: SAVE WORKOUT reachable without scrolling – done, **v1.4.1** (2026-12-22)
 Spec 14: sticky bottom action bar, closed-week notice under the date. Review 14 (no must-fix, N1–N5 done; N6 spec wording open), iPhone checklist passed.
