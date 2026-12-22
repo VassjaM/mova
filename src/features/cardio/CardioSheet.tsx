@@ -18,6 +18,7 @@ import type { CatalogExercise, SetValues } from '../exercises/types'
 import { markWorkoutSaved } from '../goals/saveEvent'
 import { useDraft } from '../workouts/draft'
 import { saveToOutbox, type OutboxItem, type SaveWorkoutPayload } from '../workouts/outbox'
+import { EMPTY_BESTS, liveRecordSet, recordHeadline } from '../progress/records'
 import { applyWorkoutToRecords, refreshRecordsOnce, useRecords } from '../progress/useRecords'
 import { useToday } from '../workouts/useToday'
 import { addDays, deviceTimeZone, weekStartOf, weekdayName } from '../workouts/week'
@@ -37,9 +38,6 @@ interface Memory {
   dayIndex: number | null
 }
 let memory: Memory | null = null
-
-/** Safe access to the new best fields while records.ts is extended (distance record, spec 12 §6.4). */
-type CardioBests = { sessionCount: number; durationSec: number | null; distanceM?: number | null }
 
 const SHEET_ERROR = "Couldn't save. Check your connection."
 
@@ -157,13 +155,14 @@ export function CardioSheet(_props: { tab: TabId; params: Record<string, string 
   const mondayOnly = days.length === 1
 
   // Did this entry beat the best before it? The first session is the baseline (spec 12 §11.3)
+  // Same rule as the focus screen and the SQL: liveRecordSet (first session = baseline, strict >)
   const recordOf = (): string | null => {
     if (!exercise) return null
-    const best = records.byExercise?.[exercise.id] as CardioBests | undefined
-    if (!best || best.sessionCount === 0) return null
-    if (distanceM && best.distanceM && distanceM > best.distanceM) return `NEW RECORD · LONGEST ${formatDistance(distanceM, metric).toUpperCase()}`
-    if (best.durationSec && values.durationSec > best.durationSec) return `NEW RECORD · LONGEST TIME ${formatEntryTime(values.durationSec)}`
-    return null
+    const entry: SetValues = { reps: null, weightKg: null, addedWeightKg: null, durationSec: values.durationSec, distanceM, indoor: null }
+    const live = liveRecordSet(records.byExercise?.[exercise.id] ?? EMPTY_BESTS, [entry], 'cardio', false, metric)
+    if (!live) return null
+    const type = live.types[0]
+    return recordHeadline({ type, value: type === 'distance' ? (distanceM ?? 0) : values.durationSec, reps: null }, 'cardio', metric)
   }
 
   const save = async () => {
@@ -200,8 +199,6 @@ export function CardioSheet(_props: { tab: TabId; params: Record<string, string 
       weekStart: weekStartOf(day),
       status: 'pending',
     }
-    // The next entry compares against this one at once, also when it is only queued
-    applyWorkoutToRecords(userId, [{ exerciseId: exercise.id, sets: [{ reps: null, weightKg: null, addedWeightKg: null, durationSec: set.duration_sec, distanceM, indoor: set.indoor }] }], day)
     const { queued, sending } = saveToOutbox(item)
     const result = await sending
     setSaving(false)
@@ -209,11 +206,13 @@ export function CardioSheet(_props: { tab: TabId; params: Record<string, string 
       setError(SHEET_ERROR)
       return
     }
+    // Merged only now that the entry exists (queued or saved), so the next entry compares against it
+    applyWorkoutToRecords(userId, [{ exerciseId: exercise.id, sets: [{ reps: null, weightKg: null, addedWeightKg: null, durationSec: set.duration_sec, distanceM, indoor: set.indoor }], cardioMetric: metric }], day)
     markWorkoutSaved(payload.id, weekStartOf(day))
     memory = null
     const spoken = `${exercise.name} saved: ${distanceM ? `${describeDistance(distanceM, metric)} in ` : ''}${describeTime(values.durationSec)}.`
-    setSaved(record ? `${spoken} ${record.toLowerCase().replace('new record · ', 'New record: ')}.` : spoken)
-    setRecordText(record)
+    setSaved(record ? `${spoken} New record: ${record.toLowerCase()}.` : spoken)
+    setRecordText(record ? `NEW RECORD · ${record.toUpperCase()}` : null)
     timer.current = setTimeout(() => closeSheet(), (record ? sequence.cardio.prHold : sequence.focus.savedHold) * 1000)
   }
 
