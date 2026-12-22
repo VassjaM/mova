@@ -888,8 +888,10 @@ begin
 
   t := 'FV7 RLS on, anon without privileges';
   select count(*) into n from pg_class where oid = 'public.exercise_favourites'::regclass and relrowsecurity;
-  select count(*) into n2 from information_schema.role_table_grants
-  where table_schema = 'public' and table_name = 'exercise_favourites' and grantee = 'anon';
+  -- has_*_privilege sees every grant, also those hidden from information_schema (spec 13 review N6)
+  select (has_table_privilege('anon', 'public.exercise_favourites', 'SELECT,INSERT,UPDATE,DELETE')::int
+        + has_any_column_privilege('anon', 'public.exercise_favourites', 'SELECT,INSERT,UPDATE')::int
+        + has_function_privilege('anon', 'public.set_exercise_favourite(uuid, boolean)', 'EXECUTE')::int) into n2;
   res := res || array[t, (n = 1 and n2 = 0)::text, format('rls %s; anon grants %s', n, n2)];
 
   -- write the results (back as the editor's own role: every sub-transaction above was rolled back)
