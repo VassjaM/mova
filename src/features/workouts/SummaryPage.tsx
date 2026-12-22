@@ -353,7 +353,7 @@ export default function SummaryPage() {
             </p>
           ) : null}
         </div>
-        <SummaryBlob username={profile.username} mood={blobMood} wowAt={recordRows.length > 0 ? lastTileDelay + sequence.progress.recordsAfter : undefined} />
+        <SummaryBlob username={profile.username} mood={blobMood} wowAt={recordRows.length > 0 ? lastTileDelay + sequence.progress.recordsAfter - sequence.focus.headlineDelay : undefined} />
       </header>
 
       {sets === 0 ? (
