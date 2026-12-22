@@ -18,7 +18,7 @@ export function CrewIntroCard({ onDismiss, onSettings }: { onDismiss: () => void
           ))}
         </ul>
         <p className="type-body-m text-text-mid">{NEVER_SHARED}</p>
-        <p className="type-body-m text-text-mid">You can stop sharing in Profile. Then you see only names here too.</p>
+        <p className="type-body-m text-text-mid">You can stop sharing in Settings. Then you see only names here too.</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="s" onClick={onDismiss}>
             GOT IT

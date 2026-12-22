@@ -19,7 +19,6 @@ import { reloadCrew } from '../crew/useCrew'
 import { versionLabel } from '../../lib/version'
 import { useDraft } from '../workouts/draft'
 import { useOutbox } from '../workouts/outbox'
-import { currentEntry, formatKg, useBodyWeightLog } from './bodyWeight'
 
 function LogoutIcon() {
   return (
@@ -30,7 +29,10 @@ function LogoutIcon() {
   )
 }
 
-/** Profile sheet (spec 05 §9.8): identity, display name, password, log out. No primary button. */
+/**
+ * Settings sheet (spec 13 §6.4; the `profile` route of spec 05 §9.8): identity, then NAME, CREW, WORKOUT, ACCOUNT
+ * and, for the admin, ADMIN. No primary button. Body weight lives in Me → SETUP.
+ */
 export function ProfileSheet(_props: { tab: TabId; params: Record<string, string | undefined> }) {
   const { userId, email, profile } = useSignedIn()
   const { setProfile, logout } = useAuth()
@@ -46,10 +48,7 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
   const [savingPassword, setSavingPassword] = useState(false)
   const [changed, flashChanged] = useFlash()
 
-  // Body weight lives in its own sheet now (spec 07 §4.9); the row only shows the current value
   const { openSheet } = useShell()
-  const weightLog = useBodyWeightLog(userId)
-  const weightNow = currentEntry(weightLog.entries)
   const prefs = usePrefs()
   const localDraft = useDraft(userId)
   const queued = useOutbox()
@@ -121,6 +120,7 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
         <p className="type-body-m text-text-mid [overflow-wrap:anywhere]">{email}</p>
       </div>
 
+      {/* NAME: the field's own label is the section heading */}
       <form noValidate onSubmit={(e) => void saveName(e)} className="flex flex-col gap-3">
         <TextField
           label="Name"
@@ -139,11 +139,10 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
         </span>
       </form>
 
-      <Button variant="secondary" size="m" className="w-full" onClick={() => openSheet('body-weight', undefined, { from: { sheet: 'profile' } })}>
-        Body weight · {weightNow ? `${formatKg(weightNow.kg)} kg` : 'Not set'} ›
-      </Button>
-
-      <div className="flex flex-col gap-2">
+      <section className="flex flex-col gap-2" aria-labelledby="settings-crew">
+        <h3 id="settings-crew" className="type-label text-text-mid">
+          CREW
+        </h3>
         <Switch label="Share my training with the crew" checked={sharing} onChange={(v) => void saveSharing(v)} />
         <ul className="type-body-s flex flex-col gap-0.5 text-text-mid">
           {SHARED_ITEMS.map((item) => (
@@ -163,33 +162,12 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
         <Button variant="secondary" size="m" className="w-full" onClick={() => openSheet('member', profile.username, { from: { sheet: 'profile' } })}>
           SEE WHAT THEY SEE ›
         </Button>
-      </div>
+      </section>
 
-      <form method="post" action="#" noValidate onSubmit={(e) => void changePassword(e)} className="flex flex-col gap-3">
-        {/* Tells Safari which Keychain entry the new password belongs to */}
-        <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
-        <TextField
-          label="New password"
-          name="new-password"
-          type={visible ? 'text' : 'password'}
-          autoComplete="new-password"
-          passwordRules="minlength: 8;"
-          minLength={8}
-          hint="At least 8 characters."
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={passwordError}
-          trailing={<VisibilityToggle visible={visible} onToggle={() => setVisible((v) => !v)} />}
-        />
-        <Button type="submit" variant="secondary" size="m" disabled={password.length === 0 && !changed} loading={savingPassword}>
-          <MorphLabel active={changed} idle="CHANGE PASSWORD" done="CHANGED" />
-        </Button>
-        <span className="sr-only" aria-live="polite">
-          {changed ? 'Password changed' : ''}
-        </span>
-      </form>
-
-      <div className="flex flex-col gap-2">
+      <section className="flex flex-col gap-2" aria-labelledby="settings-workout">
+        <h3 id="settings-workout" className="type-label text-text-mid">
+          WORKOUT
+        </h3>
         <Switch
           label="Tap to log instead of hold"
           hint="Hold to log stays safer against accidental sets."
@@ -202,28 +180,68 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
           checked={prefs.showTimes}
           onChange={(v) => setPref('showTimes', v)}
         />
-      </div>
+      </section>
 
-      <div className="flex flex-col gap-2">
-        {hasLocalWork ? (
-          <>
-            <p className="type-body-s text-text-mid">You have a workout in progress on this phone. Logging out deletes it.</p>
-            <ArmedButton
-              label="LOG OUT"
-              armedLabel="TAP AGAIN: DELETES YOUR WORKOUT"
-              variant="secondary"
-              size="m"
-              className="w-full"
-              icon={<LogoutIcon />}
-              onConfirm={() => void logout()}
-            />
-          </>
-        ) : (
-          <Button variant="secondary" size="m" className="w-full" icon={<LogoutIcon />} onClick={() => void logout()}>
-            LOG OUT
+      <section className="flex flex-col gap-3" aria-labelledby="settings-account">
+        <h3 id="settings-account" className="type-label text-text-mid">
+          ACCOUNT
+        </h3>
+        <form method="post" action="#" noValidate onSubmit={(e) => void changePassword(e)} className="flex flex-col gap-3">
+          {/* Tells Safari which Keychain entry the new password belongs to */}
+          <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
+          <TextField
+            label="New password"
+            name="new-password"
+            type={visible ? 'text' : 'password'}
+            autoComplete="new-password"
+            passwordRules="minlength: 8;"
+            minLength={8}
+            hint="At least 8 characters."
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={passwordError}
+            trailing={<VisibilityToggle visible={visible} onToggle={() => setVisible((v) => !v)} />}
+          />
+          <Button type="submit" variant="secondary" size="m" disabled={password.length === 0 && !changed} loading={savingPassword}>
+            <MorphLabel active={changed} idle="CHANGE PASSWORD" done="CHANGED" />
           </Button>
-        )}
-      </div>
+          <span className="sr-only" aria-live="polite">
+            {changed ? 'Password changed' : ''}
+          </span>
+        </form>
+
+        <div className="flex flex-col gap-2">
+          {hasLocalWork ? (
+            <>
+              <p className="type-body-s text-text-mid">You have a workout in progress on this phone. Logging out deletes it.</p>
+              <ArmedButton
+                label="LOG OUT"
+                armedLabel="TAP AGAIN: DELETES YOUR WORKOUT"
+                variant="secondary"
+                size="m"
+                className="w-full"
+                icon={<LogoutIcon />}
+                onConfirm={() => void logout()}
+              />
+            </>
+          ) : (
+            <Button variant="secondary" size="m" className="w-full" icon={<LogoutIcon />} onClick={() => void logout()}>
+              LOG OUT
+            </Button>
+          )}
+        </div>
+      </section>
+
+      {profile.role === 'admin' ? (
+        <section className="flex flex-col gap-2" aria-labelledby="settings-admin">
+          <h3 id="settings-admin" className="type-label text-text-mid">
+            ADMIN
+          </h3>
+          <Button variant="secondary" size="m" className="w-full" onClick={() => openSheet('invites', undefined, { from: { sheet: 'profile' } })}>
+            Invites ›
+          </Button>
+        </section>
+      ) : null}
 
       {/* Not animated, not interactive (spec 10 §8.2) */}
       <p className="type-body-s text-center text-text-low">{versionLabel()}</p>

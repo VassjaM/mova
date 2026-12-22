@@ -395,10 +395,10 @@ The muscle chip row is **removed**. RECENT is **replaced** by MOST USED (Q2).
 | Part | Spec |
 |---|---|
 | Which boxes | One per muscle group that has ≥ 1 exercise in the picker's rows, in `muscle_groups.sort_order`; then **OTHER** for custom exercises without a group (only if any); **CARDIO** last (wide layout) |
-| Grid | CSS grid, `grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr))`, gap `--stack-gap` (12 px). Compact = 2 columns; side sheet on medium+ = 3 columns. A lonely last strength box spans the full row (`grid-column: 1 / -1`) |
-| Strength box | `<button>` with the `Card pressable nested` look (`--surface-2` on the sheet's `--surface-1`, radius-l, press = scale 0.98 + `--surface-3`, existing). Min height **64 px**. Left: group label `type-display-xs` (Bebas 24, uppercase; must not wrap at 2 columns on 375 px; longest labels "SHOULDERS" / "FULL BODY"). Right: exercise count `label` tabular `--text-low` |
+| Grid | CSS grid, `grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr))`, gap `--stack-gap`. **2 columns in every sheet** (bottom and side sheets are ≤ 480 px wide, so 3 columns never fit; review 13 S4). A lonely last strength box always spans the full row (`grid-column: 1 / -1`) |
+| Strength box | `<button>` with the `Card pressable nested` look (`--surface-2` on the sheet's `--surface-1`, radius-l, press = scale 0.98 + `--surface-3`, existing). Min height **64 px**. Left: group label `type-display-xs` (Bebas 24, uppercase; must not wrap at 2 columns on 375 px; longest labels "SHOULDERS" / "FULL BODY"). Right: a **24 px column** with the badge slot (always reserved, so nothing shifts and the badge never covers the label; review 13 S5) and the exercise count `label` tabular under it, `--text-mid` (`--text-low` at 0) |
 | CARDIO box | Full width, min height **72 px**, same look; under the label one `body-s` `--text-low` line with the first three activity names in catalog order + " · +7" |
-| Picked badge | When ≥ 1 exercise of that group is selected: a 24 px chalk disc (`--primary`, `--primary-ink`, `label` tabular) with the count, before the exercise count. Animation V2 (§8) |
+| Picked badge | When ≥ 1 exercise of that group is selected: a 24 px chalk disc (`--primary`, `--primary-ink`, `label` tabular) with the count, in the reserved slot above the exercise count. Animation V2 (§8) |
 | Mode `add` | Count shows only exercises not already in the workout; a group whose exercises are all in the workout still shows (count "0", `--text-low`), tapping it lists them as IN WORKOUT |
 | aria | `aria-label="Chest, 8 exercises, 2 picked"` (no "picked" part at 0) |
 
@@ -423,7 +423,7 @@ Unchanged matching (name and group label, NFD, case-insensitive). While the fiel
 
 #### 6.1.8 View and pick memory (Q5)
 - The view lives in component state. **Not in the URL:** `SheetHost` keys a sheet by its path, and a pushed `?group=` entry would make the sheet's own close (`navigate(-1)`) step back to the home view instead of closing. One level, no history entries inside a sheet (spec 02 §6.1).
-- A module-level memory per picker use (`start`, `add`; not the routine editor, which has its own unsaved state) keeps `{ selected, planned, repeatOf, routine, view, query }` when the picker unmounts without submitting; the next mount restores it. Cleared on START / ADD, on logout, and when a workout draft is created elsewhere. Memory only, no localStorage: a reload starts empty. START FROM stays hidden while a restored selection exists (as today with a selection).
+- A module-level memory per picker use keeps `{ selected, planned, repeatOf, routine, view, query }` when the picker unmounts without submitting; the next mount restores it. **The caller passes the key** (`memoryKey` prop): the start sheet `"start"`, the add sheet `"add:<draftId>"` (so picks of one workout never show in another), the routine editor **none** (it has its own unsaved state). Cleared on START / ADD (that key), on logout and session end (all keys); stale `add:` keys are dropped when a draft is cleared or created. (A draft is only ever created by the start sheet's START, which already forgets `start`.) Memory only, no localStorage: a reload starts empty. START FROM stays hidden while a restored selection exists (as today with a selection).
 
 #### 6.1.9 Scroll and focus
 - Into a group / favourites / all: the sheet body scrolls to its top **instantly before** V1 starts; focus moves to the heading (`preventScroll`).
@@ -454,8 +454,8 @@ SHOW ALL EXERCISES, the filter chip row and the inline archived list are **remov
 | Boxes | The same grid (§6.1.4) without picked badges; under each label `label-s` `--text-low` "5 TRAINED" (hidden at 0); count right |
 | ARCHIVED | Only with archived own exercises: `ghost m` "ARCHIVED · 2" under the grid → view **archived** (A–Z). Fetched once when the sheet opens (`fetchArchivedExercises`, existing). No star on archived rows |
 | Group view | ‹ GROUPS + heading as §6.1.5. **Browse row:** a row container with two sibling buttons: (1) the main button (name `title-s`, meta `body-s` "14 sessions · best 102.5 × 3" / "Not done yet", relative date, chevron `›` `--text-low`), (2) the **star button** (§6.5.2) at the right edge. Order: trained (last session newest first, spec 07 rule), then NOT DONE YET A–Z |
-| Row tap | Swap to `exercise/:id` with `state.from = { sheet: 'exercises', group }` (spec 07 §3.1 precedent) |
-| Exercise detail | Shows **‹ EXERCISES** (`ghost s`) when `from.sheet === 'exercises'`; it swaps back with `state.restore = { group }`, and the sheet opens in that view |
+| Row tap | Swap to `exercise/:id` with `state.from = { sheet: 'exercises', search: '?view=<key>' }` (spec 07 §3.1 precedent); `<key>` = `home`, `group:<groupKey>`, `favourites`, `archived` (URL-encoded) |
+| Exercise detail | Shows **‹ EXERCISES** (`ghost s`) when `from.sheet === 'exercises'`; it swaps back (replace, no history entry) to `exercises?view=<key>`, and the sheet opens in that view (`viewFromKey`, unknown keys → home). Also works as a deep link and after a reload. Changed from `state.restore` in review 13 (deviation 2) |
 | No footer | Browse only; no primary button |
 | Loading / offline | Catalog + records caches at once; without both: placeholders / "Can't load exercises. Check your connection." + TRY AGAIN |
 
@@ -480,7 +480,7 @@ Why a grouped list and not cards: the stats are cards; a grouped list reads as "
 | Entry 2 | Last element on Me: **SETTINGS** (`secondary m`, full width, gear icon) |
 | Removed | The **Profile** and **Invites** cards on Me |
 | Content order | Identity (avatar, @username, email) → **NAME** → **CREW** (sharing switch, shared list, never-shared line, SEE WHAT THEY SEE) → **WORKOUT** (Tap to log, Times and rest timer) → **ACCOUNT** (password, LOG OUT with the existing draft warning) → **ADMIN** (only for `role = 'admin'`: **Invites ›** `secondary m`, swaps to `invites` with `state.from = { sheet: 'profile' }`, shows **‹ SETTINGS**) → version line |
-| Section headings | `label` `--text-mid` `<h3>` ("NAME", "CREW", "WORKOUT", "ACCOUNT", "ADMIN"), `--section-gap` between sections |
+| Section headings | `label` `--text-mid` `<h3>` ("CREW", "WORKOUT", "ACCOUNT", "ADMIN"), `--section-gap` between sections. **NAME has no own heading:** it is one field whose visible label "Name" is the heading (a heading over a field labelled "Name" would print the word twice; review 13 deviation 4) |
 | Body weight row | **Removed** from Settings (it lives in SETUP and on the dashboard tile) |
 | Back labels | "‹ PROFILE" labels of sheets opened from here read **"‹ SETTINGS"** |
 | Crew privacy texts | Unchanged. Favourites are not added to "What your crew sees" because the crew never sees them; no new line |
@@ -505,12 +505,12 @@ A per-member mark on one exercise (global or own, strength or cardio). It change
 1. Tap → the star changes **at once** (V9) and every list (picker, Exercises sheet, LOG CARDIO) updates through the shared store.
 2. The wish is written to a per-user queue `mova.favouritesQueue` (`{ userId, ops: { [exerciseId]: boolean } }`; a second tap on the same exercise overwrites the first, so toggling on-off-on sends one call).
 3. The queue is sent with `rpc('set_exercise_favourite', { p_exercise_id, p_favourite })`, one op at a time, **right away** and again by the existing `OutboxSync` triggers (signed in, `online`, page visible).
-4. Success → the op is removed (only if it was not changed meanwhile) and the cache `mova.favourites` is updated.
+4. Success → the cache `mova.favourites` is updated (created if missing, so the star never flickers off) and the op is removed (only if it was not changed meanwhile). Every read carries a **generation**; a settled op bumps it, so a read that started earlier is dropped instead of overwriting the newer state. A tap while a flush runs triggers one more pass right after it (review 13 S2).
 5. Network trouble, timeout, 5xx, paused project, expired session → the op stays; no message (the star already shows the wish; the next trigger retries).
 6. Refused by the server (4xx: RLS `42501`, `22023`/`P0001` invalid input) → the op is dropped silently and the list is re-read, so the star falls back to the server state. Happens only for exercises the member can no longer see.
 7. Reading: `select exercise_id from exercise_favourites` (RLS returns own rows) once per app session when the start sheet, the Exercises sheet or LOG CARDIO opens (with the existing records refresh), and after every successful flush. Visible set = server cache with queued ops applied on top.
 8. Table missing (1.4.0 client before the migration ran, PostgREST `PGRST205` / `42P01`): treated as "no favourites", ops stay queued, no error shown.
-9. Logout (manual): cache and queue are cleared (like the outbox, `clearWorkoutData`). Session ending by itself: the cache is cleared with the other caches, the queue stays for the same user (like the outbox).
+9. Logout (manual): cache and queue are cleared (like the outbox, `clearWorkoutData`). Session ending by itself: the cache is cleared with the other caches, the queue stays for the same user (like the outbox). In both cases the "read once per session" flag is reset (`clearWorkoutCaches`), so the next sign-in reads the favourites again without a reload (review 13 S3; the records flag likewise).
 
 #### 6.5.5 Where favourites show
 
@@ -601,7 +601,7 @@ browse: {
 | V7 | Exercises ⇄ exercise detail, Settings ⇄ Invites / member | Row / button | existing sheet swap M14 (body opacity crossfade) | `fast` | `snappy` | same |
 | V8 | Me: EXERCISES, SETUP, gear, SETTINGS | – | **none** (Me is visited often) | – | – | – |
 | V9 | **Star on** | Star / FAVOURITE tap that turns it on | filled star: opacity 0 → 1 + `scale` `starFrom` → 1, origin center; the outline is removed at once. **Star off:** instant swap (exit faster than enter) | `fast` | `snappy` | instant swap (fill change only) |
-| V10 | **LOG CARDIO form ⇄ activities** | ALL ACTIVITIES, ‹ BACK, chip in the activities view | same as V1 (deeper = activities from the right; back from the left); the existing C4 input crossfade runs after it when the activity changed | `base` | `snappy` | opacity only, `fast` |
+| V10 | **LOG CARDIO form ⇄ activities** | ALL ACTIVITIES, ‹ BACK, chip in the activities view | same as V1 (deeper = activities from the right; back from the left); when the activity changed, the existing C4 input crossfade runs **inside** it (same moment, nested opacity, reads as one fade-in; review 13) | `base` | `snappy` | opacity only, `fast` |
 | V11 | FAVOURITES section appears / disappears in an open list | Star on / off while a list is open | **none** (the section is built from the store; a layout jump in a list you are editing is clearer than a height animation) | – | – | – |
 
 **Quality gate (0.25× in `/dev/ui` and on device):** V1 / V10 never show two views at once; the scroll reset happens before the first frame (no visible jump); direction matches depth; a tap during a running V1 retargets without a flash; V2 and V9 never scale from 0; V9 is never gold.
@@ -721,11 +721,12 @@ Notes for the coder: keep the file re-runnable (`if not exists`, `drop policy if
 - `src/features/cardio/activities.ts`:
   - `CARDIO_CATEGORIES` (D5: `{ key, label, slugs[] }[]`) and `groupActivities(cardioRows)` → ordered groups incl. MORE and YOURS.
   - `quickActivities(cardioRows, favourites, bests, lastSets, preselectedId, today, limit = 4)` (§6.6.2).
-- `src/features/exercises/favourites.ts` (logic part, testable without the network): `applyOps(serverIds, ops)`, `setOp(queue, id, on)`, `settleOp(queue, id, sentValue)` (removes only if unchanged).
+- `src/features/exercises/favouritesLogic.ts` (pure, testable in node without Supabase or storage): `applyOps(serverIds, ops)`, `setOp(queue, id, on)`, `settleOp(queue, id, sentValue)` (removes only if unchanged). The store, queue and network part is `favourites.ts` (§11.3).
+- `src/features/cardio/catalogOrder.ts`: `catalogOrder(cardioRows)` (global slugs in seed order, own A–Z); used by the picker's CARDIO preview and by `activities.ts`, so `activities.ts` stays in the lazy LOG CARDIO chunk.
 
 ### 11.2 Components
 - `src/features/exercises/browse/GroupGrid.tsx` (tiles, both modes), `GroupHeader.tsx` (‹ GROUPS + heading), `useBrowseView.ts` (view state, scroll offset per view, focus targets, V1), `StarButton.tsx` (§6.5.2, V9; used in browse rows and, as a text variant, in the detail).
-- `ExercisePicker.tsx`: home / group / favourites / all views; chip row and RECENT removed; FAVOURITES + MOST USED; ★ in row meta; footer summary + ‹ GROUPS; memory (§6.1.8) in `pickerMemory.ts` (module-level `Map<'start' | 'add', Memory>`, cleared by logout and by draft creation).
+- `ExercisePicker.tsx`: home / group / favourites / all views; chip row and RECENT removed; FAVOURITES + MOST USED; ★ in row meta; footer summary + ‹ GROUPS; memory (§6.1.8) in `pickerMemory.ts` (module-level `Map<string, Memory>`, key passed by the caller as `memoryKey`: `"start"`, `"add:<draftId>"`, none for the routine editor; cleared by logout / session end, stale `add:` keys dropped with the draft).
 - `src/features/progress/ExerciseList.tsx`: 5 rows + ALL EXERCISES (filter, SHOW ALL and archived removed).
 - New `src/features/progress/ExercisesSheet.tsx` (lazy), registered in `sheets.ts` as `{ id: 'exercises', path: 'exercises', title: () => 'Exercises', load: … }`, added to the after-boot prefetch.
 - `ExerciseDetailSheet.tsx`: FAVOURITE toggle (§6.5.3); ‹ EXERCISES for `from.sheet === 'exercises'` (pass the view back).
@@ -808,7 +809,7 @@ Notes for the coder: keep the file re-runnable (`if not exists`, `drop policy if
 
 ## 14. Performance & bundle
 
-- The start sheet is eager (spec 10 §3), so the picker changes and the favourites store ship in the `/today` entry. **Budget: ≤ +3 kB gzip** for the entry (tiles, browse logic, picker memory, favourites store + sync, star button; the removed chip row and RECENT offset part of it). Record before / after in the PR (spec 12 §14 rule).
+- The start sheet is eager (spec 10 §3), so the picker changes and the favourites store ship in the `/today` entry. **Budget (amended after review 13): ≤ +4.5 kB gzip** for the entry vs 1.3.0 (43.33 kB). The first measurement of +2.92 kB missed a separate `useBrowseView` chunk that loads statically with the entry; the honest figure was ≈ +4.2 kB (47.53 kB). **Required trim:** `CreateExerciseForm` is loaded lazily by the picker (`React.lazy`, prefetched after boot with the lazy sheets; the CREATE button shows its normal loading state for the rare first-time wait). It only opens after a search without an exact match, and creating needs a connection anyway ("Can't create exercises offline"), so neither the first tap on START WORKOUT nor offline picking is affected. Everything else stays eager on purpose: boxes, views, favourites store and sync are what the first START WORKOUT tap renders, and must work offline. Record before / after in the PR (spec 12 §14 rule).
 - `ExercisesSheet` is lazy and joins the post-boot prefetch (spec 10 §3.3). The LOG CARDIO changes (`activities.ts`, activities view) live in the existing lazy `CardioSheet` chunk.
 - MOST USED, favourites rows, quick activities and tile counts are `useMemo` over cached arrays (≤ ~100 rows). One small extra request per session (favourites read), sent with the existing records refresh; star calls are one tiny RPC each.
 - SQL: the favourites read uses the primary key prefix (`user_id`); the insert policy's `exists` uses the exercises primary key.
@@ -860,7 +861,7 @@ Notes for the coder: keep the file re-runnable (`if not exists`, `drop policy if
 26. Gear and SETTINGS open the same sheet titled "Settings" at `/me/profile`; sections NAME, CREW, WORKOUT, ACCOUNT, ADMIN (admin only, with Invites ›); Crew's existing settings links still open it; sheets opened from it show "‹ SETTINGS".
 27. V1, V2, V9, V10 follow §8 incl. reduced motion; nothing on Me animates.
 28. All new targets ≥ 48 px; focus order and VoiceOver labels as §12; no gold anywhere new.
-29. `/today` entry grows ≤ 3 kB gzip; `ExercisesSheet` is lazy and prefetched; LOG CARDIO changes stay in its lazy chunk.
+29. `/today` entry grows ≤ 4.5 kB gzip (§14, amended after review 13) with `CreateExerciseForm` lazy in the picker; `ExercisesSheet` is lazy and prefetched; LOG CARDIO changes (`activities.ts`) stay in its lazy chunk.
 
 ## 18. Smoke tests (SQL, append to `supabase/snippets/smoke_test_all_in_one.sql`)
 

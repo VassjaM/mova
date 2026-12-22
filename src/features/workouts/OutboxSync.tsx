@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAuth } from '../auth/useAuth'
+import { flushFavourites } from '../exercises/favourites'
 import { flushOutbox } from './outbox'
 
 /**
@@ -12,7 +13,10 @@ export function OutboxSync() {
 
   useEffect(() => {
     if (!userId) return
-    const run = () => void flushOutbox(userId)
+    const run = () => {
+      void flushOutbox(userId)
+      void flushFavourites(userId)
+    }
     const onVisible = () => {
       if (!document.hidden) run()
     }

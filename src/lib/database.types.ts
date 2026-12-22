@@ -239,6 +239,13 @@ export type Database = {
         Update: { body_weight_kg?: number }
         Relationships: []
       }
+      exercise_favourites: {
+        Row: { user_id: string; exercise_id: string; created_at: string }
+        // user_id comes from the column default; written through set_exercise_favourite
+        Insert: { exercise_id: string }
+        Update: never
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -286,6 +293,10 @@ export type Database = {
       save_workout: {
         Args: { p_workout: Json }
         Returns: string
+      }
+      set_exercise_favourite: {
+        Args: { p_exercise_id: string; p_favourite: boolean }
+        Returns: undefined
       }
       last_sets: {
         Args: { p_exercise_ids?: string[] | null }
