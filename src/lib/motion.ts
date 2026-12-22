@@ -178,6 +178,9 @@ export const sequence = {
     // Performance (spec 16 section 7): living blobs running at once. Start value, tuned on the iPhone, never below 8
     maxRunning: 16,
     play: {
+      firstDelay: [4, 8], // s: random wait before the first scene once two crew blobs run
+      gap: [8, 20], // s: random wait between scenes (one scene at a time on the whole screen)
+      quietAfterInput: 2, // s: no scene starts this soon after a tap, scroll or swipe (or the crew hop)
       glanceShift: 14, // % of blob height the blob moves towards its vertical neighbour
       glanceTilt: 4, // deg, both heads cock towards each other
       lean: 12, // deg, horizontal neighbours lean towards each other
