@@ -4,7 +4,7 @@ import { hasHeroPlayed, useHeroEntrance, useMomentReveal, type RevealedMoment } 
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { markAppReady } from '../../app/splash'
 import { ButtonLink } from '../../components/ButtonLink'
-import { CLOSING_SEEDS, HERO_SEEDS } from './demoBlobs'
+import { CLOSING_POSE, CLOSING_SEEDS, HERO_POSES, HERO_SEEDS } from './demoBlobs'
 import { DemoBlob } from './DemoBlob'
 import { LandingMoments } from './LandingMoments'
 
@@ -64,7 +64,7 @@ export default function LandingPage() {
           </p>
           <div aria-hidden="true" className="flex items-center">
             {HERO_SEEDS.map((seed, index) => (
-              <DemoBlob key={seed} seed={seed} size="xs" surface="bg" data-hero-blob="" className={index > 0 ? '-ml-1.5' : ''} />
+              <DemoBlob key={seed} seed={seed} size="xs" pose={HERO_POSES[index]!} surface="bg" data-hero-blob="" className={index > 0 ? '-ml-1.5' : ''} />
             ))}
           </div>
         </div>
@@ -128,7 +128,7 @@ export default function LandingPage() {
           {/* "Your spot": five blobs and a free place (decorative) */}
           <div aria-hidden="true" className="flex items-center gap-2">
             {CLOSING_SEEDS.map((seed) => (
-              <DemoBlob key={seed} seed={seed} size="s" data-blob="" />
+              <DemoBlob key={seed} seed={seed} size="s" pose={CLOSING_POSE} data-blob="" />
             ))}
             <span data-blob="empty" className="relative inline-flex">
               {/* Same plain circle the Avatar draws without a name */}

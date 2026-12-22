@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Card } from '../../components/Card'
 import { ProgressRing } from '../../components/ProgressRing'
-import { CROWD_SEEDS } from './demoBlobs'
+import { CROWD_SEEDS, crowdPose } from './demoBlobs'
 import { DemoBlob } from './DemoBlob'
 import { HoldDemo } from './HoldDemo'
 
@@ -64,6 +64,7 @@ function CrewCrowd() {
                 key={index}
                 seed={CROWD_SEEDS[index]!}
                 size={size}
+                pose={crowdPose(index)}
                 surface="surface-1"
                 data-blob=""
                 data-crowd={index}

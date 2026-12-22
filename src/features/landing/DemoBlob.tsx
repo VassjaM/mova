@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 import { Avatar } from '../../components/Avatar'
+import type { DemoPose } from './demoBlobs'
 
 type Surface = 'bg' | 'surface-1'
 
@@ -16,12 +17,15 @@ const outlineClass: Record<Surface, string> = {
 export function DemoBlob({
   seed,
   size,
+  pose,
   surface,
   className = '',
   ...rest
 }: {
   seed: string
   size: ComponentProps<typeof Avatar>['size']
+  /** A still face baked into the static image (spec 16 Q10). */
+  pose: DemoPose
   /** Draw the separating outline; leave out when blobs do not overlap. */
   surface?: Surface
   className?: string
@@ -31,7 +35,7 @@ export function DemoBlob({
 }) {
   return (
     <span {...rest} className={`inline-flex rounded-full ${surface ? outlineClass[surface] : ''} ${className}`}>
-      <Avatar username={seed} size={size} />
+      <Avatar username={seed} size={size} expression={pose} />
     </span>
   )
 }
