@@ -12,6 +12,9 @@
 @custom-variant medium (@media (min-width: 768px) and (min-height: 500px));
 @custom-variant expanded (@media (min-width: 1280px) and (min-height: 500px));
 @custom-variant short (@media (max-height: 499px));
+/* Wrapped story card: wide and tall enough for a 9:16 card of at least phone width (spec 15 §5.8).
+   Keep in sync with --story-min-w and the Wrapped layout; CSS only, no JS tier. */
+@custom-variant story-stage (@media (min-width: 768px) and (min-height: 760px));
 
 html,
 body {
@@ -168,6 +171,53 @@ html:has(.action-bar) {
   width: 100%;
   max-width: var(--content-max);
   margin-inline: auto;
+}
+
+/*
+ * Hover fill for pressable rows without a card around them, for mouse devices only (spec 15 §7). It is a pseudo-element
+ * behind the content that reaches a little past the row, so text never moves and Flip or blob hops are not disturbed.
+ * Nothing here exists on a phone: iPhones report hover: none.
+ */
+@utility row-hover {
+  @media (hover: hover) and (pointer: fine) {
+    position: relative;
+    isolation: isolate;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline: calc(-1 * var(--row-hover-bleed));
+      z-index: -1;
+      border-radius: var(--radius-m);
+      background-color: transparent;
+      transition: background-color var(--dur-fast) ease;
+    }
+
+    &:hover::before {
+      background-color: var(--row-hover-bg);
+    }
+  }
+}
+
+/* The fill is one step lighter inside a card or a sheet, so it still shows on --surface-1 (spec 15 §7) */
+@media (hover: hover) and (pointer: fine) {
+  .card,
+  .sheet-body {
+    --row-hover-bg: var(--surface-2);
+  }
+}
+
+/*
+ * Auth screens push the form into the thumb zone with a flexible spacer; on medium and up the form is centred
+ * instead (spec 15 §5.10). Same as `flex-1` on a phone, so compact is unchanged.
+ */
+@utility thumb-spacer {
+  flex: 1 1 0%;
+
+  @variant medium {
+    flex: none;
+  }
 }
 
 /* Equal cards: 1 column on phones, more as the frame grows. min() keeps 320px screens from overflowing */
