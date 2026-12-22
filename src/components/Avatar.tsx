@@ -2,7 +2,7 @@ import { Blobatar } from '@blobatar/react'
 import 'blobatar/motion.css'
 import { expressionOf, type BlobPose } from '../features/blob/mood'
 
-type AvatarSize = 'xs' | 's' | 'm' | 'hero' | 'l' | 'xl'
+export type AvatarSize = 'xs' | 's' | 'm' | 'hero' | 'l' | 'xl'
 
 // hero (64 px) is the Today header blob (spec 16 §4.1)
 const pixels: Record<AvatarSize, number> = { xs: 24, s: 32, m: 40, hero: 64, l: 56, xl: 96 }

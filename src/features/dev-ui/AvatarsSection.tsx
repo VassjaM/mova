@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/Button'
 import { POSES, type BlobPose } from '../blob/mood'
+import { LivingStage } from './LivingStage'
 import { MoodTable } from './MoodTable'
 import { PlayStage } from './PlayStage'
 import { Caption, Note, Section } from './Section'
@@ -114,6 +115,8 @@ export function AvatarsSection() {
       </div>
 
       <PlayStage />
+
+      <LivingStage />
 
       <MoodTable />
     </Section>

@@ -572,3 +572,40 @@ html:has(.action-bar) {
 .sheet-body {
   --page-x: 20px;
 }
+
+/*
+ * Living blobs (spec 16 section 8). The idle loop, the pose morph and the gaze keep blobatar's own timings
+ * (third-party constants, spec 16 section 6.0); nothing here adds a duration or a curve.
+ * Paused = off screen, hidden, covered or over the cap: the pose stays, the loops hold still.
+ */
+.blob-paused .mo-root,
+.blob-paused .mo-root * {
+  animation-play-state: paused;
+}
+
+/*
+ * Still = "Animated blobs" off or reduced motion: the same declarations as blobatar's own reduced-motion block,
+ * so one code path covers both and the switch works without a reload. The doubled class beats the library's
+ * `.mo-root:hover` whatever the stylesheet order.
+ */
+.blob-still .mo-root.mo-root,
+.blob-still .mo-breathe,
+.blob-still .mo-bob,
+.blob-still .mo-eyes,
+.blob-still .mo-eye,
+.blob-still .mo-eye > * {
+  animation: none;
+  transition: none;
+}
+
+.blob-still .mo-bob > g:not(.mo-eyes) {
+  transition: none;
+}
+
+/* A blob you can tap: no iOS callout, no text selection, no grey tap flash */
+.blob-button {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}

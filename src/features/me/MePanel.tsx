@@ -1,15 +1,17 @@
 import type { CSSProperties } from 'react'
 import { useShell } from '../../app/ShellContext'
-import { Avatar } from '../../components/Avatar'
+import { LivingBlob } from '../../components/LivingBlob'
 import { Button } from '../../components/Button'
 import { nameOf } from '../auth/profileCache'
 import { useSignedIn } from '../auth/useAuth'
+import { useOwnMood } from '../blob/useOwnMood'
 import { useWeeklyGoal } from '../goals/useWeeklyGoal'
 import { currentEntry, formatKg, useBodyWeightLog } from '../profile/bodyWeight'
 import { StatsDashboard } from '../stats/StatsDashboard'
 import { splitOf } from '../routines/next'
 import { useRoutines } from '../routines/useRoutines'
 import { ExerciseList } from '../progress/ExerciseList'
+import { useRecentWorkouts } from '../workouts/useRecentWorkouts'
 import { dayMonth, weekStartOf } from '../workouts/week'
 import { useToday } from '../workouts/useToday'
 
@@ -27,7 +29,7 @@ interface SetupRow {
   onOpen: () => void
 }
 
-/** Me panel (spec 13 §4.3): header with gear, stats, the exercises, SETUP, then SETTINGS. Nothing here animates (V8). */
+/** Me panel (spec 13 §4.3): header with gear, stats, the exercises, SETUP, then SETTINGS. Nothing here animates (V8) except the living blob (spec 16: idle, taps; no entrance). */
 export function MePanel() {
   const { openSheet } = useShell()
   const { profile, userId } = useSignedIn()
@@ -36,6 +38,8 @@ export function MePanel() {
   const { routines, next } = useRoutines(userId, { refresh: false })
   const split = splitOf(routines)
   const weight = currentEntry(useBodyWeightLog(userId).entries)
+  // Same list and same rules as Today, so the blob wears the same face on both tabs
+  const mood = useOwnMood(userId, useRecentWorkouts(userId))
 
   const setup: SetupRow[] = [
     { key: 'goal', title: 'Weekly goal', meta: goal === null ? 'Not set' : `${goal} a week, every week`, onOpen: () => openSheet('goal') },
@@ -47,7 +51,7 @@ export function MePanel() {
     <div className="px-safe pt-safe">
       <div className="panel-frame flex flex-col gap-[var(--section-gap)]">
         <header className="relative flex flex-col items-start gap-3 medium:flex-row medium:items-end medium:gap-6">
-          <Avatar username={profile.username} size="xl" />
+          <LivingBlob username={profile.username} size="xl" mood={mood} label="Your blob" panel="me" own />
           <div className="min-w-0">
             <h1 id="title-me" tabIndex={-1} className="type-display-title text-text-hi [overflow-wrap:anywhere] [text-wrap:balance]">
               {nameOf(profile)}

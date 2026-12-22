@@ -162,6 +162,20 @@ export const sequence = {
   },
   // Crew play scenes (spec 16 §6.3). Moves are on the blob wrapper, in % of the blob's own size, so they read at 24 and 40 px.
   blob: {
+    // Tap reactions (BL3-BL7). Moves are on the blob wrapper (`transform` only).
+    pressSquash: [1.06, 0.92], // BL3: scaleX, scaleY while pressed
+    hopY: -6, // BL4: hop height in px
+    hopStretch: [0.97, 1.04], // BL4: scaleX, scaleY at the top of the hop
+    cheerHopY: -8, // BL7: a cheer hops a bit higher than a tap
+    wiggle: [0, 4, -4, 3, 0], // BL5: rotate keyframes in degrees (first value = start)
+    reactHold: 1.2, // s: a reaction face stays this long (BL4, BL5, BL7)
+    wowHold: 0.6, // s: "wow" before happy on a record (summary, spec 16 section 5.4)
+    rapidTaps: 3, // BL5: this many taps ...
+    rapidWindow: 1.5, // s: ... within this window = giggle
+    cycleReset: 4, // s: the BL4 cycle (happy, wink, happy) starts over after this long without a tap
+    cancelMove: 10, // px: pointer travel that cancels a press (BL3c)
+    // Performance (spec 16 section 7): living blobs running at once. Start value, tuned on the iPhone, never below 8
+    maxRunning: 16,
     play: {
       glanceShift: 14, // % of blob height the blob moves towards its vertical neighbour
       glanceTilt: 4, // deg, both heads cock towards each other

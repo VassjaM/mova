@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
 import { ArmedButton } from '../../components/ArmedButton'
-import { Avatar } from '../../components/Avatar'
+import { LivingBlob } from '../../components/LivingBlob'
 import { Button } from '../../components/Button'
 import { MorphLabel } from '../../components/MorphLabel'
 import { Switch } from '../../components/Switch'
@@ -115,7 +115,7 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
   return (
     <div className="flex flex-col gap-[var(--section-gap)] pb-2">
       <div className="flex flex-col items-center gap-2 text-center">
-        <Avatar username={profile.username} size="xl" animated />
+        <LivingBlob username={profile.username} size="xl" label="Your blob" own />
         <p className="type-label text-text-hi">@{profile.username}</p>
         <p className="type-body-m text-text-mid [overflow-wrap:anywhere]">{email}</p>
       </div>
@@ -179,6 +179,18 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
           hint="Rest timer after each set, workout clock and duration."
           checked={prefs.showTimes}
           onChange={(v) => setPref('showTimes', v)}
+        />
+      </section>
+
+      <section className="flex flex-col gap-2" aria-labelledby="settings-display">
+        <h3 id="settings-display" className="type-label text-text-mid">
+          DISPLAY
+        </h3>
+        <Switch
+          label="Animated blobs"
+          hint="Blobs breathe, blink, react and play. Off: they keep their faces but stay still."
+          checked={prefs.livingBlobs}
+          onChange={(v) => setPref('livingBlobs', v)}
         />
       </section>
 
