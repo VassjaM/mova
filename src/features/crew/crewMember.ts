@@ -28,6 +28,8 @@ export interface CrewDay {
 }
 
 export interface CrewRecord {
+  /** Cardio records only: how the distance is shown (km or m); null for strength. */
+  metric: CardioMetric | null
   /** Null for custom exercises: their names stay private. */
   exerciseName: string | null
   /** Exercise kind, so a 'duration' record reads 'Longest hold' or 'Longest time' (spec 12 F1). */
@@ -89,7 +91,8 @@ function parseRecord(raw: unknown): CrewRecord | null {
   const prType = str(raw.pr_type)
   const value = num(raw.value)
   if (date === null || prType === null || value === null || !PR_TYPES.includes(prType)) return null
-  return { exerciseName: str(raw.exercise_name), kind: str(raw.kind), date, prType: prType as CrewPrType, value, reps: num(raw.reps), previous: num(raw.previous) }
+  const metric = str(raw.metric)
+  return { exerciseName: str(raw.exercise_name), kind: str(raw.kind), metric: metric !== null && METRICS.includes(metric) ? (metric as CardioMetric) : null, date, prType: prType as CrewPrType, value, reps: num(raw.reps), previous: num(raw.previous) }
 }
 
 /** Null = the member does not exist (the RPC returned null) or the payload is not understood. */

@@ -49,10 +49,6 @@ function StatTile({ label, value, format }: { label: string; value: number; form
 
 const OWN_ACTIVITY = 'Own activity'
 
-/** Distances of these global activities are in metres; the record rows carry no metric, so the name decides. */
-const METRE_ACTIVITIES = new Set(['Swimming', 'Rowing machine'])
-const recordMetric = (name: string | null): CardioMetric => (name !== null && METRE_ACTIVITIES.has(name) ? 'm_pace100' : 'km_pace')
-
 const partOf = (c: CrewCardio): CardioPart => ({ name: c.exerciseName ?? OWN_ACTIVITY, metric: c.metric, entries: c.entries, distanceM: c.distanceM, durationSec: c.durationSec })
 
 /** Cardio part of a day row: "Running 5.2 km" / "25 min cardio"; a cardio-only day "Running 5.20 km · 28 min". */
@@ -64,7 +60,7 @@ function dayCardioText(cardio: readonly CrewCardio[], cardioOnly: boolean): stri
 
 /** Wording of a record by type and kind (spec 12 F1): hold vs time, distance. Others keep the shared wording. */
 function recordText(record: CrewRecord): { headline: string; was: string } {
-  const metric = recordMetric(record.exerciseName)
+  const metric: CardioMetric = record.metric ?? 'km_pace'
   if (record.prType === 'distance') {
     return {
       headline: `Longest ${formatDistance(record.value, metric)}`,
@@ -215,7 +211,7 @@ export function RecordsBlock({ records, today }: { records: readonly CrewRecord[
   )
 
   if (records.length === 0) return null
-    return (
+  return (
     <Block label="RECENT RECORDS">
       <ul ref={listRef} className="flex flex-col">
         {records.map((record, i) => {

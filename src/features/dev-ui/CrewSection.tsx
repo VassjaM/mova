@@ -94,10 +94,10 @@ const FAKE_DAYS: CrewDay[] = [
   { date: '2026-12-18', workouts: 1, sets: 0, liftedKg: 0, muscleGroups: [], cardio: [{ exerciseName: 'Running', metric: 'km_pace', entries: 1, distanceM: 5200, durationSec: 1710 }] },
 ]
 const FAKE_RECORDS: CrewRecord[] = [
-  { exerciseName: 'Bench press', kind: 'weighted', date: '2026-12-19', prType: 'weight', value: 70, reps: 5, previous: 67.5 },
-  { exerciseName: 'Running', kind: 'cardio', date: '2026-12-19', prType: 'distance', value: 12100, reps: null, previous: 10000 },
-  { exerciseName: 'Plank', kind: 'timed', date: '2026-12-18', prType: 'duration', value: 90, reps: null, previous: 60 },
-  { exerciseName: null, kind: 'bodyweight', date: '2026-12-08', prType: 'reps', value: 12, reps: null, previous: 10 },
+  { exerciseName: 'Bench press', kind: 'weighted', metric: null, date: '2026-12-19', prType: 'weight', value: 70, reps: 5, previous: 67.5 },
+  { exerciseName: 'Running', kind: 'cardio', metric: 'km_pace', date: '2026-12-19', prType: 'distance', value: 12100, reps: null, previous: 10000 },
+  { exerciseName: 'Plank', kind: 'timed', metric: null, date: '2026-12-18', prType: 'duration', value: 90, reps: null, previous: 60 },
+  { exerciseName: null, kind: 'bodyweight', metric: null, date: '2026-12-08', prType: 'reps', value: 12, reps: null, previous: 10 },
 ]
 const groupLabel = (key: string): string => key.charAt(0).toUpperCase() + key.slice(1)
 
