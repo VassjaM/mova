@@ -136,6 +136,22 @@ export const sequence = {
     tileY: 8, // W11: outro tile travel in px
     splitY: 8, // W5 split: character travel in px
   },
+  landing: {
+    enterY: 12, // L1: subline / actions travel in px
+    linesAfter: 0.04, // L1: poster lines start after the brand row
+    lineDelays: [0, 0.06, 0.1], // L1: the three poster lines (non-uniform)
+    restAfter: 0.2, // L1: subline and actions start this long after the entrance starts
+    restDelays: [0, 0.05, 0.09], // L1: subline, LOG IN, link row
+    revealY: 16, // L3: card travel in px
+    revealDelays: [0, 0.05, 0.09, 0.12, 0.14, 0.15], // L3: cards revealed together (non-uniform)
+    nudge: 0.15, // L5: first-reveal hint, share of the ring
+    demoReset: 1.2, // L5: the check stays this long before the demo resets
+    badgeScale: 0.9, // L6: NEW RECORD start scale (with opacity 0)
+    goldAfter: 0.08, // L6: gold colours in after the reveal starts
+    blobScale: 0.9, // L7: blob start scale (with opacity 0)
+    blobsAfter: 0.06, // L7: crowd / closing blobs start this long after their card's reveal starts
+    blobDelays: [0, 0.03, 0.05, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.21, 0.23, 0.25, 0.26], // L7 (non-uniform)
+  },
   sheet: {
     dismissMin: 0.16, // spec 02 §6.5: fastest drag-dismiss (= duration.fast, own name for the role)
     // dismiss max = duration.exit; snap back = duration.base .. duration.slow

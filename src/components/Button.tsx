@@ -20,6 +20,17 @@ const sizeClass: Record<ButtonSize, string> = {
   'icon-l': 'size-14 rounded-full',
 }
 
+/** Class string of a button; ButtonLink reuses it so a link looks exactly like a Button. */
+export function buttonClass(variant: ButtonVariant, size: ButtonSize): string {
+  return [
+    'pressable type-button inline-flex select-none whitespace-nowrap items-center justify-center gap-2',
+    // Disabled: no hover or press color change (focus and the swallowed click stay for keyboard users)
+    'aria-disabled:pointer-events-none',
+    variantClass[variant],
+    sizeClass[size],
+  ].join(' ')
+}
+
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
   variant?: ButtonVariant
   size?: ButtonSize
@@ -85,15 +96,7 @@ export function Button({
       onClick={handleClick}
       aria-disabled={inactive || undefined}
       aria-busy={loading || undefined}
-      className={[
-        'pressable type-button inline-flex select-none whitespace-nowrap items-center justify-center gap-2',
-        // Disabled: no hover or press color change (focus and the swallowed click stay for keyboard users)
-        'aria-disabled:pointer-events-none',
-        variantClass[variant],
-        sizeClass[size],
-        disabled ? 'opacity-40' : '',
-        className,
-      ].join(' ')}
+      className={[buttonClass(variant, size), disabled ? 'opacity-40' : '', className].join(' ')}
     >
       {/* Label stays in the layout while loading so the width is locked */}
       <span className={`inline-flex items-center gap-2 ${loading ? 'opacity-0' : ''}`}>
