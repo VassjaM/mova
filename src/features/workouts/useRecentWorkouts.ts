@@ -52,7 +52,8 @@ export const readRecentIds = (userId: string): Set<string> => new Set((readUserC
  * shown at once (stale-while-revalidate); it reloads after a save, an upload or a delete.
  */
 const requestFirstPage = () => supabase!.rpc('workout_summaries', { p_weeks: WEEKS_PER_PAGE })
-type FirstPage = ReturnType<typeof requestFirstPage>
+// A real promise: the Postgrest builder starts a NEW request on every .then, so it must be awaited exactly once here
+type FirstPage = Promise<Awaited<ReturnType<typeof requestFirstPage>>>
 
 // Today and Me both read this list (one for the ring, one for the blob's mood): concurrent INITIAL loads of the
 // same user share one request. A reload after a change (save, upload, delete, retry) always starts a fresh
@@ -60,9 +61,9 @@ type FirstPage = ReturnType<typeof requestFirstPage>
 let inFlight: { userId: string; startedAt: number; result: FirstPage } | null = null
 function firstPageRequest(userId: string, reload: boolean): { startedAt: number; result: FirstPage } {
   if (!reload && inFlight && inFlight.userId === userId) return inFlight
-  const request = { userId, startedAt: Date.now(), result: requestFirstPage() }
+  const request = { userId, startedAt: Date.now(), result: Promise.resolve(requestFirstPage()) }
   inFlight = request
-  void Promise.resolve(request.result).finally(() => {
+  void request.result.finally(() => {
     if (inFlight === request) inFlight = null
   })
   return request
