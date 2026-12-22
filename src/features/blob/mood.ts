@@ -23,18 +23,28 @@ export type CrewTagName = 'PR' | 'BACK AT IT' | 'ON FIRE' | 'NEW'
 /** A data rule, not a motion token: this many days without training = sleepy (spec 16 §5.2). */
 export const RESTING_DAYS_OWN = 7
 
-// Round, open eyes shifted up or down: a look, not a feeling (spec 16 §5.5).
-// Start values, tuned at the step-1 gate in /dev/ui.
-const glance = (edy: number, bdy: number): Expression => ({ ...idle, p: { ...idle.p, edy, bdy } })
+/** A library pose with some channels overridden. Same shape and colour, only the face channels move. */
+const tuned = (base: Expression, p: Partial<Expression['p']>): Expression => ({ ...base, p: { ...base.p, ...p } })
 
+// The library poses read too timid at 24-64 px on the iPhone (step-1 gate), so the faces are
+// exaggerated here as data. Limits, checked over 800 seeds: eyes stay inside the face ellipse
+// (reach < 1) and the two eyes keep a gap of 5 viewBox units, so nothing clips or fuses.
+// Still friendly: sleepy keeps level bars (tilt 0), nothing tilts or spreads towards sad or angry.
+// Old library values in brackets.
 const EXPRESSIONS: Record<BlobPose, Expression> = {
   idle,
-  happy,
-  sleepy,
-  wink,
-  wow: surprised,
-  glanceUp: glance(-2.2, -0.3),
-  glanceDown: glance(2.0, 0),
+  // bigger smile: wider, flatter arcs that ride higher (esx 1.72, esy 0.3, tilt 8, edy -1.5, bdy -2.2)
+  happy: tuned(happy, { esx: 1.9, esy: 0.26, tilt: 10, edy: -2.0, bdy: -3.0 }),
+  // heavier lids, sitting lower (esx 1.14, esy 0.22, edy 2.4, bdy 1.2)
+  sleepy: tuned(sleepy, { esx: 1.25, esy: 0.16, edy: 3.2, bdy: 1.8 }),
+  // left eye wide open, right eye a clear slit (esx 1.32, esy 0.76, esy2 -0.56, edy -0.6, bdy -1.1)
+  wink: tuned(wink, { esx: 1.45, esy: 0.9, esy2: -0.78, edy: -1.0, bdy: -1.6 }),
+  // bigger, higher eyes (esx 1.34, esy 1.2, edy -1.05, edx 0.5, bdy -1.4)
+  wow: tuned(surprised, { esx: 1.5, esy: 1.42, edy: -1.6, edx: 0.7, bdy: -2.0 }),
+  // Round, open eyes shifted far up or down: a look at the neighbour, not a feeling (spec 16 §5.5).
+  // Old: edy -2.2 / +2.0, bdy -0.3 / 0. Up also opens the eyes a little, down keeps them as they are.
+  glanceUp: tuned(idle, { edy: -4.2, bdy: -0.6, esy: 1.06 }),
+  glanceDown: tuned(idle, { edy: 5.0, bdy: 0.4 }),
 }
 
 /** Every pose in display order. */

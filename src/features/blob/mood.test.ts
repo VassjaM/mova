@@ -86,19 +86,21 @@ test('summaryMood: cheers happy, with a wow beat on records', () => {
   assert.deepEqual(summaryMood({ closed: false, sets: 4, hasRecords: true }), { face: 'happy', cheer: true, recordBeat: true })
 })
 
-test('glance poses only move the eyes and the body offset', () => {
+test('glance poses look clearly up or down and stay round and level', () => {
   const up = expressionOf('glanceUp').p
   const down = expressionOf('glanceDown').p
   const ident = expressionOf('idle').p
-  for (const [pose, edy] of [[up, -2.2], [down, 2.0]] as const) {
-    assert.equal(pose.edy, edy)
-    // Round, open eyes: scale, tilt and convergence stay at identity
-    assert.equal(pose.esx, ident.esx)
-    assert.equal(pose.esy, ident.esy)
+  assert.ok(up.edy <= -4 && down.edy >= 4)
+  for (const pose of [up, down]) {
+    // No tilt or convergence change: a look, not a feeling (never sad, never sleepy)
     assert.equal(pose.tilt, ident.tilt)
     assert.equal(pose.edx, ident.edx)
+    assert.ok(pose.esy >= ident.esy)
   }
-  assert.ok(up.edy < 0 && down.edy > 0)
+})
+
+test('sleepy keeps level bars (tilt 0), the lidded read', () => {
+  assert.equal(expressionOf('sleepy').p.tilt, 0)
 })
 
 test('every pose has an expression', () => {
