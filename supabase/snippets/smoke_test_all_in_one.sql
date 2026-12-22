@@ -1,4 +1,4 @@
--- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13): ALL IN ONE.
+-- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13), phase 10 (favourites, FV1-FV7): ALL IN ONE.
 -- Paste everything into the Supabase SQL Editor and press Run once. Result: one table with PASS / FAIL.
 -- Nothing is changed: every check runs in its own sub-transaction that is always rolled back.
 -- Fill in the 4 UUIDs and <MONDAY> in the declare block. Wrapped checks only pass inside the window (1 Dec - 31 Jan).
@@ -784,6 +784,113 @@ begin
     when others then ok := false; detail := sqlerrm;
   end;
   res := res || array[t, ok::text, detail];
+
+  ------------------------------------------------------------------ phase 10 (favourites, spec 13 §18)
+  -- Needs the migration 20261222001000_exercise_favourites.sql. Every check is rolled back.
+  t := 'FV1 anon cannot read or set favourites';
+  n := 0;
+  begin
+    set local role anon;
+    perform 1 from public.exercise_favourites;
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like 'permission denied%' then n := n + 1; end if; end;
+  begin
+    set local role anon;
+    perform public.set_exercise_favourite(ex, true);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like 'permission denied%' then n := n + 1; end if; end;
+  res := res || array[t, (n = 2)::text, n || ' of 2 denied'];
+
+  t := 'FV2 star and unstar are idempotent';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    perform public.set_exercise_favourite(ex, false);   -- clean start (A may have starred it for real)
+    perform public.set_exercise_favourite(ex, true);
+    perform public.set_exercise_favourite(ex, true);
+    select count(*) into n from public.exercise_favourites where exercise_id = ex;
+    perform public.set_exercise_favourite(ex, false);
+    perform public.set_exercise_favourite(ex, false);
+    select count(*) into n2 from public.exercise_favourites where exercise_id = ex;
+    ok := n = 1 and n2 = 0;
+    detail := format('rows after star x2: %s, after unstar x2: %s', n, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'FV3 only global or own exercises can be starred';
+  begin
+    n := 0;
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', b), true);
+    insert into public.exercises (name, kind) values ('FV3 Private press', 'weighted') returning id into ex2;
+    perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    begin   -- B's own exercise
+      perform public.set_exercise_favourite(ex2, true);
+    exception when others then if sqlerrm like '%row-level security%' then n := n + 1; end if; end;
+    begin   -- an id nobody has
+      perform public.set_exercise_favourite('00000000-0000-4000-8000-000000000000', true);
+    exception when others then if sqlerrm like '%row-level security%' then n := n + 1; end if; end;
+    perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', b), true);
+    perform public.set_exercise_favourite(ex2, true);   -- B may star its own
+    select count(*) into n2 from public.exercise_favourites where exercise_id = ex2;
+    ok := n = 2 and n2 = 1;
+    detail := format('refused for A: %s of 2; B''s own starred: %s', n, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'FV4 favourites are private: others cannot read or remove them';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    perform public.set_exercise_favourite(ex, true);
+    perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', b), true);
+    select count(*) into n from public.exercise_favourites where user_id = a;
+    delete from public.exercise_favourites where user_id = a;
+    perform public.set_exercise_favourite(ex, false);   -- B's unstar must not touch A's row
+    perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    select count(*) into n2 from public.exercise_favourites where exercise_id = ex;
+    ok := n = 0 and n2 = 1;
+    detail := format('A''s rows seen by B: %s; A''s row after B''s delete / unstar: %s', n, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'FV5 user_id is not insertable, no update';
+  n := 0;
+  begin   -- B tries to write a favourite for A
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', b), true);
+    insert into public.exercise_favourites (user_id, exercise_id) values (a, ex);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like 'permission denied%' then n := n + 1; end if; end;
+  begin   -- nobody may update
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    update public.exercise_favourites set created_at = now();
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then if sqlerrm like 'permission denied%' then n := n + 1; end if; end;
+  res := res || array[t, (n = 2)::text, n || ' of 2 denied'];
+
+  t := 'FV6 setter is invoker; no other function reads favourites';
+  select count(*) into n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+  where ns.nspname = 'public' and p.proname = 'set_exercise_favourite' and not p.prosecdef;
+  select count(*) into n2 from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+  where ns.nspname in ('public', 'private') and p.proname <> 'set_exercise_favourite'
+    and p.prosrc ~* 'exercise_favourites';
+  res := res || array[t, (n = 1 and n2 = 0)::text, format('invoker setter %s; other functions mentioning the table %s', n, n2)];
+
+  t := 'FV7 RLS on, anon without privileges';
+  select count(*) into n from pg_class where oid = 'public.exercise_favourites'::regclass and relrowsecurity;
+  select count(*) into n2 from information_schema.role_table_grants
+  where table_schema = 'public' and table_name = 'exercise_favourites' and grantee = 'anon';
+  res := res || array[t, (n = 1 and n2 = 0)::text, format('rls %s; anon grants %s', n, n2)];
 
   -- write the results (back as the editor's own role: every sub-transaction above was rolled back)
   for i in 1 .. array_length(res, 1) / 3 loop
