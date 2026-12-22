@@ -17,6 +17,8 @@ const option = (name, fallback) => {
 }
 const ref = option('ref', 'v1.5.0')
 const candidateRef = option('candidate', '') // a commit to check instead of the working tree
+const tag = option('tag', 'candidate') // names the build and failure folders, so two runs can go side by side
+const portBase = Number(option('port-base', '4181'))
 const routeFilter = option('routes', '')?.split(',').filter(Boolean)
 const browserFilter = option('browsers', 'webkit,chromium').split(',')
 const viewportFilter = option('viewports', '')?.split(',').filter(Boolean)
@@ -42,7 +44,7 @@ const CONCURRENCY = Number(option('concurrency', '3'))
 
 async function checkOne(browser, engineName, phone, route) {
   const label = `${engineName} ${phone.name} ${route.name}`
-  const base = path.join(OUT, 'failures', engineName, phone.name, route.name)
+  const base = path.join(OUT, 'failures', tag, engineName, phone.name, route.name)
   const before = failures.length
 
   // 1. Pixels, with motion reduced so blobs hold still (spec 16 §8). Both sides at the same time.
@@ -83,9 +85,9 @@ async function checkOne(browser, engineName, phone, route) {
 }
 
 const baselineDir = buildBaseline(ref)
-const candidateDir = buildCandidate(candidateRef)
-const baseline = await serve(baselineDir, 4181)
-const candidate = await serve(candidateDir, 4182)
+const candidateDir = buildCandidate(candidateRef, tag)
+const baseline = await serve(baselineDir, portBase)
+const candidate = await serve(candidateDir, portBase + 1)
 
 try {
   for (const engineName of browserFilter) {

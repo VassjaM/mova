@@ -77,8 +77,8 @@ export function buildBaseline(ref) {
 }
 
 /** The branch as it is on disk, or (with `ref`) a committed state, so a run can go on while the working tree changes. */
-export function buildCandidate(ref) {
-  const outDir = path.join(OUT, 'build-candidate')
+export function buildCandidate(ref, tag = 'candidate') {
+  const outDir = path.join(OUT, `build-${tag}`)
   if (ref) return buildRef(ref, outDir)
   viteBuild(REPO, outDir)
   return outDir
