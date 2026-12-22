@@ -46,6 +46,9 @@ export const PHONES = [
   { name: '844x390', width: 844, height: 390 },
 ]
 
+/** Wait after the first paint: entrances and one-off blob moments (BL7 cheer, 1.6 s) have ended by then. */
+const SETTLE_MS = Number(process.env.COMPACT_CHECK_SETTLE_MS ?? 3000)
+
 const MOCK_ENV = { ...process.env, VITE_SUPABASE_URL: MOCK_ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: MOCK_KEY }
 const VITE_BIN = path.join(REPO, 'node_modules', 'vite', 'bin', 'vite.js')
 
@@ -109,14 +112,16 @@ export async function openPage(browser, baseUrl, route, contextOptions, hooks = 
     for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value)
   }, storage)
   const page = await context.newPage()
-  await page.clock.setFixedTime(FROZEN_ISO)
+  // Time starts at the frozen date and then runs normally. A fixed Date would stop GSAP's ticker, and every
+  // entrance (login, landing, ...) would stay invisible in the screenshots.
+  await page.clock.install({ time: new Date(FROZEN_ISO) })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   hooks.onPage?.(page)
   await page.goto(baseUrl + route.url, { waitUntil: 'load' })
   await page.waitForSelector('#splash', { state: 'detached', timeout: 15_000 }).catch(() => {})
   await page.evaluate(() => document.fonts.ready)
-  await page.waitForTimeout(1000)
+  await page.waitForTimeout(SETTLE_MS)
   return { page, context, errors }
 }
 
