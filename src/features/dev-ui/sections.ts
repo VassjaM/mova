@@ -15,6 +15,7 @@ export const SECTIONS = [
   ['hold', 'Hold'],
   ['focus', 'Focus'],
   ['cardio', 'Cardio'],
+  ['browse', 'Browse'],
   ['progress', 'Progress'],
   ['crew', 'Crew'],
 ] as const

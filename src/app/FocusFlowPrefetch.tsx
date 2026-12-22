@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAuth } from '../features/auth/useAuth'
+import { prefetchCreateForm } from '../features/exercises/createFormLoader'
 import { prefetchSheets } from './sheets'
 import { whenSplashLeaving } from './splash'
 
@@ -23,6 +24,7 @@ export function FocusFlowPrefetch() {
       // A failed prefetch is harmless: the route shows its own TRY AGAIN state when it is really needed
       void import('../features/workouts/focusFlow').catch(() => {})
       prefetchSheets()
+      prefetchCreateForm()
     }
     void whenSplashLeaving().then(() => {
       if (cancelled) return

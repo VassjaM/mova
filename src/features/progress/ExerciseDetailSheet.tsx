@@ -4,7 +4,9 @@ import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
 import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
 import { fetchExercise, fetchCatalog, readCatalogCache, setExerciseArchived } from '../exercises/catalog'
+import { StarButton } from '../exercises/browse/StarButton'
 import { CreateExerciseForm } from '../exercises/CreateExerciseForm'
+import { toggleFavourite, useFavourites } from '../exercises/favourites'
 import type { CatalogExercise, MuscleGroup } from '../exercises/types'
 import { useSignedIn } from '../auth/useAuth'
 import { useToday } from '../workouts/useToday'
@@ -32,6 +34,7 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
   const [missing, setMissing] = useState(!UUID.test(id))
   const [groups, setGroups] = useState<MuscleGroup[]>(cached?.groups ?? [])
   const progress = useExerciseProgress(userId, id)
+  const favourites = useFavourites(userId)
 
   useEffect(() => {
     if (!UUID.test(id)) return
@@ -90,9 +93,11 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
         <p className="type-body-m text-text-mid">
           {exercise.kind === 'cardio' ? kindLabel : `${group} · ${kindLabel}`}
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           {own ? <span className="type-label-s text-text-mid">YOURS</span> : null}
           {archived ? <span className="type-label-s text-text-mid">ARCHIVED</span> : null}
+          {/* Archived exercises are in no list, so a favourite would never show (spec 13 §6.5.3) */}
+          {archived ? null : <StarButton variant="chip" on={favourites.has(id)} name={exercise.name} onToggle={(next) => toggleFavourite(userId, id, next)} />}
         </div>
       </div>
 

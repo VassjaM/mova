@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import type { TabId } from '../../app/tabs'
 import { readLastSetsCache, readRestSec } from '../exercises/catalog'
+import { refreshFavouritesOnce } from '../exercises/favourites'
 import { ExercisePicker, type PickResult } from '../exercises/ExercisePicker'
 import { useSignedIn } from '../auth/useAuth'
 import { refreshBodyWeightOnce } from '../profile/bodyWeight'
@@ -19,6 +20,7 @@ export function StartSheet(_props: { tab: TabId; params: Record<string, string |
     refreshBodyWeightOnce(userId)
     // All-time bests for the live PR chip (spec 07 §4.5)
     refreshRecordsOnce(userId)
+    refreshFavouritesOnce(userId)
   }, [userId])
 
   // A workout is already open on this device: continue it instead of starting another
@@ -37,5 +39,5 @@ export function StartSheet(_props: { tab: TabId; params: Record<string, string |
     navigate('/workout', { replace: true, state: { inApp: true } })
   }
 
-  return <ExercisePicker userId={userId} mode="start" onSubmit={start} />
+  return <ExercisePicker userId={userId} mode="start" memoryKey="start" onSubmit={start} />
 }

@@ -40,6 +40,11 @@ export async function loadRecords(userId: string): Promise<boolean> {
 
 let refreshedThisSession = false
 
+/** After a logout or an ended session: the next sheet that opens reads the records again. */
+export function resetRecordsSession(): void {
+  refreshedThisSession = false
+}
+
 /** Refreshes once per app session when online (Start sheet, summary); never blocks. */
 export function refreshRecordsOnce(userId: string): void {
   if (refreshedThisSession || !navigator.onLine) return

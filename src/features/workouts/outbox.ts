@@ -236,7 +236,8 @@ async function sendOne(item: OutboxItem): Promise<SendResult> {
     // Network trouble, timeouts, 5xx, a paused project or an expired session: keep waiting.
     // 401 (session refreshing) and PGRST202 (migration not run yet) always wait, whatever the code says.
     const code = error.code ?? ''
-    const waits = status === 401 || code === 'PGRST202'
+    // 408 / 429 (timeout, rate limit) say nothing about the workout: wait too
+    const waits = status === 401 || status === 408 || status === 429 || code === 'PGRST202'
     const serverRejected = !waits && (/^(P0001|23\d{3}|42501|22\d{3}|22P02)$/.test(code) || (status >= 400 && status < 500))
     if (!serverRejected) return 'pending'
     console.error('save_workout rejected', error)

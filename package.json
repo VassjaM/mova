@@ -1,13 +1,13 @@
 {
   "name": "mova",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "tsc -p tsconfig.test.json && node --test src/features/cardio/cardio.test.ts",
+    "test": "tsc -p tsconfig.test.json && node --test src/features/cardio/cardio.test.ts src/features/exercises/browse.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

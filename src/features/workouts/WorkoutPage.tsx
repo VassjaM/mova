@@ -148,7 +148,7 @@ export default function WorkoutPage() {
               clock={<ClockText startedAt={draft.startedAt} showTimes={prefs.showTimes} />}
             />
           ) : (
-            <ExercisePicker userId={userId} mode="add" existingIds={draft.exercises.map((e) => e.exerciseId)} onSubmit={onAdd} />
+            <ExercisePicker userId={userId} mode="add" memoryKey={`add:${draft.id}`} existingIds={draft.exercises.map((e) => e.exerciseId)} onSubmit={onAdd} />
           )}
         </SheetShell>
       ) : null}

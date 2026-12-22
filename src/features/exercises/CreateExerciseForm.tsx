@@ -32,15 +32,18 @@ interface Props {
   onCancel: () => void
   /** Edit mode (spec 07 §4.4.4): name and muscle group only; the type is fixed after creation. */
   editing?: CatalogExercise
+  /** Pre-selected chips when the form opens from a group view (spec 13 §6.1.5). */
+  initialGroup?: string | null
+  initialKind?: ExerciseKind
 }
 
 /** Custom exercise form of the picker (spec 06 §4.3): name, type, extra weight, muscle group. Needs a connection. */
-export function CreateExerciseForm({ userId, initialName, groups, existingNames, onCreated, onCancel, editing }: Props) {
+export function CreateExerciseForm({ userId, initialName, groups, existingNames, onCreated, onCancel, editing, initialGroup = null, initialKind = 'weighted' }: Props) {
   const [name, setName] = useState(editing?.name ?? initialName)
-  const [kind, setKind] = useState<ExerciseKind>(editing?.kind ?? 'weighted')
+  const [kind, setKind] = useState<ExerciseKind>(editing?.kind ?? initialKind)
   const [allowsAdded, setAllowsAdded] = useState(editing?.allowsAddedWeight ?? false)
   const [metric, setMetric] = useState<CardioMetric>('km_pace')
-  const [group, setGroup] = useState<string | null>(editing?.muscleGroup ?? null)
+  const [group, setGroup] = useState<string | null>(editing ? editing.muscleGroup : initialGroup)
   const [error, setError] = useState<string>()
   const [saving, setSaving] = useState(false)
 

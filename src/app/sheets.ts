@@ -10,7 +10,7 @@ export type SheetParams = Record<string, string | undefined>
 export type SheetComponent = ComponentType<{ tab: TabId; params: SheetParams }>
 
 export interface SheetDef {
-  id: 'member' | 'profile' | 'invites' | 'start' | 'workout' | 'goal' | 'body-weight' | 'exercise' | 'calendar' | 'routines' | 'routine' | 'cardio' // union grows per phase
+  id: 'member' | 'profile' | 'invites' | 'start' | 'workout' | 'goal' | 'body-weight' | 'exercise' | 'exercises' | 'calendar' | 'routines' | 'routine' | 'cardio' // union grows per phase
   /** React Router pattern relative to the tab. It must start with the id (openSheet builds the URL from it). */
   path: string
   title: (params: SheetParams) => string
@@ -24,13 +24,14 @@ export interface SheetDef {
 
 export const SHEETS: SheetDef[] = [
   { id: 'member', path: 'member/:username', title: (params) => memberTitle(params.username), load: () => import('../features/crew/MemberSheet').then((m) => m.MemberSheet) },
-  { id: 'profile', path: 'profile', title: () => 'Profile', load: () => import('../features/profile/ProfileSheet').then((m) => m.ProfileSheet) },
+  { id: 'profile', path: 'profile', title: () => 'Settings', load: () => import('../features/profile/ProfileSheet').then((m) => m.ProfileSheet) },
   { id: 'start', path: 'start', title: () => 'Start workout', Component: StartSheet },
   // The title comes from the cached Today list; until that is known it is just "Workout"
   { id: 'workout', path: 'workout/:id', title: (params) => (params.id && cachedWorkoutTitle(params.id)) || 'Workout', load: () => import('../features/workouts/WorkoutDetailSheet').then((m) => m.WorkoutDetailSheet) },
   { id: 'cardio', path: 'cardio', title: () => 'Log cardio', load: () => import('../features/cardio/CardioSheet').then((m) => m.CardioSheet) },
   { id: 'body-weight', path: 'body-weight', title: () => 'Body weight', load: () => import('../features/profile/BodyWeightSheet').then((m) => m.BodyWeightSheet) },
   { id: 'exercise', path: 'exercise/:id', title: (params) => (params.id && cachedExerciseName(params.id)) || 'Exercise', load: () => import('../features/progress/ExerciseDetailSheet').then((m) => m.ExerciseDetailSheet) },
+  { id: 'exercises', path: 'exercises', title: () => 'Exercises', load: () => import('../features/progress/ExercisesSheet').then((m) => m.ExercisesSheet) },
   { id: 'calendar', path: 'calendar', title: () => 'Calendar', load: () => import('../features/calendar/CalendarSheet').then((m) => m.CalendarSheet) },
   { id: 'routines', path: 'routines', title: () => 'Routines', load: () => import('../features/routines/RoutinesSheet').then((m) => m.RoutinesSheet) },
   { id: 'routine', path: 'routine/:id', title: (params) => (params.id === 'new' ? 'New routine' : 'Routine'), load: () => import('../features/routines/RoutineEditorSheet').then((m) => m.RoutineEditorSheet) },
