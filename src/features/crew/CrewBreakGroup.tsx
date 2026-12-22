@@ -46,7 +46,7 @@ export function CrewBreakGroup({ rows, open, onToggle, onOpenMember }: Props) {
               type="button"
               onClick={() => onOpenMember(row.username)}
               aria-label={`${row.is_me ? 'You' : displayName(row)}. Open`}
-              className="pressable flex min-h-14 w-full items-center gap-3 rounded-m px-1 text-left"
+              className="pressable row-hover flex min-h-14 w-full items-center gap-3 rounded-m px-1 text-left"
             >
               <LivingBlob username={row.username} size="s" ring={row.is_me} panel="crew" own={row.is_me} playList="break" />
               <span className="type-body-m min-w-0 truncate text-text-mid">{row.is_me ? 'You' : displayName(row)}</span>

@@ -325,7 +325,7 @@ export function BodyWeightSheet(_props: { tab: TabId; params: Record<string, str
                     type="button"
                     aria-label={spoken}
                     onClick={() => startEdit(entry)}
-                    className={`pressable flex min-h-14 w-full flex-col justify-center rounded-m px-1 text-left ${editing?.measuredOn === entry.measuredOn ? 'bg-surface-2' : ''}`}
+                    className={`pressable row-hover flex min-h-14 w-full flex-col justify-center rounded-m px-1 text-left ${editing?.measuredOn === entry.measuredOn ? 'bg-surface-2' : ''}`}
                   >
                     <span className="type-title-s tabular text-text-hi">{formatKg(entry.kg)} kg</span>
                     <span className="type-body-s text-text-low">{meta}</span>

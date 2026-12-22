@@ -62,7 +62,7 @@ export function ExerciseList({ userId }: { userId: string }) {
             const bests = byExercise?.[e.id]
             return (
               <li key={e.id}>
-                <button type="button" onClick={() => openSheet('exercise', e.id)} className="pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-m px-1 text-left">
+                <button type="button" onClick={() => openSheet('exercise', e.id)} className="pressable row-hover flex min-h-14 w-full items-center justify-between gap-3 rounded-m px-1 text-left">
                   <span className="flex min-w-0 flex-col">
                     <span className="type-title-s flex items-center gap-2 text-text-hi">
                       <span className="min-w-0 [overflow-wrap:anywhere]">{e.name}</span>

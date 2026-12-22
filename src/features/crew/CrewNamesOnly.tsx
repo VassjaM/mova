@@ -29,7 +29,7 @@ export function CrewNamesOnly({ rows, onOpenSelf, onSettings }: Props) {
         {rows.map((row) => (
           <li key={row.user_id}>
             {row.is_me ? (
-              <button type="button" onClick={onOpenSelf} aria-label="You. Open what your crew sees" className="pressable flex min-h-14 w-full items-center gap-3 rounded-m px-1 text-left">
+              <button type="button" onClick={onOpenSelf} aria-label="You. Open what your crew sees" className="pressable row-hover flex min-h-14 w-full items-center gap-3 rounded-m px-1 text-left">
                 <LivingBlob username={row.username} size="s" ring panel="crew" own playList="names" />
                 <span className="type-body-m min-w-0 truncate text-text-hi">{displayName(row)}</span>
                 <span className="type-label-s shrink-0 text-text-mid">YOU</span>

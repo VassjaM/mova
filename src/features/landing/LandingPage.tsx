@@ -11,7 +11,7 @@ import { LandingMoments } from './LandingMoments'
 const POSTER_LINES = ['SHOW UP.', 'LOG IT.', 'TOGETHER.']
 const RING_VALUE = 2 / 3
 
-const textLink = 'type-body-m inline-flex min-h-12 items-center text-text-mid underline underline-offset-4'
+const textLink = 'type-body-m inline-flex min-h-12 items-center text-text-mid underline underline-offset-4 hover:text-text-hi'
 
 /** Start page for signed-out visitors (spec 11). Public and anonymous: no Supabase request, no member data. */
 export default function LandingPage() {

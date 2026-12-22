@@ -61,7 +61,7 @@ export function ExerciseHistory({
             type="button"
             aria-label={`Workout on ${longDate(row.workout_date)}, ${row.set_count} ${row.set_count === 1 ? 'set' : 'sets'}. Open`}
             onClick={() => openSheet('workout', row.workout_id, { from: { sheet: 'exercise', param: exerciseId } })}
-            className="pressable flex w-full flex-col gap-1 rounded-m border-b border-line py-3 text-left"
+            className="pressable row-hover flex w-full flex-col gap-1 rounded-m border-b border-line py-3 text-left"
           >
             <span className="flex items-center justify-between gap-3">
               <span className="type-label text-text-mid">

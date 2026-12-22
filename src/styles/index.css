@@ -4,8 +4,15 @@
 @import './typography.css';
 @import './grain.css';
 
-/* Hover only for fine pointers: touch devices fire hover on tap (spec 01 §8) */
-@custom-variant hover (@media (hover: hover) and (pointer: fine) { &:hover });
+/* Hover only for fine pointers: touch devices fire hover on tap (spec 01 §8).
+   Block form with @slot: the one-line form with a nested rule is not valid and Tailwind dropped every hover: utility (spec 15 step 5). */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
 
 /* Layout tiers (spec 03 §3). Keep in sync with src/lib/layout.ts and the @media blocks in tokens.css.
    The height condition keeps a landscape phone compact, so it keeps its bar and swipe paging. */
