@@ -20,10 +20,11 @@ Released to production (https://mova-vm.vercel.app):
 | 7 – Wrapped | Data-driven December Wrapped (`wrapped/slides.json`, `themes.json`, `fixtures.json`), story player (tap / swipe / ‹ › / keys, no autoplay), share as 1080×1920 PNG with "MOVA · WRAPPED <year>", Today card only 1 Dec – 31 Jan (server refuses outside, device cache purged), demo below 3 workouts, `/wrapped/preview` all year. Side fix: admin can remove deleted-account / expired / revoked invites | `specs/09-wrapped.md` | `reviews/09-…` |
 | 8 – Polish (**v1.1.0**) | No PWA (browser web app). Code-splitting: `/today` cold-load JS −17.5 % gzip (entry ~38 kB), Focus Flow one lazy chunk prefetched after boot (offline save safe), lazy sheets, RELOAD / TRY AGAIN chunk-error state, `/assets` immutable. Flip on Today (F20/F21), refined crew animations (CW2/CW3/CW6/CW6b), 8 a11y / review fixes, version line in Profile (`MOVA x.y.z`, staging adds the commit) | `specs/10-polish.md` | `reviews/10-…` |
 | Start page (**v1.2.0**) | `/` for signed-out visitors: poster hero "SHOW UP. LOG IT. TOGETHER.", LOG IN + join with a code, five moments (hold-to-log demo, goal ring, crew blobs, gold record, Wrapped), invite-only closing; signed in `/` still goes to Today; no member data, no Supabase calls | `specs/11-landing.md` | `reviews/11-…` |
+| Cardio (**v1.3.0**) | 10 cardio activities + own ones, indoor/outdoor switch, time required and distance optional (pace derived), LOG CARDIO sheet on Today + cardio inside workouts, records longest distance / longest time, Me cardio block and charts, crew cardio minutes and distance per activity, metric units only. Never: GPS, live timer, imports | `specs/12-cardio.md` | `reviews/12-…` |
 
-Releases: semantic versions with git tags (`v1.0.0` = phases 0–7, `v1.1.0` = phase 8, `v1.2.0` = start page, spec 11). Rule in `CLAUDE.md`.
+Releases: semantic versions with git tags (`v1.0.0` = phases 0–7, `v1.1.0` = phase 8, `v1.2.0` = start page, spec 11, `v1.3.0` = cardio, spec 12). Rule in `CLAUDE.md`.
 
-Supabase: project "MOVA", free plan, region eu-west-1 (Ireland). Migrations 0100–0600 plus `20261222000700_wrapped` and `20261222000800_invites_clear` applied (2026-12-22), "Before User Created" hook on, Confirm email off, URL config set. Admin account bootstrapped and tested on staging (2026-12-17). Staging and production share the same database.
+Supabase: project "MOVA", free plan, region eu-west-1 (Ireland). Migrations 0100–0600 plus `20261222000700_wrapped` and `20261222000800_invites_clear` and `20261222000900_cardio` applied (2026-12-22), "Before User Created" hook on, Confirm email off, URL config set. Admin account bootstrapped and tested on staging (2026-12-17). Staging and production share the same database.
 
 All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
@@ -89,45 +90,25 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.2.0** is live (phases 0–8 + start page). Next is cardio (spec 12, release 1.3.0).
+MOVA **1.3.0** is live (phases 0–8, start page, cardio). No feature is in planning right now.
 
-### 1. Landing page (spec 11) – done, released as **v1.2.0** (2026-12-22)
+### Done today (2026-12-22)
+- [x] **1.2.0 – start page** (spec 11): review 11 fixes, iPhone test 18/18, N6 accepted.
+- [x] **1.3.0 – cardio** (spec 12): review 12 (M1–M4, S1–S3, N1–N6 fixed), migration `20261222000900_cardio.sql` applied by the user, smoke test 51/51 PASS (W3 needed a test-only alias fix), iPhone checklist passed. Bundle: `/today` entry +4.7 kB gzip, accepted by the advisor (review 12 §3).
+- [x] User keeps the two Today buttons (START WORKOUT + LOG CARDIO below) for now (2026-12-22).
 
-- [x] Review 11 fixes in `bd2dbe4` (N1 skipped). iPhone test on staging passed all 18 steps. N6 (swiping back after login returns to Today) accepted by the user as fine.
-- [x] Spec 11 §6.5 amended (`touch-pan-y` on the demo, ring via `setArc` instead of DrawSVG); status set to released.
-
-### 2. Cardio (spec 12) – next, release **1.3.0**
-
-`docs/specs/12-cardio.md` **Approved v2 (user, 2026-12-22)**. All 13 questions answered as recommended; Q11 (GPS / live timer) and Q12 (imports) are permanent non-goals. Doc prep done: `CLAUDE.md` units rule and `PLAN.md` (§16.1/§16.2), `decisions.md` entries Q1–Q13 and the spec 08 notes at §4.1.4 / §8.3 P3 (§16.3). Next: `coder` on `feature/cardio` (from `staging`) following spec 12 §17 build order → review → staging (migration `…000900_cardio.sql` + iPhone checklist §20, keep the transition window short, §9.9) → release 1.3.0. The coder updates `LINKS.md` (`/today/cardio`).
-
-Answered questions (for reference, all "passt" from the user):
-
-| # | Thema | Vorschlag |
-|---|---|---|
-| 1 | Laufband vs. draußen | Eine Aktivität „Running“ mit Schalter OUTDOOR / TREADMILL (merkt sich die letzte Wahl). Gleiches Prinzip bei Gehen, Rad (Indoor) und Schwimmen (Becken / offenes Wasser) |
-| 2 | Einheiten-Regel | „kg only“ wird zu „nur metrisch: kg, km oder m, Zeit, Tempo, km/h – keine Meilen oder Pfund“ |
-| 3 | Aktivitäten am Anfang | 10 Stück: Running, Walking, Hiking, Cycling, Swimming, Rowing machine, Elliptical, Stair stepper, Jump rope, HIIT – plus eigene anlegen |
-| 4 | Wie loggen? | Beides: innerhalb eines normalen Workouts (z. B. Rad zum Aufwärmen) **und** ein schneller Button LOG CARDIO auf Today (ca. 5 Taps) |
-| 5 | Pflichtfelder | Nur die Zeit. Distanz optional, Tempo wird ausgerechnet |
-| 6 | Was sieht die Crew? | Cardio-Minuten pro Woche und Distanz je Aktivität, nie über Sportarten zusammengezählt. Kein Tempo, kein Laufband/draußen. Ändert eine Crew-Regel, daher erscheint die Karte „Was deine Crew sieht“ noch einmal |
-| 7 | Rekorde | Längste Distanz und längste Zeit bekommen den Gold-Moment. Bestes Tempo wird nur angezeigt (Tipp-Fehler würden sonst wie Rekorde wirken) |
-| 8 | Sätze | Ein Cardio-Eintrag zählt nicht als Satz; Satz-Zahlen bleiben reine Kraft |
-| 9 | Wochenziel | Jedes gespeicherte Workout zählt, auch Spaziergang oder Schwimmen |
-| 10 | Übergang | Nach der Datenbank-Änderung zeigt die alte Live-Version die neuen Aktivitäten fälschlich als Gewichtsübungen (Loggen geht dort nicht, nichts wird beschädigt) – zügig testen und releasen |
-| 11 | Live-Tracking | Kein GPS, kein Live-Timer in der ersten Version (Safari läuft bei gesperrtem Bildschirm nicht weiter) |
-| 12 | Import Apple Health / Strava | Nicht geplant: Apple Health hat keinen Web-Zugang, Strava verbietet das Zeigen der Daten an Freunde |
-| 13 | Für welche Tage LOG CARDIO? | Heute und frühere Tage der aktuellen Woche, wie bei jedem Workout |
-
-Also noted in spec 12 §9.5/§9.7: current PR functions and `get_wrapped_stats` would count cardio time as "hold" time, `toKind()` maps unknown kinds to weighted, `duration_sec` is capped at 1 h – the cardio migration fixes these. After approval the main session applies the `CLAUDE.md` units change and `PLAN.md` §16 text from spec 12 §16.
+### Open after 1.3.0
+- [ ] Advisor: spec 12 amendments from review 12 §4 (§14 budget to ≤ 5 kB for this phase, §9.7 optional fields, §9.5 `metric` in crew records, C4 wording); `NEXT.md` cardio open items from spec 12 §21.1.
+- [ ] Delete the smoke/iPhone test workouts and test accounts (Supabase → Authentication → Users), never the admin account.
 
 ### Later (pick with the user)
 - invite friends from production and watch real use (then: split staging/production databases F7, crew performance checks spec 08 §14);
 - drag reorder for split / routines;
-- the 2027 Wrapped edition (`docs/wrapped-guide.md`), well before 1 Dec 2027;
+- the 2027 Wrapped edition (`docs/wrapped-guide.md`), well before 1 Dec 2027 (now also consider cardio in Wrapped);
 - link preview image for the landing page (spec 11 Q8);
-- the small nice-to-haves (reviews 05–10).
+- the small nice-to-haves (reviews 05–12).
 
-**Note for Claude when resuming:** the landing page is released (1.2.0) and all advisor doc prep for cardio is done. Next: coder on `feature/cardio` (spec 12) → review → staging → release 1.3.0. Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
+**Note for Claude when resuming:** 1.3.0 is released. Do the "Open after 1.3.0" items, then ask the user what to pick from "Later". Every new feature still goes advisor spec → approval → coder → review → staging → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
 
 ## How to resume with Claude
 
