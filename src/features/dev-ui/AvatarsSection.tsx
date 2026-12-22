@@ -3,6 +3,7 @@ import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/Button'
 import { POSES, type BlobPose } from '../blob/mood'
 import { MoodTable } from './MoodTable'
+import { PlayStage } from './PlayStage'
 import { Caption, Note, Section } from './Section'
 
 const NAMES = ['anna', 'ben', 'carla', 'dmitri', 'eva', 'felix', 'gina', 'hugo']
@@ -111,6 +112,8 @@ export function AvatarsSection() {
         <Avatar username="anna" size="l" ring />
         <Avatar size="l" />
       </div>
+
+      <PlayStage />
 
       <MoodTable />
     </Section>

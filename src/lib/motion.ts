@@ -160,6 +160,24 @@ export const sequence = {
     blobsAfter: 0.06, // L7: crowd / closing blobs start this long after their card's reveal starts
     blobDelays: [0, 0.03, 0.05, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.21, 0.23, 0.25, 0.26], // L7 (non-uniform)
   },
+  // Crew play scenes (spec 16 §6.3). Moves are on the blob wrapper, in % of the blob's own size, so they read at 24 and 40 px.
+  blob: {
+    play: {
+      glanceShift: 14, // % of blob height the blob moves towards its vertical neighbour
+      glanceTilt: 4, // deg, both heads cock towards each other
+      lean: 12, // deg, horizontal neighbours lean towards each other
+      leanShift: 8, // % of blob width, horizontal neighbours also step closer
+      glanceHold: 1.1, // s: they look at each other
+      reactHold: 1.4, // s: the reaction face stays
+      popY: -12, // % of blob height: the reacting blob hops up, then settles with bouncy
+      answerDelay: 0.3, // s: the second blob answers a wow this much later
+      giggleStagger: 0.08, // s: the second blob's giggle starts this much later
+      wiggle: [0, 7, -7, 5, -5, 0], // deg: giggle rotate keyframes
+      wiggleStep: 0.07, // s per wiggle keyframe
+      scenes: { hello: 0.4, wink: 0.2, wow: 0.2, giggle: 0.2 }, // weights
+      autoGap: [3, 6], // s: /dev/ui "Auto" only; the real scheduler uses its own longer gaps
+    },
+  },
   sheet: {
     dismissMin: 0.16, // spec 02 §6.5: fastest drag-dismiss (= duration.fast, own name for the role)
     // dismiss max = duration.exit; snap back = duration.base .. duration.slow

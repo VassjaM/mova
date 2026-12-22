@@ -335,10 +335,15 @@ blob: {
   play: {
     firstDelay: [4, 8], // s: random wait before the first scene once Crew is running
     gap: [8, 20], // s: random wait between scenes (one scene at a time, whole screen)
-    glanceHold: 0.8, // s: neighbours look at each other
-    reactHold: 0.9, // s: the reaction face stays
+    glanceShift: 14, // % of blob height: the blob moves towards its vertical neighbour (body cue, eyes alone were too weak)
+    glanceTilt: 4, // deg: both cock towards each other
+    glanceHold: 1.1, // s: neighbours look at each other
+    reactHold: 1.4, // s: the reaction face stays
+    popY: -12, // % of blob height: the reacting blob hops, then settles (bouncy)
+    answerDelay: 0.3, // s: B answers a wow this much later
+    wiggle: [0, 7, -7, 5, -5, 0], wiggleStep: 0.07, // play giggle (bigger than the 4-keyframe BL5 wiggle)
     quietAfterInput: 2, // s: no scene starts this soon after a tap, scroll or swipe
-    lean: 6, // deg: horizontal neighbours lean towards each other instead of looking
+    lean: 12, // deg, plus leanShift 8 (% of width): horizontal neighbours lean and step closer instead of looking
     giggleStagger: 0.08, // s: second blob's giggle starts this much later
     scenes: { hello: 0.4, wink: 0.2, wow: 0.2, giggle: 0.2 }, // weights
   },
@@ -362,7 +367,7 @@ blob: {
 | BL7 | Cheer | **Today:** the one-shot save event (spec 07 `saveEvent`) while Today is visible — with G3 if G3 plays, else with the saved card's F20 entrance. **Summary:** with the headline words (F18) + `sequence.focus.headlineDelay` | wrapper `y: cheerHopY` `fast` `snappy` → `0` `slow` `bouncy`; pose `happy` (+ `wow` beat on records) | ≈ 560 ms | `snappy` → `bouncy` | pose only |
 | BL8 | Crew hop | CW6 "EVERYONE HIT THEIR GOAL" plays (once per week per device) | each **running** crew blob's wrapper `y: crewHopY` `fast` `snappy` → `0` `slow` `bouncy`, delays `sequence.crew.rowDelays`, starting with the CW6 letters; pose unchanged; any play scene is cancelled first | ≈ 0.7 s for 6 rows | as above | none (the gold line carries it) |
 | BL9 | Welcome happy | A6 entrance has landed | pose `idle` → `happy` | library | library | snaps |
-| BL10 | Crew play scene | play scheduler (§6.3) | poses (library morph) + optional wrapper `rotate` (lean, giggle) | ≤ 3 s per scene | library / `soft` | **off** |
+| BL10 | Crew play scene | play scheduler (§6.3) | poses (library morph) + optional wrapper `rotate` (lean, giggle) | ≤ 3.5 s per scene (stretched from 3 s so look and reaction are seen) | library / `soft` / `bouncy` | **off** |
 | BL11 | Eye-follow | `pointermove` with a fine hover pointer while the blob runs (§6.4) | library gaze: eye custom properties on `.mo-eyes` | library pursuit | library | **off** (not attached) |
 
 **Interruptions:**
@@ -381,12 +386,12 @@ blob: {
 
 | Scene | Weight | Steps (each pose change = library morph) | Length |
 |---|---|---|---|
-| Hello | 0.4 | A and B glance at each other, hold `glanceHold`, both back | ≈ 1.5 s |
-| Wink | 0.2 | glance; A `wink`, B `happy`; hold `reactHold`; both back | ≈ 2.7 s |
-| Wow | 0.2 | glance; A `wow`, then B `happy` after 0.3 s; hold; both back | ≈ 3 s |
-| Giggle | 0.2 | glance; both `happy` + wrapper `wiggle` (B `giggleStagger` later, `base` `soft`); hold; both back | ≈ 2.7 s |
+| Hello | 0.4 | A and B glance at each other, hold `glanceHold`, both back | ≈ 1.8 s |
+| Wink | 0.2 | glance; A `wink`, B `happy`; hold `reactHold`; both back | ≈ 3.1 s |
+| Wow | 0.2 | glance; A `wow`, then B `happy` after 0.3 s; hold; both back | ≈ 3.1 s |
+| Giggle | 0.2 | glance; both `happy` + wrapper `wiggle` (B `giggleStagger` later, `base` `soft`); hold; both back | ≈ 3.1 s |
 
-**Glance direction:** from the two wrappers' `getBoundingClientRect()` centres at scene start. Mostly vertical neighbours (rows, names-only list, break rows) → `glanceDown` for the upper blob, `glanceUp` for the lower one (§5.5). Mostly horizontal neighbours ("Also in the crew" line) → wrapper `rotate` `±lean` towards each other (`transform-origin: 50% 100%`, `base` `soft`, back the same way), because poses have no sideways look.
+**Glance direction:** from the two wrappers' `getBoundingClientRect()` centres at scene start. Mostly vertical neighbours (rows, names-only list, break rows) → `glanceDown` for the upper blob, `glanceUp` for the lower one (§5.5), **and** each wrapper moves `glanceShift` % of its height towards the other and tilts `±glanceTilt` (the body cue; eyes alone are too weak). The reacting blob hops `popY` while its face changes. Builders: `src/animations/blobMotion.ts`; demo: `/dev/ui` Avatars, Crew play stage. Mostly horizontal neighbours ("Also in the crew" line) → wrapper `rotate` `±lean` and `xPercent` `±leanShift` towards each other (`transform-origin: 50% 100%`, `base` `snappy`, back with `slow` `soft`), because poses have no sideways look.
 
 **Scheduler** (`crewPlay.ts`, one per Crew panel):
 - Runs only while the Crew panel's blobs are running (§8) and at least **two** crew blobs are running. First scene after a random `firstDelay`, then a random `gap`. **One scene at a time** on the whole screen.
@@ -397,7 +402,7 @@ blob: {
 **Separation from data (binding, the privacy guard):**
 1. **No data in scope.** `crewPlay.ts` receives only blob handles (an element, `setPlayPose(pose | null)`, `playMotion(kind)`) in DOM order. It never sees rows, names, tags, sharing flags or moods. Enforced by its types; the reviewer checks the imports.
 2. **Uniform for everyone.** Same scene weights, same chances, same timings for your own row, friends, NEW members, taking-a-break rows, private members and the names-only view. The only thing that varies is position on screen, which is already visible.
-3. **Always a scene, never a state.** Every play face appears only inside a scene that starts with a glance at a neighbour and lasts ≤ 3 s; data faces are held and change only through BL2 (no glance). A play face is never left behind.
+3. **Always a scene, never a state.** Every play face appears only inside a scene that starts with a glance at a neighbour and lasts ≤ 3.5 s; data faces are held and change only through BL2 (no glance). A play face is never left behind.
 4. **Never sleepy** and never any face outside `glanceUp`, `glanceDown`, `happy`, `wink`, `wow`.
 5. **Never on single blobs:** Today, Me, sheets, summary, sidebar have no play (D1).
 
@@ -612,7 +617,7 @@ No `supabase/` files. No new route → `LINKS.md` unchanged.
 
 **Play (Q4)**
 8. [ ] `crewPlay.ts` imports no crew data types and receives only blob handles (code review).
-9. [ ] Scenes only on Crew, only between neighbours in the same list, one at a time, first after 4–8 s, then every 8–20 s; each ≤ 3 s; always start with a glance (or lean) and end on the data face.
+9. [ ] Scenes only on Crew, only between neighbours in the same list, one at a time, first after 4–8 s, then every 8–20 s; each ≤ 3.5 s; always start with a glance (or lean) and end on the data face.
 10. [ ] Play faces are only `glanceUp`, `glanceDown`, `happy`, `wink`, `wow`; never `sleepy` (grep + `/dev/ui` play stage).
 11. [ ] Play behaves the same for own row, friends, taking-a-break, private line and names-only view (same weights, no branching on member type in code).
 12. [ ] No scene within 2 s after a tap, scroll or swipe; none during CW6; a scene is cancelled when its blobs pause.
