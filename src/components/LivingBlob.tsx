@@ -140,6 +140,11 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
     if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > blob.cancelMove) cancelPress()
   }
 
+  // Released on the blob: the click follows at once. Touch fires pointerleave right after pointerup, so the press must be over by then
+  const onPointerUp = () => {
+    tap.current.down = null
+  }
+
   // BL4 / BL5 / BL6: the tap itself (a pointer click or Enter / Space)
   const onClick = contextSafe((event: { detail: number; timeStamp: number }) => {
     const t = tap.current
@@ -177,12 +182,13 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
 
   // BL7: a cheer on cue. Skipped, not delayed, while the blob is not running (nobody sees the hop)
   useGSAP(
-    ({ contextSafe: safe }) => {
+    () => {
       if (!cheer) return
       const t = tap.current
       const tl = gsap.timeline({ delay: cheer.delay })
       tl.call(
-        safe(() => {
+        // contextSafe: the hop is created later, but still dies with the component
+        contextSafe(() => {
           setReaction('happy')
           const body = bodyRef.current
           if (live.current.still || !live.current.running || !body) return
@@ -238,6 +244,7 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
       className={classes}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
       onPointerCancel={cancelPress}
       onPointerLeave={cancelPress}
       onClick={onClick}
