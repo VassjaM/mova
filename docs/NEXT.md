@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-22. Read this first when picking the project back up.
 
+## Working rules (user, 2026-12-22, binding)
+
+- **"Desktop" in MOVA means the web app in a browser on a large screen** (spec 15). It never means the user's Windows desktop.
+- **Write nothing outside the project folder** `C:Users.misenkoDesktopmova`: no folders on the Desktop, no worktrees, builds, screenshots or scripts next to the repo or in system temp. Temporary output goes into a git-ignored folder inside the repo and is deleted when done. Every agent brief states this.
+- **No long, heavy background runs on the user's PC.** Keep agent runs short, report in between, and stop every server, browser and script when done. The user stopped the spec 15 coder after ~30 min because the PC slowed down and folders appeared on the Desktop.
+
 ## Where we are
 
 Released to production (https://mova-vm.vercel.app):
@@ -39,7 +45,8 @@ Spec 14: sticky bottom action bar, closed-week notice under the date. Review 14 
 
 Order decided by the user: spec 14 → **spec 16 (Blobatars)** → spec 15 (desktop), each released before the next starts. Spec 16 answers: recommendations except Q4 (crew blobs also look at each other and show random, funny emotions; privacy must hold), Q5 (every blob animates while shown: Today only your own, Crew and Me the blobs displayed there), Q12 (eyes follow the mouse now). Spec 15: all recommendations, Q6 yes.
 
-### 2. Desktop / large screens – **next** (spec 15, finalize with the answers above, then build)
+### 2. Desktop / large screens – **in progress, paused** (spec 15 Approved v2)
+Branch `feature/desktop` holds 12 unreviewed commits (build steps 0–7, step 7 possibly incomplete; coder stopped by the user). Not on staging. Ask the user before continuing; follow the working rules above.
 Adapt all pages, sheets and Wrapped properly to large screens (builds on spec 03 tiers). **Mobile first stays unchanged**: nothing on phones may change.
 
 ### 3. Blobatars in the design
