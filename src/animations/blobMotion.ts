@@ -23,8 +23,8 @@ export type Axis = 'vertical' | 'horizontal'
 
 export interface Scene {
   timeline: gsap.core.Timeline
-  /** Stops at once and puts both blobs back (poses and transforms). */
-  cancel: () => void
+  /** Stops and puts both blobs back (poses and transforms): at once, or with `smooth` gliding home in `duration.fast` (input while the scene is visible). */
+  cancel: (smooth?: boolean) => void
 }
 
 /** Weighted random scene, uniform for everyone (no data input). */
@@ -109,11 +109,12 @@ export function buildScene(kind: SceneKind, a: BlobHandle, b: BlobHandle, axis: 
   tl.to(bodies, { ...settle, duration: duration.slow, ease: ease.soft }, end)
   tl.call(() => void gsap.set(bodies, { clearProps: 'transform' }), [], end + duration.slow)
 
-  const cancel = () => {
+  const cancel = (smooth = false) => {
     tl.kill()
-    gsap.set(bodies, { clearProps: 'transform' })
     a.setPose(null)
     b.setPose(null)
+    if (smooth) gsap.to(bodies, { ...settle, duration: duration.fast, ease: ease.snappy, overwrite: true, clearProps: 'transform' })
+    else gsap.set(bodies, { clearProps: 'transform' })
   }
   return { timeline: tl, cancel }
 }
