@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/Button'
 import { RollingNumber } from '../../components/RollingNumber'
 import { TextField } from '../../components/TextField'
@@ -24,7 +24,7 @@ import { GroupGrid } from './browse/GroupGrid'
 import { GroupHeader } from './browse/GroupHeader'
 import { SearchIcon } from './browse/SearchIcon'
 import { HOME_VIEW, useBrowseView } from './browse/useBrowseView'
-import { CreateExerciseForm } from './CreateExerciseForm'
+import { LazyCreateExerciseForm } from './createFormLoader'
 import { useFavourites } from './favourites'
 import { forgetPickerMemory, readPickerMemory, writePickerMemory } from './pickerMemory'
 import { StartFrom } from './StartFrom'
@@ -310,21 +310,23 @@ export function ExercisePicker({ userId, mode, existingIds = NO_IDS, existingLab
       </span>
 
       {creating ? (
-        <CreateExerciseForm
-          userId={userId}
-          initialName={query.trim()}
-          groups={groups}
-          existingNames={existingNames}
-          initialGroup={createGroup}
-          initialKind={createKind}
-          onCancel={() => setCreating(false)}
-          onCreated={(exercise) => {
-            catalog.addLocal(exercise)
-            setCreating(false)
-            setPlanned(null)
-            setSelected((s) => [...s, exercise.id])
-          }}
-        />
+        <Suspense fallback={<div className="h-48 rounded-m bg-surface-2" aria-busy="true" />}>
+          <LazyCreateExerciseForm
+            userId={userId}
+            initialName={query.trim()}
+            groups={groups}
+            existingNames={existingNames}
+            initialGroup={createGroup}
+            initialKind={createKind}
+            onCancel={() => setCreating(false)}
+            onCreated={(exercise) => {
+              catalog.addLocal(exercise)
+              setCreating(false)
+              setPlanned(null)
+              setSelected((s) => [...s, exercise.id])
+            }}
+          />
+        </Suspense>
       ) : (
         <div ref={browse.viewportRef} className="flex flex-col gap-4">
           {searching ? (
