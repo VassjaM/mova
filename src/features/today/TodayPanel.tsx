@@ -3,9 +3,11 @@ import { useLocation, useNavigate } from 'react-router'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { getProgress } from '../../app/pagerProgress'
 import { usePanelActive, useShell } from '../../app/ShellContext'
+import { whenSplashLeaving } from '../../app/splash'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { LivingBlob, type CheerCue } from '../../components/LivingBlob'
 import { RollingNumber } from '../../components/RollingNumber'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
@@ -13,9 +15,10 @@ import { usePrefs } from '../../lib/prefs'
 import { cardioMeta, cardioPartsOfRow } from '../cardio/meta'
 import { readCatalogCache } from '../exercises/catalog'
 import { useSignedIn } from '../auth/useAuth'
+import { useOwnMood } from '../blob/useOwnMood'
 import { GoalCard } from '../goals/GoalCard'
 import { goalChange, goalMet, pastWeekNote } from '../goals/goal'
-import { peekWorkoutSaved } from '../goals/saveEvent'
+import { peekWorkoutSaved, SAVE_EVENT_WINDOW_MS } from '../goals/saveEvent'
 import { useWeeklyGoal } from '../goals/useWeeklyGoal'
 import { useDraft, totalSets } from '../workouts/draft'
 import { discardOutboxItem, flushOutbox, retryItem, useOutbox, type OutboxItem } from '../workouts/outbox'
@@ -170,13 +173,15 @@ function UploadQueueCard({ userId, items }: { userId: string; items: OutboxItem[
 
 // Saved workouts whose arrival (F20) already played, so a router-state replay never animates twice
 const playedInserts = new Set<string>()
+// Saves whose blob cheer (BL7) already ran, so a remount of Today inside the event window never cheers twice
+const playedCheers = new Set<string>()
 
 /** Today (spec 06 §4.1): start or resume a workout, recent workouts grouped by week. */
 export function TodayPanel() {
   const { openSheet, sheetOpen } = useShell()
   const active = usePanelActive('today')
   const reduced = useReducedMotion()
-  const { userId } = useSignedIn()
+  const { userId, profile } = useSignedIn()
   const navigate = useNavigate()
   const location = useLocation()
   const prefs = usePrefs()
@@ -342,6 +347,31 @@ export function TodayPanel() {
   // The ring counts saved + queued workouts of this week; the open draft does not count (spec 07 §4.1). Same hook as the blob mood (spec 16)
   const weekCount = useWeekCount(userId, recent)
 
+  // ---------- Own blob (spec 16 section 4.1): mood from the same data as the ring, BL7 cheer once after a save ----------
+  const mood = useOwnMood(userId, recent)
+  const [cheer, setCheer] = useState<CheerCue | null>(null)
+  const goal = goals.goalOf(thisWeek)
+  // What the cheer needs at the moment the splash lets go (not at mount)
+  const latest = useRef({ active, reached: false })
+  useEffect(() => {
+    latest.current = { active, reached: goal !== null && weekCount >= goal && saveEvent?.week === thisWeek }
+  })
+  useEffect(() => {
+    if (!saveEvent || playedCheers.has(saveEvent.id) || Date.now() - saveEvent.at > SAVE_EVENT_WINDOW_MS) return
+    let cancelled = false
+    void whenSplashLeaving().then(() => {
+      if (cancelled) return
+      playedCheers.add(saveEvent.id)
+      // Skipped, not delayed, when Today is not the visible tab (spec 10 skip rule)
+      if (!latest.current.active) return
+      // With the gold ring burst (G3 starts after the ring has landed) when this save reached the goal, else with the card's arrival
+      setCheer({ delay: latest.current.reached ? duration.emphasis + sequence.ring.mountDelay : 0 })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [saveEvent])
+
   const resumeLine = (() => {
     if (!draft) return ''
     const ex = draft.exercises[Math.min(draft.current, draft.exercises.length - 1)]
@@ -391,11 +421,19 @@ export function TodayPanel() {
   return (
     <div className="px-safe pt-safe">
       <div className="panel-frame flex flex-col gap-[var(--stack-gap)]">
-        <header>
-          <p className="type-label text-text-mid">WEEK {isoWeek(today).week}</p>
-          <h1 id="title-today" tabIndex={-1} className="type-display-title text-text-hi">
-            TODAY
-          </h1>
+        <header className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="type-label text-text-mid">WEEK {isoWeek(today).week}</p>
+            <h1 id="title-today" tabIndex={-1} className="type-display-title text-text-hi">
+              TODAY
+            </h1>
+          </div>
+          {/* The blob never makes the header taller: its cell stretches to the text and the 64 px blob is centred in it (spec 16 Q1) */}
+          <div className="relative w-16 shrink-0 self-stretch">
+            <div className="absolute right-0 top-1/2 -translate-y-1/2">
+              <LivingBlob username={profile.username} size="hero" mood={mood} label="Your blob" panel="today" own cheer={cheer} />
+            </div>
+          </div>
         </header>
 
         <div className="flex flex-col gap-[var(--stack-gap)] medium:grid medium:grid-cols-[var(--aside-w)_minmax(0,1fr)] medium:items-start medium:gap-[var(--section-gap)]">

@@ -51,6 +51,21 @@ export const readRecentIds = (userId: string): Set<string> => new Set((readUserC
  * Today's list (spec 06 §4.1): whole weeks, 4 per page, newest first. The first page is cached and
  * shown at once (stale-while-revalidate); it reloads after a save, an upload or a delete.
  */
+const requestFirstPage = () => supabase!.rpc('workout_summaries', { p_weeks: WEEKS_PER_PAGE })
+type FirstPage = ReturnType<typeof requestFirstPage>
+
+// Today and Me both read this list (one for the ring, one for the blob's mood): concurrent loads share one request
+let inFlight: { startedAt: number; result: FirstPage } | null = null
+function firstPageRequest(): { startedAt: number; result: FirstPage } {
+  if (inFlight) return inFlight
+  const request = { startedAt: Date.now(), result: requestFirstPage() }
+  inFlight = request
+  void Promise.resolve(request.result).finally(() => {
+    if (inFlight === request) inFlight = null
+  })
+  return request
+}
+
 export function useRecentWorkouts(userId: string) {
   const [rows, setRows] = useState<WorkoutSummaryRow[]>(() => readUserCache<Cache>(RECENT_KEY, userId)?.rows ?? [])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(() => (readUserCache<Cache>(RECENT_KEY, userId) ? 'ready' : 'loading'))
@@ -68,8 +83,8 @@ export function useRecentWorkouts(userId: string) {
 
   const loadFirst = useCallback(async () => {
     if (!supabase) return
-    const startedAt = Date.now()
-    const { data, error } = await supabase.rpc('workout_summaries', { p_weeks: WEEKS_PER_PAGE })
+    const { startedAt, result } = firstPageRequest()
+    const { data, error } = await result
     if (error) {
       setStatus((s) => (s === 'loading' ? 'error' : s))
       setStale(true)
