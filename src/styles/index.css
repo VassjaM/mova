@@ -804,9 +804,12 @@ html:has(.action-bar) {
   transition: none;
 }
 
-/* A still blob must not move at all, so the library's 1.5px hover lift goes too (spec 15 G4, review 16 N4) */
-.blob-still .mo-root.mo-root:hover {
-  transform: none;
+/* A still blob must not move at all, so the library's 1.5px hover lift goes too (spec 15 G4, review 16 N4).
+   Same gate as the library's hover rule, so touch screens are untouched (R0.1) */
+@media (hover: hover) and (pointer: fine) {
+  .blob-still .mo-root.mo-root:hover {
+    transform: none;
+  }
 }
 
 /* A blob you can tap: no iOS callout, no text selection, no grey tap flash */
