@@ -814,3 +814,26 @@ html:has(.action-bar) {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Wrapped story card (spec 15 §5.8, W-1). From 760 px tall the column becomes a 9:16 card centred in the window.
+   Ha = window height minus the top and bottom margin and the bottom row (48 + 16); the card is as tall as fits,
+   at most --column-max wide and at least --story-min-w. contain: layout keeps the fixed close button and hint
+   inside the frame, so the preview panel never covers them. Keep the query in sync with story-stage above. */
+@media (min-width: 768px) and (min-height: 760px) {
+  .wrapped-frame {
+    display: flex;
+    align-items: center;
+    contain: layout;
+  }
+
+  .wrapped-grid {
+    --story-ha: calc(100svh - 2 * var(--page-top) - 4rem);
+    --story-hc: min(var(--story-ha), calc(var(--column-max) * 16 / 9));
+    --story-wc: clamp(var(--story-min-w), calc(var(--story-hc) * 9 / 16), var(--column-max));
+    flex-shrink: 0;
+    width: calc(var(--story-wc) + 7rem);
+    max-width: none;
+    height: calc(min(var(--story-hc), calc(var(--story-wc) * 16 / 9)) + 4rem);
+    padding: 0;
+  }
+}
