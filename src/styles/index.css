@@ -110,6 +110,11 @@ html[data-input='pointer'] :focus-visible:not(input, textarea, select, [contente
     max(env(safe-area-inset-left), var(--page-x));
   background: var(--bg);
   border-top: 1px solid var(--line);
+
+  /* Wide windows: a short summary keeps the bar right under the content (spec 15 §5.7) */
+  @variant medium {
+    margin-top: 0;
+  }
 }
 
 /* A field focused by Tab or iOS "next field" scrolls fully above the bar (WCAG 2.4.11) */
