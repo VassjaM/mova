@@ -3,7 +3,8 @@
 -- materialized CTE. Performance only: same name, argument, return columns, types and order, same
 -- values, so the released 1.6.0 client is unaffected. 'create or replace' refuses a changed
 -- return type, so any drift fails loudly. Run after 20261222001000.
--- Rollback: paste the exercise_progress block of 20261222000900_cardio.sql (create or replace) and run it.
+-- Rollback: paste lines 444-518 of 20261222000900_cardio.sql (the create or replace) and run them.
+-- Do not run the 'drop function' at line 258 of that file: it would break 1.6.0 and lose the grants.
 
 create or replace function public.exercise_progress(p_exercise_id uuid)
 returns table (

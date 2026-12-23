@@ -895,9 +895,10 @@ begin
   res := res || array[t, (n = 1 and n2 = 0)::text, format('rls %s; anon grants %s', n, n2)];
 
   ------------------------------------------------------------------ spec 17 (1.6.1)
-  t := 'EP1 exercise_progress: same signature, invoker, anon blocked';
+  t := 'EP1 exercise_progress: same signature, invoker, stable, search_path, anon blocked';
   select count(*) into n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
   where ns.nspname = 'public' and p.proname = 'exercise_progress' and not p.prosecdef
+    and p.provolatile = 's' and p.proconfig = array['search_path=""']
     and pg_get_function_identity_arguments(p.oid) = 'p_exercise_id uuid'
     and pg_get_function_result(p.oid) = 'TABLE(workout_id uuid, workout_date date, set_count integer, top_weight_kg numeric, top_weight_reps integer, best_e1rm_kg numeric, max_reps integer, max_added_kg numeric, max_added_reps integer, max_duration_sec integer, volume_kg numeric, pr_weight boolean, pr_e1rm boolean, pr_reps boolean, pr_added boolean, pr_duration boolean, max_distance_m integer, best_sec_per_km numeric, pr_distance boolean)';
   select has_function_privilege('anon', 'public.exercise_progress(uuid)', 'EXECUTE')::int into n2;
@@ -910,11 +911,13 @@ begin
     insert into public.body_weight_log (user_id, measured_on, body_weight_kg) values (b, td - 30, 70.0), (b, td, 80.0);
     select id into ex2 from public.exercises where user_id is null and kind = 'bodyweight' order by name limit 1;
     perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000001701', ex2, '{"reps": 10}'));
-    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000001702', ex2, '{"reps": 5}'));
+    -- dated td - 10: only the 70 kg entry (td - 30) is on or before it, so "of the date" differs from "latest"
+    perform public.save_workout(jsonb_set(pg_temp.cw('c0ffee00-0000-4000-8000-000000001702', ex2, '{"reps": 5}'),
+                                          '{workout_date}', to_jsonb(td - 10)));
     select count(*) filter (where workout_id = 'c0ffee00-0000-4000-8000-000000001701' and volume_kg = 800),
-           count(*) filter (where workout_id = 'c0ffee00-0000-4000-8000-000000001702' and volume_kg = 400)
+           count(*) filter (where workout_id = 'c0ffee00-0000-4000-8000-000000001702' and volume_kg = 350)
       into n, n2 from public.exercise_progress(ex2);
-    ok := n = 1 and n2 = 1; detail := format('800 kg row %s, 400 kg row %s', n, n2);
+    ok := n = 1 and n2 = 1; detail := format('800 kg row %s, 350 kg row %s', n, n2);
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
     when others then ok := false; detail := sqlerrm;
@@ -940,7 +943,11 @@ begin
     )
     select (select count(*) from (select * from fn except select * from ref) a)
          + (select count(*) from (select * from ref except select * from fn) z) into n;
-    ok := n = 0; detail := format('differences %s', n);
+    select count(*) into n2 from (select p.workout_id
+      from (select distinct exercise_id from public.workout_sets where user_id = b) x
+      cross join lateral public.exercise_progress(x.exercise_id) p) r;
+    -- an empty comparison would pass vacuously, so zero rows fails
+    ok := n = 0 and n2 > 0; detail := format('differences %s of %s rows', n, n2);
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
     when others then ok := false; detail := sqlerrm;
