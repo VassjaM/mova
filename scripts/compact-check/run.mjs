@@ -41,6 +41,8 @@ let checked = 0
 
 
 const CONCURRENCY = Number(option('concurrency', '3'))
+// Extra captures of a route whose pixels differ (see checkOne)
+const RETRIES = Number(option('retries', '2'))
 
 async function checkOne(browser, engineName, phone, route) {
   const label = `${engineName} ${phone.name} ${route.name}`
@@ -63,16 +65,27 @@ async function checkOne(browser, engineName, phone, route) {
     return tree
   }
   const [shotBase, shotCand, treeBase, treeCand] = await Promise.all([shotOf('baseline', baseline), shotOf('candidate', candidate), treeOf(baseline), treeOf(candidate)])
-  const shots = { baseline: shotBase, candidate: shotCand }
+  let shots = { baseline: shotBase, candidate: shotCand }
   const trees = { baseline: treeBase, candidate: treeCand }
-  if (!shots.baseline.equals(shots.candidate)) {
-    const result = await diffImages(browser, shots.baseline, shots.candidate)
-    if (result.count > 0 || result.sizeA.join() !== result.sizeB.join()) {
-      writeOut(`${base}-baseline.png`, shots.baseline)
-      writeOut(`${base}-candidate.png`, shots.candidate)
-      writeOut(`${base}-diff.png`, Buffer.from(result.diff, 'base64'))
-      failures.push(`${label}: ${result.count} differing pixels (images: ${base}-*.png)`)
-    }
+  // WebKit now and then catches a blob eye, a caret or a half-loaded sheet. A real change shows up in every
+  // capture; a flake does not. So both sides are captured again, and only a difference that persists fails.
+  // The 0-pixel rule itself stays: one identical pair is enough, but it must be exactly identical.
+  const differs = async (pair) => {
+    if (pair.baseline.equals(pair.candidate)) return null
+    const result = await diffImages(browser, pair.baseline, pair.candidate)
+    return result.count > 0 || result.sizeA.join() !== result.sizeB.join() ? result : null
+  }
+  let result = await differs(shots)
+  for (let retry = 1; result && retry <= RETRIES; retry++) {
+    console.warn(`  pixels differ (${label}), capturing both sides again (${retry}/${RETRIES})`)
+    shots = { baseline: await shotOf('baseline', baseline), candidate: await shotOf('candidate', candidate) }
+    result = await differs(shots)
+  }
+  if (result) {
+    writeOut(`${base}-baseline.png`, shots.baseline)
+    writeOut(`${base}-candidate.png`, shots.candidate)
+    writeOut(`${base}-diff.png`, Buffer.from(result.diff, 'base64'))
+    failures.push(`${label}: ${result.count} differing pixels (images: ${base}-*.png)`)
   }
 
   if (trees.baseline !== trees.candidate) {

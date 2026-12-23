@@ -122,6 +122,10 @@ export async function openPage(browser, baseUrl, route, contextOptions, hooks = 
   await page.waitForSelector('#splash', { state: 'detached', timeout: 15_000 }).catch(() => {})
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(SETTLE_MS)
+  // Sheets and entrances that are still sliding in would be caught half way; wait until nothing animates
+  await page
+    .waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 })
+    .catch(() => {})
   return { page, context, errors }
 }
 
@@ -179,9 +183,11 @@ export async function diffImages(browser, a, b) {
 }
 
 /**
- * Structure of what a screen renders, without anything that animates: tags, text, role / aria / data
- * attributes. Classes and inline styles are left out on purpose (wide-only variants may add classes);
- * svg contents are skipped because living blobs redraw their paths all the time.
+ * Structure of what a screen renders, without anything that animates: tags, text, role / aria
+ * attributes. Classes, inline styles and data-* attributes are left out on purpose (wide-only variants
+ * add classes, spec 15 R0.7 adds data hooks); a <div> with display: contents and no role / aria is
+ * unwrapped (spec 15 §12.1: it draws nothing); svg contents are skipped because living blobs redraw
+ * their paths all the time.
  */
 export function domSnapshot(page) {
   return page.evaluate(() => {
@@ -196,11 +202,16 @@ export function domSnapshot(page) {
       // Spec 15 R0.7: the sidebar footer lives in the nav that phones hide
       if (node.hasAttribute('data-nav-footer')) return ''
       const attrs = [...node.attributes]
-        .filter((a) => a.name === 'role' || a.name === 'type' || a.name === 'href' || a.name === 'disabled' || a.name.startsWith('aria-') || a.name.startsWith('data-'))
-        // data-sticky-fits is set by a wide-only hook; everything else is part of the contract
+        .filter((a) => a.name === 'role' || a.name === 'type' || a.name === 'href' || a.name === 'disabled' || a.name.startsWith('aria-'))
         .map((a) => `${a.name}=${a.value}`)
         .sort()
         .join(' ')
+      // A layout-only wrapper is invisible: its children count as the parent's own
+      if (tag === 'div' && !attrs && getComputedStyle(node).display === 'contents') {
+        let inner = ''
+        for (const child of node.childNodes) inner += walk(child, depth)
+        return inner
+      }
       let out = `${'  '.repeat(depth)}<${tag}${attrs ? ' ' + attrs : ''}>\n`
       // aria-hidden content is decoration (rolling digits, icons): its inner nodes come and go with animation timing
       if (tag === 'svg' || node.getAttribute('aria-hidden') === 'true') return out
