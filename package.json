@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "tsc -p tsconfig.test.json && node --test src/features/cardio/cardio.test.ts src/features/exercises/browse.test.ts src/features/blob/mood.test.ts src/features/blob/running.test.ts src/features/blob/crewPlay.test.ts src/features/blob/moment.test.ts src/features/blob/remeasure.test.ts",
+    "test": "tsc -p tsconfig.test.json && node --test src/features/cardio/cardio.test.ts src/features/exercises/browse.test.ts src/features/blob/mood.test.ts src/features/blob/running.test.ts src/features/blob/crewPlay.test.ts src/features/blob/moment.test.ts src/features/blob/remeasure.test.ts src/features/progress/chartData.test.ts",
     "preview": "vite preview",
     "compact-check": "node scripts/compact-check/run.mjs",
     "desktop-shots": "node scripts/compact-check/desktop.mjs",
