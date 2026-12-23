@@ -234,6 +234,39 @@ html:has(.action-bar) {
   gap: var(--stack-gap);
 }
 
+/*
+ * Wide Crew layout (spec 15 §5.4): summary column on the left, member rows on the right. The wrappers are `display: contents`
+ * everywhere else, so phones and a narrow frame keep the phone order. The container is the Crew panel-frame (containment from
+ * medium up only). 42rem = aside 320 + gap 32 + one 320 row; keep in sync with --aside-w / --section-gap.
+ * An empty aside (names-only view, no totals) fails :has() and the list keeps the full frame.
+ */
+@container (min-width: 42rem) {
+  .crew-layout:has(> .crew-aside > *) {
+    display: grid;
+    grid-template-columns: var(--aside-w) minmax(0, 1fr);
+    gap: var(--section-gap);
+    align-items: start;
+  }
+
+  .crew-layout:has(> .crew-aside > *) > .crew-aside,
+  .crew-layout:has(> .crew-aside > *) > .crew-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack-gap);
+  }
+
+  /* Sticks only when it fits the window (useStickyFit sets the attribute) */
+  .crew-layout:has(> .crew-aside > *) > .crew-aside[data-sticky-fits] {
+    position: sticky;
+    top: var(--page-top);
+  }
+
+  /* Two columns of rows only from a window of about 1300px (main column ~620px) */
+  .crew-layout:has(> .crew-aside > *) > .crew-main .card-grid {
+    --card-min: 19rem;
+  }
+}
+
 /* Forced colors: chromeless buttons and cards stay visible */
 @media (forced-colors: active) {
   button,
