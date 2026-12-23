@@ -312,7 +312,7 @@ export function WrappedPlayer({
       {/* Landscape phone: ‹ and › move to the sides of the stage, the position moves up next to the mark.
           Wide tiers: ‹ and › sit beside the column, the position and SHARE centre below it; from 760 px tall
           the column becomes a 9:16 card (wrapped-grid sizes it, spec 15 §5.8). */}
-      <div className="wrapped-grid mx-auto flex h-full w-full max-w-[var(--column-max)] flex-col px-safe pt-safe pb-safe short:grid short:max-w-none short:grid-cols-[3rem_minmax(0,1fr)_3rem] short:grid-rows-[auto_auto_minmax(0,1fr)] short:gap-x-2 medium:grid medium:max-w-[calc(var(--column-max)+7rem)] medium:grid-cols-[3.5rem_1fr_auto_auto_1fr_3.5rem] medium:grid-rows-[auto_auto_minmax(0,1fr)_4rem] medium:px-0">
+      <div className="wrapped-grid mx-auto flex h-full w-full max-w-[var(--column-max)] flex-col px-safe pt-safe pb-safe short:grid short:max-w-none short:grid-cols-[3rem_minmax(0,1fr)_3rem] short:grid-rows-[auto_auto_minmax(0,1fr)] short:gap-x-2 medium:grid medium:max-w-[calc(var(--column-max)+8rem)] medium:grid-cols-[4rem_1fr_auto_auto_1fr_4rem] medium:grid-rows-[auto_auto_minmax(0,1fr)_4rem] medium:px-0">
         {/* Card edge on story-stage: a decoration behind the progress, the header and the stage */}
         <div
           aria-hidden="true"
@@ -412,7 +412,7 @@ export function WrappedPlayer({
         </div>
 
         <div className="flex h-12 items-center gap-1 short:contents medium:contents">
-          <Button variant="ghost" size="icon" aria-label="Previous slide" className="short:col-start-1 short:row-start-3 short:self-center medium:col-start-1 medium:row-start-3 medium:justify-self-end medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<PrevIcon />} disabled={first} onClick={() => step(-1)} />
+          <Button variant="ghost" size="icon" aria-label="Previous slide" className="short:col-start-1 short:row-start-3 short:self-center medium:col-start-1 medium:row-start-3 medium:justify-self-center medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<PrevIcon />} disabled={first} onClick={() => step(-1)} />
           <span aria-live="off" className="type-label-s text-text-mid short:hidden medium:mr-2 medium:col-start-3 medium:row-start-4 medium:flex medium:h-12 medium:items-center medium:self-end">
             {position}
           </span>
@@ -422,7 +422,7 @@ export function WrappedPlayer({
           {last ? (
             <span className="size-12 short:col-start-3 short:row-start-3 medium:col-start-6 medium:row-start-3" aria-hidden="true" />
           ) : (
-            <Button variant="ghost" size="icon" aria-label="Next slide" className="short:col-start-3 short:row-start-3 short:self-center medium:col-start-6 medium:row-start-3 medium:justify-self-start medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<NextIcon />} onClick={() => step(1)} />
+            <Button variant="ghost" size="icon" aria-label="Next slide" className="short:col-start-3 short:row-start-3 short:self-center medium:col-start-6 medium:row-start-3 medium:justify-self-center medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<NextIcon />} onClick={() => step(1)} />
           )}
         </div>
 

@@ -833,7 +833,7 @@ html:has(.action-bar) {
     --story-hc: min(var(--story-ha), calc(var(--column-max) * 16 / 9));
     --story-wc: clamp(var(--story-min-w), calc(var(--story-hc) * 9 / 16), var(--column-max));
     flex-shrink: 0;
-    width: calc(var(--story-wc) + 7rem);
+    width: calc(var(--story-wc) + 8rem);
     max-width: none;
     height: calc(min(var(--story-hc), calc(var(--story-wc) * 16 / 9)) + 4rem);
     padding: 0;
