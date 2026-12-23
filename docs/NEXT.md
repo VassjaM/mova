@@ -41,39 +41,17 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15). 1.5.0 = Living Blobatars (spec 16).
-
-### 1. Summary: SAVE WORKOUT reachable without scrolling – done, **v1.4.1** (2026-12-22)
-Spec 14: sticky bottom action bar, closed-week notice under the date. Review 14 (no must-fix, N1–N5 done; N6 spec wording open), iPhone checklist passed.
-
-Order decided by the user: spec 14 → **spec 16 (Blobatars)** → spec 15 (desktop), each released before the next starts. Spec 16 answers: recommendations except Q4 (crew blobs also look at each other and show random, funny emotions; privacy must hold), Q5 (every blob animates while shown: Today only your own, Crew and Me the blobs displayed there), Q12 (eyes follow the mouse now). Spec 15: all recommendations, Q6 yes.
-
-### 2. Desktop / large screens – done, **v1.6.0** (2026-12-23)
-Spec 15 (Approved v2): build steps 0–13, review 15 (M1, M2, S1–S5, N1–N4, N6, N7 done; N5 – Wrapped hint inside the grid on very tall windows – skipped, revisit only if it looks off). Phone check green on GitHub Actions; user's desktop and iPhone tests on staging passed, plus inner padding in the Wrapped card on large screens (user feedback).
-
-### 3. Blobatars in the design
-Integrate the Blobatars more: e.g. one on Today, animated on all pages, reacting to taps, showing emotions. Advisor researches and proposes.
-
-## Later (pick with the user)
-
-### Cardio extras (spec 12 §21.1; each needs a short spec)
-- [ ] **Extras per entry** (collapsed under "MORE"): incline and speed, level / resistance, calories typed from the machine, average heart rate, floors, jumps, pool length with laps.
-- [ ] **Best times** for 5K / 10K / half marathon; decide gold then.
-- [ ] **Weekly cardio minutes goal** as a second ring.
-- [ ] **Outdoor-only / treadmill-only filter** in charts and records.
-- [ ] **More activities** as row-only migrations (ski erg, air bike, skating, …).
-- [ ] **Editing saved cardio entries**, with the general "edit saved workouts" feature (spec 06 §4.7).
-- Never: GPS / maps / live timer, imports from Apple Health / Strava / Garmin / Health Connect, calorie estimates from body weight.
+MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15). Nothing is in progress. Cardio extras and further Blobatar work were removed from the list by the user (2026-12-23); bring them back only if the user asks.
 
 ### Wrapped 2027
 - [ ] New look for the 2027 edition (animations, colours, slides, small delights), plus cardio in Wrapped (spec 12 §21.2). Rules and workflow in `docs/wrapped-guide.md`. Plan it as its own spec well before 1 Dec 2027.
 
 ### Small improvements from earlier reviews
-- [ ] Review nice-to-haves: 05 N5, N9 · 07 N2, N3, N8–N12 · 08 N2, N3, N6, N7, N8, N10 · 10 N1–N6 · 13 N8–N10.
+- [ ] Review nice-to-haves: 05 N5, N9 · 07 N2, N3, N8–N12 · 08 N2, N3, N6, N7, N8, N10 · 10 N1–N6 · 13 N8–N10 · 15 N5. The user is deciding which to keep.
 - [ ] Drag reorder for split and routine editor (today ↑ / ↓ buttons only).
 - [ ] Wrapped swipe-down to close; build-time JSON validator for Wrapped (spec 09 §21).
 - [ ] Dynamic Type support; optional `apple-touch-icon`; link preview image for the start page (spec 11 Q8).
-- [ ] Pager onto `useHorizontalSwipe` (review 06 N1); remaining oxlint warnings (`Date.now()` in GoalCard/SummaryPage, ref reads in FocusScreen).
+- [ ] Pager onto `useHorizontalSwipe` (review 06 N1); remaining oxlint warnings (`Date.now()` in GoalCard/SummaryPage, ref reads in FocusScreen, CrewPanel).
 - [ ] Gold accent `#FFC93C` may be fine-tuned (token only, `/dev/ui` gold tuner).
 - [ ] `.env.example`: add the "NEVER put the service_role / secret key" comment by hand (Claude cannot edit this file).
 
@@ -81,7 +59,7 @@ Integrate the Blobatars more: e.g. one on Today, animated on all pages, reacting
 - Forgotten password = SQL reset (`supabase/snippets/reset_password.sql`) until MOVA has its own domain + SMTP.
 - Multiple splits with one active would need a new table; only if really wanted.
 
-**Note for Claude when resuming:** topics 1 and 2 are done; next is topic 3 (Blobatars in the design), then pick from "Later" with the user. Every feature goes advisor spec → user answers → coder → review → staging (iPhone test) → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
+**Note for Claude when resuming:** pick the next topic with the user from the lists above. Every feature goes advisor spec → user answers → coder → review → phone check on GitHub Actions (add the branch to `compact-check.yml`) → staging (iPhone and desktop test) → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
 
 ## How to resume with Claude
 
