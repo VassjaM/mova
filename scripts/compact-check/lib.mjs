@@ -183,15 +183,32 @@ export async function diffImages(browser, a, b) {
 }
 
 /**
+ * Data hooks the DOM check leaves out: the wide-only hooks of spec 15 R0.7 (they only feed wide CSS rules)
+ * and attributes that change while the app runs.
+ */
+const IGNORED_DATA = [
+  'data-stat-area',
+  'data-span-full',
+  'data-sticky-fits',
+  'data-panel',
+  'data-active',
+  'data-active-title',
+  'data-dragging',
+  'data-mode',
+]
+
+/**
  * Structure of what a screen renders, without anything that animates: tags, text, role / aria
- * attributes. Classes, inline styles and data-* attributes are left out on purpose (wide-only variants
- * add classes, spec 15 R0.7 adds data hooks); a <div> with display: contents and no role / aria is
- * unwrapped (spec 15 §12.1: it draws nothing); svg contents are skipped because living blobs redraw
+ * attributes and data-* attributes. Classes and inline styles are left out on purpose (wide-only variants
+ * add classes). Only the data hooks listed in IGNORED_DATA (spec 15 R0.7 wide-only hooks, attributes that
+ * change at runtime) are left out, so any other new data-* hook on a phone element fails the check. A <div> with display: contents and no role / aria
+ * is unwrapped (spec 15 §12.1: it draws nothing); svg contents are skipped because living blobs redraw
  * their paths all the time.
  */
 export function domSnapshot(page) {
-  return page.evaluate(() => {
-    const roots = [...document.querySelectorAll('main, nav')]
+  return page.evaluate((ignoredData) => {
+    // Sheets (dialog) and the Wrapped player sit outside any main
+    const roots = [...document.querySelectorAll('main, nav, dialog[open], [aria-roledescription="story"]')]
     const walk = (node, depth) => {
       if (node.nodeType === 3) {
         const text = node.textContent.trim()
@@ -200,10 +217,12 @@ export function domSnapshot(page) {
       if (node.nodeType !== 1) return ''
       const tag = node.tagName.toLowerCase()
       // Spec 15 R0.7: the sidebar footer lives in the nav that phones hide
-      if (node.hasAttribute('data-nav-footer')) return ''
+      // R0.7: also the hidden aria-hidden Wrapped card edge and hint (data-wide-only)
+      if (node.hasAttribute('data-nav-footer') || node.hasAttribute('data-wide-only')) return ''
       const attrs = [...node.attributes]
-        .filter((a) => a.name === 'role' || a.name === 'type' || a.name === 'href' || a.name === 'disabled' || a.name.startsWith('aria-'))
-        .map((a) => `${a.name}=${a.value}`)
+        .filter((a) => a.name === 'role' || a.name === 'type' || a.name === 'href' || a.name === 'disabled' || a.name.startsWith('aria-') || (a.name.startsWith('data-') && !ignoredData.includes(a.name)))
+        // data-* by name only: their values (ids, counters) are not markup
+        .map((a) => (a.name.startsWith('data-') ? a.name : `${a.name}=${a.value}`))
         .sort()
         .join(' ')
       // A layout-only wrapper is invisible: its children count as the parent's own
@@ -223,7 +242,7 @@ export function domSnapshot(page) {
       .map((root) => walk(root, 0))
       .join('---\n')
       .replace(/_r_[0-9a-z]+_/g, '_r_N_')
-  })
+  }, IGNORED_DATA)
 }
 
 /** Snapshot taken twice until it stops changing: counters that roll up and similar short-lived nodes are not markup. */

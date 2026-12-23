@@ -316,6 +316,7 @@ export function WrappedPlayer({
         {/* Card edge on story-stage: a decoration behind the progress, the header and the stage */}
         <div
           aria-hidden="true"
+          data-wide-only
           className="pointer-events-none col-start-2 col-span-4 row-start-1 row-span-3 hidden rounded-xl border border-line bg-bg story-stage:block"
         />
         {/* Progress: the "3 / 9" label is the accessible position */}
@@ -435,7 +436,7 @@ export function WrappedPlayer({
           {share.announcement}
         </div>
         {/* Keyboard hint: story card and mouse only (spec 15 W-7) */}
-        <p aria-hidden="true" className="type-label-s hidden text-text-low story-stage:fixed story-stage:inset-x-0 story-stage:bottom-2 story-stage:text-center story-stage:fine-pointer:block">
+        <p aria-hidden="true" data-wide-only className="type-label-s hidden text-text-low story-stage:fixed story-stage:inset-x-0 story-stage:bottom-2 story-stage:text-center story-stage:fine-pointer:block">
           ← → TO MOVE · ESC TO CLOSE
         </p>
         {share.errorShown ? (
