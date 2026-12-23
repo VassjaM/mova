@@ -41,13 +41,23 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15). Nothing is in progress. Cardio extras and further Blobatar work were removed from the list by the user (2026-12-23); bring them back only if the user asks.
+MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15).
+
+### In progress (resume here, state of 2026-12-23)
+**1.6.1 = spec 17 review fixes**, branch `feature/review-fixes` (all coded, reviewed, pushed; not yet on staging):
+1. [ ] **Phone check is red** on both runs (latest commit "docs: review 17 review fixes"). Spec 17 expects no differences; likely a false alarm from the intended extra screen-reader element on the login page (`<p role="status" class="sr-only">`). The user downloads the `compact-check-failures` artifact into `candidate/` (never commit, delete afterwards); Claude analyses it, fixes the code or the checker, pushes, until green.
+2. [ ] User runs in the Supabase SQL Editor: smoke test (`supabase/snippets/smoke_test_all_in_one.sql`, UUIDs only in the editor, `<MONDAY>` = Monday of the current week, "Run without RLS") → migration `supabase/migrations/20261223001100_exercise_progress_bw_once.sql` → smoke test again. All PASS (incl. EP1–EP3). Independent of the phone check.
+3. [ ] Merge into `staging` (`--no-ff`), push; send the user the iPhone/desktop checklist (`docs/reviews/17-review-fixes-review.md`, spec 17 §4).
+4. [ ] After the user's OK: release **1.6.1** (per `CLAUDE.md`), update this file and `docs/decisions.md`, remove `feature/review-fixes` from `compact-check.yml` and delete the branch if the user wants.
+
+**1.7.0 = spec 18 Me → EXERCISES (bento tiles + manage own exercises)**: spec and mockup **approved by the user** (2026-12-23; Q1–Q4 as recommended, Q5 dropped). `docs/specs/18-me-exercises.md` and `docs/design/18-me-exercises-mock.html` are still **untracked** on this PC: commit them first thing on the new branch.
+5. [ ] After 1.6.1: branch `feature/me-exercises` from `staging`, commit spec + mockup, `compact-check.yml` → this branch with `--ref v1.6.1` (Me changes on phones on purpose: expect and check those differences), build per spec 18 §14 with the coder (one step per run), advisor review, migration `20261223001200_manage_own_exercises.sql`, staging test, release 1.7.0. Cardio extras and further Blobatar work were removed from the list by the user (2026-12-23); bring them back only if the user asks.
 
 ### Wrapped 2027
 - [ ] New look for the 2027 edition (animations, colours, slides, small delights), plus cardio in Wrapped (spec 12 §21.2). Rules and workflow in `docs/wrapped-guide.md`. Plan it as its own spec well before 1 Dec 2027.
 
 ### Small improvements from earlier reviews
-- [ ] Review fixes (spec 17, planned as 1.6.1): 05 N9 · 07 N3, N8 · 08 N2, N3, N8 · 10 N6; evaluate 07 N10, 08 N6, 08 N10, 10 N2. All other review nice-to-haves dropped by the user (2026-12-23).
+- [ ] Review fixes (spec 17, 1.6.1): see "In progress" above.
 - [ ] Drag reorder for split and routine editor (today ↑ / ↓ buttons only).
 - [ ] Wrapped swipe-down to close; build-time JSON validator for Wrapped (spec 09 §21).
 - [ ] Dynamic Type support; optional `apple-touch-icon`; link preview image for the start page (spec 11 Q8).
