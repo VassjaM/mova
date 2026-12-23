@@ -155,8 +155,9 @@ export function StatsDashboard() {
   const hidden = ready && !statsRevealed() && !reveal
   const hideStyle = hidden ? { opacity: 0 } : undefined
 
+  // Container for the stats areas query (index.css); only from medium up, so phones get no containment
   return (
-    <section ref={rootRef} aria-label="Stats" className="flex flex-col gap-3">
+    <section ref={rootRef} aria-label="Stats" className="flex flex-col gap-3 medium:[container-type:inline-size]">
       <h2 className="type-display-s text-text-hi">STATS</h2>
 
       {stats.status === 'loading' ? (
@@ -181,7 +182,7 @@ export function StatsDashboard() {
         {ready && hasWorkouts && win && muscle ? (
           <>
             {/* A · CONSISTENCY */}
-            <div data-block style={hideStyle}>
+            <div data-block data-stat-area="a" style={hideStyle}>
               <Card
                 pressable
                 onClick={() => openSheet('calendar')}
@@ -205,7 +206,7 @@ export function StatsDashboard() {
             </div>
 
             {/* B · LAST 4 WEEKS */}
-            <div data-block style={hideStyle}>
+            <div data-block data-stat-area="b" style={hideStyle}>
               <Card>
                 <div className="flex flex-col gap-3">
                   <span className="type-label text-text-mid">LAST 4 WEEKS</span>
@@ -220,7 +221,7 @@ export function StatsDashboard() {
 
             {/* F · CARDIO (after B, only with cardio in the last 12 weeks) */}
             {hasCardio ? (
-              <div data-block style={hideStyle}>
+              <div data-block data-stat-area="f" style={hideStyle}>
                 <Card>
                   <div className="flex flex-col gap-2">
                     <span className="type-label text-text-mid">CARDIO · LAST 4 WEEKS</span>
@@ -249,7 +250,7 @@ export function StatsDashboard() {
             ) : null}
 
             {/* C · MUSCLE GROUPS */}
-            <div data-block style={hideStyle}>
+            <div data-block data-stat-area="c" style={hideStyle}>
               <Card>
                 <div className="flex flex-col gap-3">
                   <span className="type-label text-text-mid">MUSCLE GROUPS</span>
@@ -262,7 +263,7 @@ export function StatsDashboard() {
             </div>
 
             {/* D · RECENT RECORDS */}
-            <div data-block style={hideStyle}>
+            <div data-block data-stat-area="d" style={hideStyle}>
               <Card>
                 <div className="flex flex-col gap-2">
                   <span className="type-label text-text-mid">RECENT RECORDS</span>
@@ -301,7 +302,7 @@ export function StatsDashboard() {
 
         {/* E · BODY WEIGHT (only with an entry, shown even before the first workout) */}
         {weight && (ready || stats.status !== 'loading') ? (
-          <div data-block style={hideStyle}>
+          <div data-block data-stat-area="e" style={hideStyle}>
             <Card pressable onClick={() => openSheet('body-weight')} aria-label={`Body weight ${formatKg(weight.kg)} kilograms. Open`}>
               <div className="flex flex-col gap-1">
                 <span className="type-label text-text-mid">BODY WEIGHT</span>

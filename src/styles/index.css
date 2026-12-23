@@ -267,6 +267,52 @@ html:has(.action-bar) {
   }
 }
 
+/*
+ * Stats cards in two even columns (spec 15 §5.3, M1). The container is the stats section (containment from medium up only).
+ * 36rem = two 17rem cards + gap; keep in sync with --stack-gap. A and C span two rows so the short cards stack beside them;
+ * a missing optional card (F, E) just leaves its cell empty.
+ */
+@container (min-width: 36rem) {
+  .card-grid:has(> [data-stat-area]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'a b' 'a f' 'c d' 'c e';
+    align-items: start;
+  }
+
+  [data-stat-area='a'] { grid-area: a; }
+  [data-stat-area='b'] { grid-area: b; }
+  [data-stat-area='f'] { grid-area: f; }
+  [data-stat-area='c'] { grid-area: c; }
+  [data-stat-area='d'] { grid-area: d; }
+  [data-stat-area='e'] { grid-area: e; }
+}
+
+/*
+ * Wide Me layout (spec 15 §5.3, M4): stats + exercises in the main column, SETUP + SETTINGS in a trailing aside. Wrappers are
+ * `display: contents` below expanded. Same query as the `expanded` variant at the top of this file; keep in sync.
+ */
+@media (min-width: 1280px) and (min-height: 500px) {
+  .me-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--aside-w);
+    gap: var(--section-gap);
+    align-items: start;
+  }
+
+  .me-main,
+  .me-aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+  }
+
+  /* Sticks only when it fits the window (useStickyFit sets the attribute) */
+  .me-aside[data-sticky-fits] {
+    position: sticky;
+    top: var(--page-top);
+  }
+}
+
 /* Forced colors: chromeless buttons and cards stay visible */
 @media (forced-colors: active) {
   button,
