@@ -269,7 +269,7 @@ export default function SignupPage() {
           onContinue={() => navigate('/today', { replace: true })}
         />
       ) : phase === 'checking' ? null : phase === 'form' ? (
-        <div ref={stepRef} className="flex flex-1 flex-col gap-[var(--section-gap)]">
+        <div ref={stepRef} className="flex flex-1 flex-col gap-[var(--section-gap)] medium:flex-none">
           {shown === 1 ? (
             <SignupIdentityStep
               inviter={inviter}
@@ -307,7 +307,7 @@ export default function SignupPage() {
           <p data-enter className="type-body-l text-text-hi">
             {invalidText}
           </p>
-          <div className="flex-1" />
+          <div className="thumb-spacer" />
           <div data-enter className="flex flex-col gap-3">
             <Button variant="secondary" size="l" className="w-full" onClick={chooseAnotherCode}>
               USE ANOTHER CODE
@@ -321,7 +321,7 @@ export default function SignupPage() {
           <p data-enter className="type-body-l text-text-hi">
             Can&apos;t reach MOVA&apos;s server.
           </p>
-          <div className="flex-1" />
+          <div className="thumb-spacer" />
           <div data-enter>
             <Button
               variant="secondary"
@@ -336,7 +336,7 @@ export default function SignupPage() {
       ) : (
         <>
           <AuthHeading>JOIN</AuthHeading>
-          <div className="flex-1" />
+          <div className="thumb-spacer" />
           <form noValidate onSubmit={(e) => void submitCode(e)} className="flex flex-col gap-[var(--stack-gap)]">
             <div data-enter>
               <TextField
@@ -384,7 +384,7 @@ function AlreadySignedIn({ onLogout }: { onLogout: () => void }) {
         {username ? <span className="text-text-hi">@{username}</span> : null}. To use this invite for someone else,
         send them the link. To create a new account, log out first.
       </p>
-      <div className="flex-1" />
+      <div className="thumb-spacer" />
       <div data-enter className="flex flex-col gap-3">
         <Button size="l" className="w-full" onClick={() => navigate('/today', { replace: true })}>
           GO TO MOVA

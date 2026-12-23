@@ -25,7 +25,7 @@ export function AuthPage({
   return (
     <main
       ref={ref}
-      className="px-safe pt-safe pb-safe mx-auto flex min-h-svh w-full max-w-[var(--column-max)] flex-col gap-[var(--section-gap)]"
+      className="px-safe pt-safe pb-safe mx-auto flex min-h-svh w-full max-w-[var(--column-max)] flex-col gap-[var(--section-gap)] medium:justify-center-safe"
     >
       {children}
     </main>

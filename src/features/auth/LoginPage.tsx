@@ -105,7 +105,7 @@ export default function LoginPage() {
         LOG IN
       </AuthHeading>
 
-      <div className="flex-1" />
+      <div className="thumb-spacer" />
 
       <form method="post" action="#" noValidate onSubmit={onSubmit} className="flex flex-col gap-[var(--stack-gap)]">
         <div ref={fieldsRef} data-enter className="flex flex-col gap-[var(--stack-gap)]">
