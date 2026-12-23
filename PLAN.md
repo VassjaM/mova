@@ -19,7 +19,7 @@ animation, but information stays quick to take in.
   maintained JSON config and looks different every time.
 
 ### Design principles
-1. **Mobile first.** Main device: iPhone (iOS 26+). Desktop just has to work well.
+1. **Mobile first.** Main device: iPhone (iOS 26+). Desktop gets its own layouts (spec 03, spec 15); the phone stays the reference and does not change for desktop work.
 2. **Animation is the product, not decoration.** Every animation has a purpose
    (feedback, orientation, reward).
 3. **Information stays fast.** No animation longer than necessary; content is readable at once.

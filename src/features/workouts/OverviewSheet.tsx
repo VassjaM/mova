@@ -190,7 +190,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
                   type="button"
                   disabled={editMode}
                   onClick={() => onJump(i)}
-                  className="pressable flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-m text-left"
+                  className="pressable row-hover flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-m text-left"
                 >
                   <span
                     aria-hidden="true"

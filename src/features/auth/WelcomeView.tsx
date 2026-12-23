@@ -24,9 +24,9 @@ export function WelcomeView({
   const long = displayName.length > LONG_NAME
 
   return (
-    <div ref={scopeRef} className="flex flex-1 flex-col items-center gap-[var(--section-gap)] text-center">
+    <div ref={scopeRef} className="flex flex-1 flex-col items-center gap-[var(--section-gap)] text-center medium:flex-none">
       <p className="type-label self-start text-text-mid">MOVA</p>
-      <div className="flex-1" />
+      <div className="thumb-spacer" />
       <div data-welcome="avatar">
         <LivingBlob username={username} size="xl" mood={landed ? 'happy' : 'idle'} own ring />
       </div>

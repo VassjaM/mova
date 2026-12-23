@@ -33,12 +33,16 @@ export interface WrappedPlayerProps {
   showMissing?: boolean
   /** Preview page: shared images carry a PREVIEW line. */
   sharePreview?: boolean
+  /** Preview: the settings panel sits at the right on wide tiers; the frame leaves room for it. */
+  panelOpen?: boolean
 }
 
 /** Keys that belong to the focused control, not to the story. */
 function ownsKey(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) return false
   if (target.closest('input, textarea, select, [contenteditable]')) return true
+  // Focus inside the preview panel: its keys are its own
+  if (target.closest('[data-owns-keys]')) return true
   // A focused button keeps Space and Enter
   return (key === ' ' || key === 'Enter') && target.closest('button, a') !== null
 }
@@ -56,6 +60,7 @@ export function WrappedPlayer({
   keyboard = true,
   showMissing = false,
   sharePreview = false,
+  panelOpen = false,
 }: WrappedPlayerProps) {
   const osReduced = useReducedMotion()
   const reduced = reducedMotion ?? osReduced
@@ -301,12 +306,21 @@ export function WrappedPlayer({
       tabIndex={-1}
       aria-roledescription="story"
       aria-label={`Your ${story.year} Wrapped`}
-      className="fixed inset-0 z-[var(--z-sheet)] bg-bg text-text-hi outline-none"
+      data-panel={panelOpen ? '' : undefined}
+      className="wrapped-frame fixed inset-0 z-[var(--z-sheet)] bg-bg text-text-hi outline-none medium:data-[panel]:right-[var(--aside-w)]"
     >
-      {/* Landscape phone: ‹ and › move to the sides of the stage, the position moves up next to the mark */}
-      <div className="mx-auto flex h-full w-full max-w-[var(--column-max)] flex-col px-safe pt-safe pb-safe short:grid short:max-w-none short:grid-cols-[3rem_minmax(0,1fr)_3rem] short:grid-rows-[auto_auto_minmax(0,1fr)] short:gap-x-2">
+      {/* Landscape phone: ‹ and › move to the sides of the stage, the position moves up next to the mark.
+          Wide tiers: ‹ and › sit beside the column, the position and SHARE centre below it; from 760 px tall
+          the column becomes a 9:16 card (wrapped-grid sizes it, spec 15 §5.8). */}
+      <div className="wrapped-grid mx-auto flex h-full w-full max-w-[var(--column-max)] flex-col px-safe pt-safe pb-safe short:grid short:max-w-none short:grid-cols-[3rem_minmax(0,1fr)_3rem] short:grid-rows-[auto_auto_minmax(0,1fr)] short:gap-x-2 medium:grid medium:max-w-[calc(var(--column-max)+8rem)] medium:grid-cols-[4rem_1fr_auto_auto_1fr_4rem] medium:grid-rows-[auto_auto_minmax(0,1fr)_4rem] medium:px-0">
+        {/* Card edge on story-stage: a decoration behind the progress, the header and the stage */}
+        <div
+          aria-hidden="true"
+          data-wide-only
+          className="pointer-events-none col-start-2 col-span-4 row-start-1 row-span-3 hidden rounded-xl border border-line bg-bg story-stage:block"
+        />
         {/* Progress: the "3 / 9" label is the accessible position */}
-        <div aria-hidden="true" className="flex gap-1 short:col-span-3">
+        <div aria-hidden="true" className="flex gap-1 short:col-span-3 medium:col-span-4 medium:col-start-2 story-stage:mx-5 story-stage:mt-4">
           {story.slides.map((s, i) => (
             <span key={s.id} className="relative h-1 flex-1 overflow-hidden rounded-full bg-primary-20">
               <span
@@ -318,7 +332,7 @@ export function WrappedPlayer({
           ))}
         </div>
 
-        <div className="mt-2 flex items-center gap-2 short:col-span-3 short:mt-1">
+        <div className="mt-2 flex items-center gap-2 short:col-span-3 short:mt-1 medium:col-span-4 medium:col-start-2 story-stage:mx-5">
           {headerStart}
           <span className="type-label-s text-text-low">MOVA · {story.year}</span>
           <span aria-hidden="true" className="type-label-s hidden text-text-mid short:inline">
@@ -330,12 +344,12 @@ export function WrappedPlayer({
             </span>
           ) : null}
           <span className="ml-auto hidden short:inline-flex">{shareButton('')}</span>
-          <Button variant="ghost" size="icon" className="short:ml-0 ml-auto" aria-label="Close Wrapped" icon={<CloseIcon />} onClick={close} />
+          <Button variant="ghost" size="icon" className="short:ml-0 ml-auto story-stage:fixed story-stage:top-[var(--page-top)] story-stage:right-[var(--page-x)]" aria-label="Close Wrapped" icon={<CloseIcon />} onClick={close} />
         </div>
 
         <div
           ref={stageRef}
-          className="relative min-h-0 flex-1 [touch-action:pan-y_pinch-zoom] short:col-start-2 short:row-start-3"
+          className="relative min-h-0 flex-1 [touch-action:pan-y_pinch-zoom] short:col-start-2 short:row-start-3 medium:col-span-4 medium:col-start-2 medium:row-start-3 story-stage:overflow-clip story-stage:rounded-b-xl"
           onPointerDown={swipe.onPointerDown}
           onPointerMove={swipe.onPointerMove}
           onPointerUp={swipe.onPointerUp}
@@ -344,8 +358,8 @@ export function WrappedPlayer({
         >
           {/* Tap zones: left 30 % back, right 70 % forward. Not focusable: the buttons are the accessible controls */}
           <div aria-hidden="true" className="absolute inset-0 flex">
-            <div className="h-full w-[30%]" onClick={() => step(-1)} />
-            <div className="h-full w-[70%]" onClick={() => step(1)} />
+            <div className="h-full w-[30%] hover:cursor-pointer" onClick={() => step(-1)} />
+            <div className="h-full w-[70%] hover:cursor-pointer" onClick={() => step(1)} />
           </div>
 
           {leaving ? (
@@ -354,7 +368,7 @@ export function WrappedPlayer({
               data-slide="leaving"
               inert
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 py-4 short:py-2"
+              className="pointer-events-none absolute inset-0 py-4 short:py-2 story-stage:px-5"
             >
               <SlideView
                 slide={leaving.slide}
@@ -378,7 +392,7 @@ export function WrappedPlayer({
             role="group"
             aria-roledescription="slide"
             aria-label={`${index + 1} of ${count}`}
-            className="pointer-events-none absolute inset-0 py-4 short:py-2"
+            className="pointer-events-none absolute inset-0 py-4 short:py-2 story-stage:px-5"
           >
             {story.demo ? <span className="sr-only">Demo with sample data.</span> : null}
             <SlideView
@@ -398,18 +412,18 @@ export function WrappedPlayer({
           </div>
         </div>
 
-        <div className="flex h-12 items-center gap-1 short:contents">
-          <Button variant="ghost" size="icon" aria-label="Previous slide" className="short:col-start-1 short:row-start-3 short:self-center" icon={<PrevIcon />} disabled={first} onClick={() => step(-1)} />
-          <span aria-live="off" className="type-label-s text-text-mid short:hidden">
+        <div className="flex h-12 items-center gap-1 short:contents medium:contents">
+          <Button variant="ghost" size="icon" aria-label="Previous slide" className="short:col-start-1 short:row-start-3 short:self-center medium:col-start-1 medium:row-start-3 medium:justify-self-center medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<PrevIcon />} disabled={first} onClick={() => step(-1)} />
+          <span aria-live="off" className="type-label-s text-text-mid short:hidden medium:mr-2 medium:col-start-3 medium:row-start-4 medium:flex medium:h-12 medium:items-center medium:self-end">
             {position}
           </span>
-          <span className="flex-1 short:hidden" />
-          {shareButton('short:hidden')}
-          <span className="flex-1 short:hidden" />
+          <span className="flex-1 short:hidden medium:hidden" />
+          {shareButton('short:hidden medium:col-start-4 medium:row-start-4 medium:mb-1 medium:self-end')}
+          <span className="flex-1 short:hidden medium:hidden" />
           {last ? (
-            <span className="size-12 short:col-start-3 short:row-start-3" aria-hidden="true" />
+            <span className="size-12 short:col-start-3 short:row-start-3 medium:col-start-6 medium:row-start-3" aria-hidden="true" />
           ) : (
-            <Button variant="ghost" size="icon" aria-label="Next slide" className="short:col-start-3 short:row-start-3 short:self-center" icon={<NextIcon />} onClick={() => step(1)} />
+            <Button variant="ghost" size="icon" aria-label="Next slide" className="short:col-start-3 short:row-start-3 short:self-center medium:col-start-6 medium:row-start-3 medium:justify-self-center medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<NextIcon />} onClick={() => step(1)} />
           )}
         </div>
 
@@ -421,6 +435,10 @@ export function WrappedPlayer({
         <div className="sr-only" role="status" aria-live="polite">
           {share.announcement}
         </div>
+        {/* Keyboard hint: story card and mouse only (spec 15 W-7) */}
+        <p aria-hidden="true" data-wide-only className="type-label-s hidden text-text-low story-stage:fixed story-stage:inset-x-0 story-stage:bottom-2 story-stage:text-center story-stage:fine-pointer:block">
+          ← → TO MOVE · ESC TO CLOSE
+        </p>
         {share.errorShown ? (
           <p className="type-body-s absolute inset-x-0 bottom-16 text-center text-text-mid">Couldn't create the image.</p>
         ) : null}

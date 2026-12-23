@@ -15,12 +15,16 @@ interface Props {
 export function GroupGrid({ tiles, mode, cardioPreview, onOpen }: Props) {
   return (
     <section aria-label="Muscle groups">
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-(--stack-gap)">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-(--stack-gap) medium:[container-type:inline-size]">
         {tiles.map((tile) => {
           const noun = tile.count === 1 ? 'exercise' : 'exercises'
           const label = `${tile.label}, ${tile.count} ${noun}${mode === 'picker' && tile.picked > 0 ? `, ${tile.picked} picked` : ''}${mode === 'browse' && tile.trained > 0 ? `, ${tile.trained} trained` : ''}`
           return (
-            <li key={tile.key} className={tile.wide ? 'col-span-full' : tile.spanFull ? 'col-span-full' : ''}>
+            <li
+              key={tile.key}
+              className={tile.wide ? 'col-span-full' : tile.spanFull ? 'col-span-full' : ''}
+              data-span-full={!tile.wide && tile.spanFull ? '' : undefined}
+            >
               <button
                 type="button"
                 data-browse-id={tile.key}

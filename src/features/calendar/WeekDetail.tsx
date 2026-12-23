@@ -57,7 +57,7 @@ export function WeekDetail({ date, week, rows, pending, search }: Props) {
           key={row.id}
           type="button"
           onClick={() => openSheet('workout', row.id, { from: { sheet: 'calendar', search } })}
-          className="pressable flex min-h-14 w-full flex-col items-start justify-center rounded-m border-b border-line px-1 text-left"
+          className="pressable row-hover flex min-h-14 w-full flex-col items-start justify-center rounded-m border-b border-line px-1 text-left"
         >
           <span className="type-title-s text-text-hi">{titleOfRow(row)}</span>
           <span className="type-body-s tabular text-text-low">

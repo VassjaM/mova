@@ -227,7 +227,7 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
             <h3 className="type-title-s text-text-hi">
               {e.id ? (
                 // Opens the exercise's progress; the sheet offers ‹ WORKOUT to come back (spec 07 §3.1)
-                <button type="button" className="pressable text-left" onClick={() => openSheet('exercise', e.id ?? undefined, { from: { sheet: 'workout', param: id } })}>
+                <button type="button" className="pressable row-hover text-left" onClick={() => openSheet('exercise', e.id ?? undefined, { from: { sheet: 'workout', param: id } })}>
                   {e.name}
                 </button>
               ) : (

@@ -298,6 +298,8 @@ Only tokens, `type-*` utilities and existing components (`Button`, `Card`, `Avat
 
 ### 6.1 Player frame (`WrappedPlayer.tsx`)
 
+> Note (2026-12-23): wide-tier story card, spec 15 §5.8.
+
 ```
 ┌────────────────────────────────────┐
 │ ▬▬▬▬ ▬▬▬▬ ▬▬▬▬ ──── ──── ────      │  progress segments

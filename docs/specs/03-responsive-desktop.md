@@ -1,6 +1,7 @@
 # Spec 03 – Responsive layout: phone, tablet, desktop
 
 > Status: **Approved by the user (2026-12-16), answers in §19.** **Amended (2026-12-16) for document scrolling** (spec 02 amendment 2): the document scrolls on every tier; affected here: §4.1, §4.2, §5.2, §5.3, §5.4, §6.1, §6.3, §9, §10, §12, §14, §15, §17.
+> **Amended by spec 15 (2026-12-23, v1.6.0):** §5.3 sidebar footer, §6.3 Crew / Me wide layouts and §8.1 side sheet width amended by spec 15.
 > **Amended after review 03 (2026-12-16):** §6.3 and §17: Today's recent cards show 2 columns from a window width of about 1300 px, not exactly 1280; `--card-min` stays 280 px (review 03, deviation 3).
 > Author: advisor · Date: 2026-12-16 · Sources: PLAN.md §1, §4, §6, §14 · spec 01 (design system) · spec 02 (navigation, approved + amended) · `docs/reviews/02-navigation-review.md` · `docs/decisions.md` · current `src/app/*`, `src/styles/index.css`, `src/styles/tokens.css`, `src/styles/typography.css`, `src/components/SheetShell.tsx` · `.claude/skills/emil-design-eng`
 > Trigger: the user's phase-2 test on the iPhone via staging (three findings, §2).

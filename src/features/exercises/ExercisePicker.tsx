@@ -210,7 +210,7 @@ export function ExercisePicker({ userId, mode, existingIds = NO_IDS, existingLab
           disabled={inWorkout}
           aria-label={`${e.name}${order > 0 ? `, selected, ${ordinal(order)}` : ''}${inWorkout ? `, ${existingLabel.toLowerCase()}` : ''}${favourite ? ', favourite' : ''}`}
           onClick={() => toggle(e.id)}
-          className="pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-m px-1 text-left disabled:opacity-40"
+          className="pressable row-hover flex min-h-14 w-full items-center justify-between gap-3 rounded-m px-1 text-left disabled:opacity-40"
         >
           <span className="flex min-w-0 flex-col">
             <span className="type-title-s flex items-center gap-2 text-text-hi">

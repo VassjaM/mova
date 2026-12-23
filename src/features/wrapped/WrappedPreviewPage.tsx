@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { Switch } from '../../components/Switch'
 import { TextField } from '../../components/TextField'
+import { useLayoutTier } from '../../lib/layout'
 import { setTimeScale } from '../../lib/motion'
 import { useToday } from '../workouts/useToday'
 import { buildDemoStory } from './demo'
@@ -38,6 +39,7 @@ export default function WrappedPreviewPage() {
   const today = useToday()
   const warnings = useMemo(() => configWarnings(), [])
   const slideParam = useSlideParam()
+  const tier = useLayoutTier()
 
   const [personaId, setPersonaId] = useState(() => fixtures.find((f) => f.id === 'regular')?.id ?? fixtures[0].id)
   const persona = fixtures.find((f) => f.id === personaId) ?? fixtures[0]
@@ -78,14 +80,17 @@ export default function WrappedPreviewPage() {
     else navigate('/', { replace: true })
   }, [navigate])
 
-  // Esc closes the panel first (the player's own keys are off while it is open)
+  // Esc closes the panel first. Capture phase plus preventDefault: on wide tiers the player's keys stay on
+  // while the panel is open and must not read this Esc as "close Wrapped" too.
   useEffect(() => {
     if (!panel) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPanel(false)
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setPanel(false)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [panel])
 
   const personaOptions = fixtures.map((f) => ({ value: f.id, label: f.id.toUpperCase() }))
@@ -101,7 +106,9 @@ export default function WrappedPreviewPage() {
         initialIndex={startIndex}
         onIndexChange={slideParam.write}
         reducedMotion={reduced ? true : undefined}
-        keyboard={!panel}
+        // The panel is a side column on wide tiers, so the story keys stay on (focus inside the panel keeps its own keys)
+        keyboard={!panel || tier !== 'compact'}
+        panelOpen={panel}
         showMissing={mode === 'all'}
         sharePreview
         headerStart={
@@ -119,6 +126,7 @@ export default function WrappedPreviewPage() {
       {panel ? (
         <aside
           aria-label="Preview controls"
+          data-owns-keys
           className="fixed inset-x-0 bottom-0 z-[var(--z-toast)] flex max-h-[72dvh] flex-col gap-5 overflow-y-auto rounded-t-xl bg-surface-1 p-5 pb-safe medium:inset-y-0 medium:left-auto medium:right-0 medium:max-h-none medium:w-[var(--aside-w)] medium:rounded-none"
         >
           <div className="flex items-center justify-between">

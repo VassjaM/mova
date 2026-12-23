@@ -70,7 +70,7 @@ export function SignupIdentityStep({
         WHO ARE YOU?
       </AuthHeading>
 
-      <div className="flex-1" />
+      <div className="thumb-spacer" />
 
       <form noValidate onSubmit={submit} className="flex flex-col gap-[var(--stack-gap)]">
         <div data-enter>
