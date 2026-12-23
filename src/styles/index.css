@@ -268,6 +268,17 @@ html:has(.action-bar) {
 }
 
 /*
+ * Group boxes (spec 15 §5.5, S2): with 3 columns the "lonely last box" span is wrong, so it is removed. The container is the
+ * group grid (containment from medium up only). 29rem = 3 boxes of 9rem + 2 gaps of 1rem; keep in sync with minmax(9rem) and
+ * the grid gap (--stack-gap, 16px). CARDIO has no data-span-full and always spans.
+ */
+@container (min-width: 29rem) {
+  [data-span-full] {
+    grid-column: auto;
+  }
+}
+
+/*
  * Stats cards in two even columns (spec 15 §5.3, M1). The container is the stats section (containment from medium up only).
  * 36rem = two 17rem cards + gap; keep in sync with --stack-gap. A and C span two rows so the short cards stack beside them;
  * a missing optional card (F, E) just leaves its cell empty.

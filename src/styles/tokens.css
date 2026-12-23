@@ -144,6 +144,7 @@
     --content-max: 1120px;
     --fs-display-title: 7rem;
     --fs-display-hero: 12rem;
+    --sheet-side-w: 35rem; /* 560px side sheet on desktops (spec 15 Q3) */
   }
 }
 
