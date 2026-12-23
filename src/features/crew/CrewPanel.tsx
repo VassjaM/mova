@@ -304,17 +304,17 @@ export function CrewPanel() {
             <CrewLayout
               aside={
                 <>
-              {showIntro ? (
-                <div ref={introRef}>
-                  <CrewIntroCard onDismiss={dismissIntro} onSettings={() => openSheet('profile')} />
-                </div>
-              ) : null}
+                  {showIntro ? (
+                    <div ref={introRef}>
+                      <CrewIntroCard onDismiss={dismissIntro} onSettings={() => openSheet('profile')} />
+                    </div>
+                  ) : null}
 
-              {view.totals ? (
-                <div data-reveal="totals" style={hideStyle}>
-                  <CrewTotals totals={view.totals} moment={moment} counted={counted} animate={canAnimate} />
-                </div>
-              ) : null}
+                  {view.totals ? (
+                    <div data-reveal="totals" style={hideStyle}>
+                      <CrewTotals totals={view.totals} moment={moment} counted={counted} animate={canAnimate} />
+                    </div>
+                  ) : null}
 
                 </>
               }

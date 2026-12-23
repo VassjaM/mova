@@ -65,36 +65,36 @@ export function MePanel() {
         <MeLayout
           aside={
             <>
-        <section className="flex flex-col gap-3" aria-label="Setup">
-          <h2 className="type-display-s text-text-hi">SETUP</h2>
-          {/* One grouped list reads as "your things to set up", not as more stats (spec 13 §6.3) */}
-          <div className="card max-w-xl overflow-hidden rounded-l bg-surface-1">
-            {setup.map((row, i) => (
-              <button
-                key={row.key}
-                type="button"
-                aria-label={`${row.title}: ${row.meta}`}
-                onClick={row.onOpen}
-                style={{ '--press-scale': 1 } as CSSProperties}
-                className={`pressable flex min-h-14 w-full items-center justify-between gap-3 px-(--card-pad) py-3 text-left hover:bg-surface-2 active:bg-surface-2 ${i > 0 ? 'border-t border-line' : ''}`}
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="type-title-s text-text-hi">{row.title}</span>
-                  <span className="type-body-s text-text-low">{row.meta}</span>
-                </span>
-                <span aria-hidden="true" className="type-title-s shrink-0 text-text-low">
-                  ›
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
+              <section className="flex flex-col gap-3" aria-label="Setup">
+                <h2 className="type-display-s text-text-hi">SETUP</h2>
+                {/* One grouped list reads as "your things to set up", not as more stats (spec 13 §6.3) */}
+                <div className="card max-w-xl overflow-hidden rounded-l bg-surface-1">
+                  {setup.map((row, i) => (
+                    <button
+                      key={row.key}
+                      type="button"
+                      aria-label={`${row.title}: ${row.meta}`}
+                      onClick={row.onOpen}
+                      style={{ '--press-scale': 1 } as CSSProperties}
+                      className={`pressable flex min-h-14 w-full items-center justify-between gap-3 px-(--card-pad) py-3 text-left hover:bg-surface-2 active:bg-surface-2 ${i > 0 ? 'border-t border-line' : ''}`}
+                    >
+                      <span className="flex min-w-0 flex-col">
+                        <span className="type-title-s text-text-hi">{row.title}</span>
+                        <span className="type-body-s text-text-low">{row.meta}</span>
+                      </span>
+                      <span aria-hidden="true" className="type-title-s shrink-0 text-text-low">
+                        ›
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-        <div>
-          <Button variant="secondary" size="m" className="w-full medium:w-auto" icon={<GearIcon />} onClick={() => openSheet('profile')}>
-            SETTINGS ›
-          </Button>
-        </div>
+              <div>
+                <Button variant="secondary" size="m" className="w-full medium:w-auto" icon={<GearIcon />} onClick={() => openSheet('profile')}>
+                  SETTINGS ›
+                </Button>
+              </div>
             </>
           }
         >
