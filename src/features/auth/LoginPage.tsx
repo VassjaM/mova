@@ -110,18 +110,24 @@ export default function LoginPage() {
     setSubmitted(true) // keep the button loading until the page fades out
   }
 
-
   return (
     <AuthPage title="Log in" ref={mainRef}>
       <AuthHeading
         above={
-          notice === 'sessionEnded' ? (
-            <div ref={noticeRef} role="status">
-              <Card>
-                <p className="type-body-m text-text-hi">You were logged out. Log in again.</p>
-              </Card>
-            </div>
-          ) : null
+          <>
+            {/* Always mounted, so a late notice is announced (a live region inserted with its text is often silent).
+                sr-only is absolute: no extra flex gap in the heading stack */}
+            <p role="status" className="sr-only">
+              {notice === 'sessionEnded' ? 'You were logged out. Log in again.' : ''}
+            </p>
+            {notice === 'sessionEnded' ? (
+              <div ref={noticeRef} aria-hidden="true">
+                <Card>
+                  <p className="type-body-m text-text-hi">You were logged out. Log in again.</p>
+                </Card>
+              </div>
+            ) : null}
+          </>
         }
       >
         LOG IN
