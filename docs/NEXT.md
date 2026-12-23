@@ -47,7 +47,7 @@ MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15). Nothing
 - [ ] New look for the 2027 edition (animations, colours, slides, small delights), plus cardio in Wrapped (spec 12 §21.2). Rules and workflow in `docs/wrapped-guide.md`. Plan it as its own spec well before 1 Dec 2027.
 
 ### Small improvements from earlier reviews
-- [ ] Review nice-to-haves: 05 N5, N9 · 07 N2, N3, N8–N12 · 08 N2, N3, N6, N7, N8, N10 · 10 N1–N6 · 13 N8–N10 · 15 N5. The user is deciding which to keep.
+- [ ] Review fixes (spec 17, planned as 1.6.1): 05 N9 · 07 N3, N8 · 08 N2, N3, N8 · 10 N6; evaluate 07 N10, 08 N6, 08 N10, 10 N2. All other review nice-to-haves dropped by the user (2026-12-23).
 - [ ] Drag reorder for split and routine editor (today ↑ / ↓ buttons only).
 - [ ] Wrapped swipe-down to close; build-time JSON validator for Wrapped (spec 09 §21).
 - [ ] Dynamic Type support; optional `apple-touch-icon`; link preview image for the start page (spec 11 Q8).
