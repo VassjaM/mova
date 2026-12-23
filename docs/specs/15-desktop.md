@@ -420,6 +420,7 @@ story-stage, e.g. 1920 × 1080
 | W-9 Share image | Unchanged 1080 × 1920; the card previews it faithfully. No avatars in it (spec 16 D4) |
 | W-10 Swipe | `useHorizontalSwipe` unchanged (iPad works) |
 | W-11 Empty / loading / error | The centred column, no card |
+| W-12 Inner padding | On `story-stage` the slide content and the progress / header row are inset 20 px (`px-5` / `mx-5`, the phone `--page-x`) from the card edge, so a 375 px card shows the phone content width of 335 px; the card size (W-1) is unchanged and compact is untouched |
 
 ### 5.9 Wrapped preview (`/wrapped/preview`)
 

@@ -320,7 +320,7 @@ export function WrappedPlayer({
           className="pointer-events-none col-start-2 col-span-4 row-start-1 row-span-3 hidden rounded-xl border border-line bg-bg story-stage:block"
         />
         {/* Progress: the "3 / 9" label is the accessible position */}
-        <div aria-hidden="true" className="flex gap-1 short:col-span-3 medium:col-span-4 medium:col-start-2 story-stage:mx-4 story-stage:mt-4">
+        <div aria-hidden="true" className="flex gap-1 short:col-span-3 medium:col-span-4 medium:col-start-2 story-stage:mx-5 story-stage:mt-4">
           {story.slides.map((s, i) => (
             <span key={s.id} className="relative h-1 flex-1 overflow-hidden rounded-full bg-primary-20">
               <span
@@ -332,7 +332,7 @@ export function WrappedPlayer({
           ))}
         </div>
 
-        <div className="mt-2 flex items-center gap-2 short:col-span-3 short:mt-1 medium:col-span-4 medium:col-start-2 story-stage:mx-4">
+        <div className="mt-2 flex items-center gap-2 short:col-span-3 short:mt-1 medium:col-span-4 medium:col-start-2 story-stage:mx-5">
           {headerStart}
           <span className="type-label-s text-text-low">MOVA · {story.year}</span>
           <span aria-hidden="true" className="type-label-s hidden text-text-mid short:inline">
@@ -368,7 +368,7 @@ export function WrappedPlayer({
               data-slide="leaving"
               inert
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 py-4 short:py-2"
+              className="pointer-events-none absolute inset-0 py-4 short:py-2 story-stage:px-5"
             >
               <SlideView
                 slide={leaving.slide}
@@ -392,7 +392,7 @@ export function WrappedPlayer({
             role="group"
             aria-roledescription="slide"
             aria-label={`${index + 1} of ${count}`}
-            className="pointer-events-none absolute inset-0 py-4 short:py-2"
+            className="pointer-events-none absolute inset-0 py-4 short:py-2 story-stage:px-5"
           >
             {story.demo ? <span className="sr-only">Demo with sample data.</span> : null}
             <SlideView
