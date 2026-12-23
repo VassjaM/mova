@@ -4,7 +4,6 @@
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { preview } from 'vite'
@@ -12,8 +11,8 @@ import { FROZEN_ISO, LOCALE, MEMBER_USERNAME, MOCK_KEY, MOCK_ORIGIN, EXERCISE_ID
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
-/** Scratch folder outside the repo; screenshots and diffs land here. */
-export const OUT = process.env.COMPACT_CHECK_OUT ?? path.join(os.tmpdir(), 'mova-compact-check')
+/** Scratch folder inside the repo (git-ignored): the project rule is to write nothing outside the project folder. */
+export const OUT = process.env.COMPACT_CHECK_OUT ?? path.join(REPO, '.compact-check')
 
 /** The first value is the route; `auth` false = signed out; `draft` writes the workout fixture first. */
 export const ROUTES = [

@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Scratch output of the phone / desktop check scripts (scripts/compact-check)
+.compact-check
