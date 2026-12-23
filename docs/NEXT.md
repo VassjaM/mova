@@ -1,12 +1,14 @@
 # MOVA – Status & next steps
 
-Last updated: 2026-12-22. Read this first when picking the project back up.
+Last updated: 2026-12-23. Read this first when picking the project back up.
 
 ## Working rules (user, 2026-12-22, binding)
 
 - **"Desktop" in MOVA means the web app in a browser on a large screen** (spec 15). It never means the user's Windows desktop.
 - **Write nothing outside the project folder** (the `mova` folder on the Desktop): no folders on the Desktop, no worktrees, builds, screenshots or scripts next to the repo or in system temp. Temporary output goes into a git-ignored folder inside the repo and is deleted when done. Every agent brief states this.
 - **No long, heavy background runs on the user's PC.** Keep agent runs short, report in between, and stop every server, browser and script when done. The user stopped the spec 15 coder after ~30 min because the PC slowed down and folders appeared on the Desktop.
+- **No browser tests on the user's PC.** The phone screenshot comparison runs on GitHub Actions (`.github/workflows/compact-check.yml`; add the feature branch to its `push` trigger). The repo is private and there is no `gh` here: the user reads the result at https://github.com/VassjaM/mova/actions and drops failure ZIPs into a folder in the repo for Claude; delete that folder afterwards, never commit it.
+- **Talk to the user in German**; code, commits and docs stay English.
 
 ## Where we are
 
@@ -29,8 +31,9 @@ Released to production (https://mova-vm.vercel.app):
 | Cardio (**v1.3.0**) | 10 activities + own ones, indoor/outdoor, time required / distance optional, LOG CARDIO sheet, records, crew minutes and distance. Never: GPS, live timer, imports | `specs/12-cardio.md` | `reviews/12-…` |
 | Exercise browsing (**v1.4.0**) | Picker with FAVOURITES, MOST USED and muscle-group boxes; private favourites (`exercise_favourites`); Me with 5 latest exercises + Exercises sheet, SETUP block, gear → Settings; LOG CARDIO quick buttons + ALL ACTIVITIES | `specs/13-exercise-browsing.md` | `reviews/13-…` |
 | Living Blobatars (**v1.5.0**) | Blob next to TODAY, on Me, Settings, summary, Welcome, Crew rows and the member sheet; short happy/wink moments, sleepy after 7+ days; tap reactions; crew play scenes (glance, wink, wow, giggle) with no data input; eyes follow the mouse; Settings → DISPLAY → Animated blobs | `specs/16-blobatars.md` | `reviews/16-…` |
+| Desktop (**v1.6.0**) | Own layouts for large screens: Crew summary column + list, Me two-column stats + SETUP column, 560 px side sheet with 3 box columns, centred workout / summary / auth, Wrapped as a story card with ‹ › and keyboard hint, your blob at the bottom of the sidebar, hover states, eye-follow and crew-play fixes. Phones pixel-identical to 1.5.0 (CI check) | `specs/15-desktop.md` | `reviews/15-…` |
 
-Releases: semantic versions with git tags (`v1.0.0` … `v1.5.0`). Rule in `CLAUDE.md`.
+Releases: semantic versions with git tags (`v1.0.0` … `v1.6.0`). Rule in `CLAUDE.md`.
 
 Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261222001000_exercise_favourites` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
 
@@ -38,16 +41,15 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.5.0** is live (2026-12-22). 1.4.2 fixed the invisible newest Today card; 1.5.0 = Living Blobatars (spec 16).
+MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15). 1.5.0 = Living Blobatars (spec 16).
 
 ### 1. Summary: SAVE WORKOUT reachable without scrolling – done, **v1.4.1** (2026-12-22)
 Spec 14: sticky bottom action bar, closed-week notice under the date. Review 14 (no must-fix, N1–N5 done; N6 spec wording open), iPhone checklist passed.
 
 Order decided by the user: spec 14 → **spec 16 (Blobatars)** → spec 15 (desktop), each released before the next starts. Spec 16 answers: recommendations except Q4 (crew blobs also look at each other and show random, funny emotions; privacy must hold), Q5 (every blob animates while shown: Today only your own, Crew and Me the blobs displayed there), Q12 (eyes follow the mouse now). Spec 15: all recommendations, Q6 yes.
 
-### 2. Desktop / large screens – **in progress, paused** (spec 15 Approved v2)
-Branch `feature/desktop` holds 12 unreviewed commits (build steps 0–7, step 7 possibly incomplete; coder stopped by the user). Local only (not pushed), not on staging. The Playwright test browsers were deleted at the user's request: before any browser test, ask the user how to test without loading their PC (e.g. a GitHub Actions run instead of local). Ask the user before continuing; follow the working rules above.
-Adapt all pages, sheets and Wrapped properly to large screens (builds on spec 03 tiers). **Mobile first stays unchanged**: nothing on phones may change.
+### 2. Desktop / large screens – done, **v1.6.0** (2026-12-23)
+Spec 15 (Approved v2): build steps 0–13, review 15 (M1, M2, S1–S5, N1–N4, N6, N7 done; N5 – Wrapped hint inside the grid on very tall windows – skipped, revisit only if it looks off). Phone check green on GitHub Actions; user's desktop and iPhone tests on staging passed, plus inner padding in the Wrapped card on large screens (user feedback).
 
 ### 3. Blobatars in the design
 Integrate the Blobatars more: e.g. one on Today, animated on all pages, reacting to taps, showing emotions. Advisor researches and proposes.
@@ -79,7 +81,7 @@ Integrate the Blobatars more: e.g. one on Today, animated on all pages, reacting
 - Forgotten password = SQL reset (`supabase/snippets/reset_password.sql`) until MOVA has its own domain + SMTP.
 - Multiple splits with one active would need a new table; only if really wanted.
 
-**Note for Claude when resuming:** work on the three "Next steps" topics in order. Every feature goes advisor spec → user answers → coder → review → staging (iPhone test) → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
+**Note for Claude when resuming:** topics 1 and 2 are done; next is topic 3 (Blobatars in the design), then pick from "Later" with the user. Every feature goes advisor spec → user answers → coder → review → staging (iPhone test) → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
 
 ## How to resume with Claude
 

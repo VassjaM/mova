@@ -385,6 +385,8 @@ blob: {
 
 ### 6.3 Crew play (Q4)
 
+> Note (2026-12-23): neighbours by position in grids, spec 15 §5.4.2.
+
 **What it is:** a tiny social scene between **two neighbouring crew blobs**: they look at each other, sometimes one reacts, then both return to their data face. Pure decoration with **no input from data**.
 
 **Scenes** (one picked by weight from `play.scenes`; A = random one of the pair, B = the other):
@@ -575,7 +577,7 @@ Client-only:
 | VoiceOver double-tap on a blob button | plays the reaction; nothing announced |
 | `prefers-contrast: more` / forced colours | no blob change |
 | 320 px Today header | text column shrinks (`min-w-0`); "TODAY" still fits next to 64 px |
-| Desktop tiers | placement/size by spec 15; §6.4, §7, §8 apply unchanged |
+| Desktop tiers | see spec 15 §5.0; §6.4, §7, §8 apply unchanged |
 
 ---
 
