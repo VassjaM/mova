@@ -25,7 +25,7 @@ export function AuthPage({
   return (
     <main
       ref={ref}
-      className="px-safe pt-safe pb-safe mx-auto flex min-h-svh w-full max-w-[var(--column-max)] flex-col gap-[var(--section-gap)]"
+      className="px-safe pt-safe pb-safe mx-auto flex min-h-svh w-full max-w-[var(--column-max)] flex-col gap-[var(--section-gap)] medium:justify-center-safe"
     >
       {children}
     </main>
@@ -83,7 +83,7 @@ export function VisibilityToggle({ visible, onToggle }: { visible: boolean; onTo
 /** Underlined router link in the same style as TextAction. */
 export function TextLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} replace className="type-body-m inline-flex min-h-12 items-center text-text-mid underline underline-offset-4">
+    <Link to={to} replace className="type-body-m inline-flex min-h-12 items-center text-text-mid underline underline-offset-4 hover:text-text-hi medium:transition-colors">
       {children}
     </Link>
   )
@@ -95,7 +95,7 @@ export function TextAction({ children, onClick }: { children: ReactNode; onClick
     <button
       type="button"
       onClick={onClick}
-      className="type-body-m inline-flex min-h-12 items-center text-text-mid underline underline-offset-4"
+      className="type-body-m inline-flex min-h-12 items-center text-text-mid underline underline-offset-4 hover:text-text-hi medium:transition-colors"
     >
       {children}
     </button>

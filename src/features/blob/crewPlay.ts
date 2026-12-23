@@ -61,35 +61,79 @@ export interface CrewPlayDeps {
   clearTimer?: (id: unknown) => void
   /** DOM order of two blobs. */
   compare?: (a: BlobHandle, b: BlobHandle) => number
-  /** Where a blob is on screen (viewport centre). */
-  measure?: (blob: BlobHandle) => { x: number; y: number }
+  /** Where a blob is on screen: viewport centre and rendered width. */
+  measure?: (blob: BlobHandle) => { x: number; y: number; size: number }
   /** Input that should keep scenes away for a moment (tap, scroll, swipe). Returns a remover. */
   listenInput?: (onInput: () => void) => () => void
 }
 
 // ---------- pure rules (unit-tested) ----------
 
-/** One blob in DOM order: which list it belongs to and whether it runs. */
+/**
+ * One blob in DOM order: its list, whether it runs, where its centre is on screen and how wide it is.
+ * Positions are what the user sees anyway; no crew data is involved (spec 15 §5.4.2 N1).
+ */
 export interface PairCandidate {
   list: string
   running: boolean
+  x: number
+  y: number
+  size: number
+}
+
+/**
+ * The nearest blob of the same list to the left, right, above and below (spec 15 N2, N3). A row neighbour
+ * has its centre within half a blob height of this one, a column neighbour within half a blob width. Every
+ * registered blob counts here, running or not, so a paused blob in between blocks the pair (N4). Never diagonal (N7).
+ */
+function nearestNeighbours(blobs: readonly PairCandidate[], i: number): number[] {
+  const me = blobs[i]
+  const reach = me.size / 2
+  // index and distance of the nearest blob per direction
+  const best: Record<'left' | 'right' | 'up' | 'down', { at: number; dist: number }> = {
+    left: { at: -1, dist: Infinity },
+    right: { at: -1, dist: Infinity },
+    up: { at: -1, dist: Infinity },
+    down: { at: -1, dist: Infinity },
+  }
+  const offer = (direction: keyof typeof best, at: number, dist: number) => {
+    if (dist < best[direction].dist) best[direction] = { at, dist }
+  }
+  blobs.forEach((other, j) => {
+    if (j === i || other.list !== me.list) return
+    const dx = other.x - me.x
+    const dy = other.y - me.y
+    if (Math.abs(dy) <= reach) {
+      if (dx < 0) offer('left', j, -dx)
+      else if (dx > 0) offer('right', j, dx)
+    }
+    if (Math.abs(dx) <= reach) {
+      if (dy < 0) offer('up', j, -dy)
+      else if (dy > 0) offer('down', j, dy)
+    }
+  })
+  return [...new Set(Object.values(best).map((b) => b.at).filter((at) => at >= 0))]
 }
 
 /**
  * A random running blob (uniform among those that have a running neighbour) plus one of its running
- * neighbours: the previous or the next one in the same list, a coin flip when both qualify.
- * Returns two indexes into `blobs` (DOM order), or null when nobody has a partner.
+ * neighbours (spec 15 N5): the nearest in the same row or column. Partners are taken in DOM order; with
+ * two the coin flip is the same one as before (below 0.5 the earlier one). On a single column or a single
+ * line the neighbours are exactly the previous and next blob, so the pair and the random stream match
+ * the old DOM-neighbour rule. Returns two indexes into `blobs` (DOM order), or null when nobody has a partner.
  */
 export function pickPair(blobs: readonly PairCandidate[], random: () => number): [number, number] | null {
-  const partner = (i: number, j: number): boolean => blobs[j] !== undefined && blobs[j].running && blobs[j].list === blobs[i].list
+  const partners = blobs.map((blob, i) =>
+    blob.running ? nearestNeighbours(blobs, i).filter((j) => blobs[j].running).sort((a, b) => a - b) : [],
+  )
   const eligible: number[] = []
-  blobs.forEach((blob, i) => {
-    if (blob.running && (partner(i, i - 1) || partner(i, i + 1))) eligible.push(i)
+  partners.forEach((list, i) => {
+    if (list.length > 0) eligible.push(i)
   })
   if (eligible.length === 0) return null
   const i = eligible[Math.floor(random() * eligible.length)]
-  const options = [i - 1, i + 1].filter((j) => partner(i, j))
-  const j = options.length === 1 ? options[0] : options[random() < 0.5 ? 0 : 1]
+  const options = partners[i]
+  const j = options.length === 1 ? options[0] : options[Math.floor(random() * options.length)]
   return [i, j]
 }
 
@@ -105,7 +149,7 @@ const domOrder = (a: BlobHandle, b: BlobHandle): number => (a.body.compareDocume
 
 const centre = (blob: BlobHandle) => {
   const r = blob.body.getBoundingClientRect()
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, size: r.width }
 }
 
 /** Adapts a GSAP scene from `blobMotion` to what the scheduler needs. */
@@ -168,13 +212,15 @@ export function createCrewPlay({
     first = false
     if (scene || hopping || now() - lastInput < timing.quietAfterInput * 1000) return arm(timing.gap)
     const list = ordered()
+    // One measurement per blob and tick (every 8-20 s): the pair is chosen by where blobs really are (spec 15 A5)
+    const spots = list.map((b) => measure(b))
     const pair = pickPair(
-      list.map((b) => ({ list: b.list, running: b.isRunning() })),
+      list.map((b, k) => ({ list: b.list, running: b.isRunning(), ...spots[k] })),
       random,
     )
     if (!pair) return arm(timing.gap)
     const [x, y] = [list[pair[0]], list[pair[1]]]
-    const [px, py] = [measure(x), measure(y)]
+    const [px, py] = [spots[pair[0]], spots[pair[1]]]
     const axis = axisOf(px, py)
     // a = the upper (or left) blob, as the scene builder expects; which one reacts is a coin flip
     const forward = axis === 'vertical' ? py.y >= px.y : py.x >= px.x

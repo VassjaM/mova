@@ -20,7 +20,7 @@ export function Switch({ checked, onChange, label, hint }: SwitchProps) {
       aria-labelledby={labelId}
       aria-describedby={hint ? hintId : undefined}
       onClick={() => onChange(!checked)}
-      className="pressable flex min-h-12 w-full items-center justify-between gap-4 rounded-m text-left"
+      className="pressable row-hover flex min-h-12 w-full items-center justify-between gap-4 rounded-m text-left"
     >
       <span className="flex min-w-0 flex-col">
         <span id={labelId} className="type-body-m text-text-hi">

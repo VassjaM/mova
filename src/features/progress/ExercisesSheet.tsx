@@ -84,7 +84,7 @@ export function ExercisesSheet(_props: { tab: TabId; params: Record<string, stri
         <button
           type="button"
           onClick={() => openDetail(e)}
-          className="pressable flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3 rounded-m px-1 text-left"
+          className="pressable row-hover flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3 rounded-m px-1 text-left"
         >
           <span className="flex min-w-0 flex-col">
             <span className="type-title-s flex items-center gap-2 text-text-hi">

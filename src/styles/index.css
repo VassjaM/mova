@@ -4,14 +4,26 @@
 @import './typography.css';
 @import './grain.css';
 
-/* Hover only for fine pointers: touch devices fire hover on tap (spec 01 §8) */
-@custom-variant hover (@media (hover: hover) and (pointer: fine) { &:hover });
+/* Hover only for fine pointers: touch devices fire hover on tap (spec 01 §8).
+   Block form with @slot: the one-line form with a nested rule is not valid and Tailwind dropped every hover: utility (spec 15 step 5). */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
 
 /* Layout tiers (spec 03 §3). Keep in sync with src/lib/layout.ts and the @media blocks in tokens.css.
    The height condition keeps a landscape phone compact, so it keeps its bar and swipe paging. */
 @custom-variant medium (@media (min-width: 768px) and (min-height: 500px));
 @custom-variant expanded (@media (min-width: 1280px) and (min-height: 500px));
 @custom-variant short (@media (max-height: 499px));
+/* Real mouse only, as a media condition for elements that are not hoverable themselves (display: none cannot match :hover) */
+@custom-variant fine-pointer (@media (hover: hover) and (pointer: fine));
+/* Wrapped story card: wide and tall enough for a 9:16 card of at least phone width (spec 15 §5.8).
+   Keep in sync with --story-min-w and the Wrapped layout; CSS only, no JS tier. */
+@custom-variant story-stage (@media (min-width: 768px) and (min-height: 760px));
 
 html,
 body {
@@ -100,6 +112,11 @@ html[data-input='pointer'] :focus-visible:not(input, textarea, select, [contente
     max(env(safe-area-inset-left), var(--page-x));
   background: var(--bg);
   border-top: 1px solid var(--line);
+
+  /* Wide windows: a short summary keeps the bar right under the content (spec 15 §5.7) */
+  @variant medium {
+    margin-top: 0;
+  }
 }
 
 /* A field focused by Tab or iOS "next field" scrolls fully above the bar (WCAG 2.4.11) */
@@ -170,11 +187,148 @@ html:has(.action-bar) {
   margin-inline: auto;
 }
 
+/*
+ * Hover fill for pressable rows without a card around them, for mouse devices only (spec 15 §7). It is a pseudo-element
+ * behind the content that reaches a little past the row, so text never moves and Flip or blob hops are not disturbed.
+ * Nothing here exists on a phone: iPhones report hover: none.
+ */
+@utility row-hover {
+  @media (hover: hover) and (pointer: fine) {
+    position: relative;
+    isolation: isolate;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline: calc(-1 * var(--row-hover-bleed));
+      z-index: -1;
+      border-radius: var(--radius-m);
+      background-color: transparent;
+      transition: background-color var(--dur-fast) ease;
+    }
+
+    &:hover::before {
+      background-color: var(--row-hover-bg);
+    }
+  }
+}
+
+/* The fill is one step lighter inside a card or a sheet, so it still shows on --surface-1 (spec 15 §7) */
+@media (hover: hover) and (pointer: fine) {
+  .card,
+  .sheet-body {
+    --row-hover-bg: var(--surface-2);
+  }
+}
+
+/*
+ * Auth screens push the form into the thumb zone with a flexible spacer; on medium and up the form is centred
+ * instead (spec 15 §5.10). Same as `flex-1` on a phone, so compact is unchanged.
+ */
+@utility thumb-spacer {
+  flex: 1 1 0%;
+
+  @variant medium {
+    flex: none;
+  }
+}
+
 /* Equal cards: 1 column on phones, more as the frame grows. min() keeps 320px screens from overflowing */
 @utility card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min), 100%), 1fr));
   gap: var(--stack-gap);
+}
+
+/*
+ * Wide Crew layout (spec 15 §5.4): summary column on the left, member rows on the right. The wrappers are `display: contents`
+ * everywhere else, so phones and a narrow frame keep the phone order. The container is the Crew panel-frame (containment from
+ * medium up only). 42rem = aside 320 + gap 32 + one 320 row; keep in sync with --aside-w / --section-gap.
+ * An empty aside (names-only view, no totals) fails :has() and the list keeps the full frame.
+ */
+@container (min-width: 42rem) {
+  .crew-layout:has(> .crew-aside > *) {
+    display: grid;
+    grid-template-columns: var(--aside-w) minmax(0, 1fr);
+    gap: var(--section-gap);
+    align-items: start;
+  }
+
+  .crew-layout:has(> .crew-aside > *) > .crew-aside,
+  .crew-layout:has(> .crew-aside > *) > .crew-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack-gap);
+  }
+
+  /* Sticks only when it fits the window (useStickyFit sets the attribute) */
+  .crew-layout:has(> .crew-aside > *) > .crew-aside[data-sticky-fits] {
+    position: sticky;
+    top: var(--page-top);
+  }
+
+  /* Two columns of rows only from a window of about 1300px (main column ~620px) */
+  .crew-layout:has(> .crew-aside > *) > .crew-main .card-grid {
+    --card-min: 19rem;
+  }
+}
+
+/*
+ * Group boxes (spec 15 §5.5, S2): with 3 columns the "lonely last box" span is wrong, so it is removed. The container is the
+ * group grid (containment from medium up only). 29rem = 3 boxes of 9rem + 2 gaps of 1rem; keep in sync with minmax(9rem) and
+ * the grid gap (--stack-gap, 16px). CARDIO has no data-span-full and always spans.
+ */
+@container (min-width: 29rem) {
+  [data-span-full] {
+    grid-column: auto;
+  }
+}
+
+/*
+ * Stats cards in two even columns (spec 15 §5.3, M1). The container is the stats section (containment from medium up only).
+ * 36rem = two --card-min cards (280px) + the 16px gap; keep in sync with --stack-gap. A and C span two rows so the short cards stack beside them;
+ * a missing optional card (F, E) just leaves its cell empty.
+ */
+@container (min-width: 36rem) {
+  .card-grid:has(> [data-stat-area]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'a b' 'a f' 'c d' 'c e';
+    align-items: start;
+  }
+
+  [data-stat-area='a'] { grid-area: a; }
+  [data-stat-area='b'] { grid-area: b; }
+  [data-stat-area='f'] { grid-area: f; }
+  [data-stat-area='c'] { grid-area: c; }
+  [data-stat-area='d'] { grid-area: d; }
+  [data-stat-area='e'] { grid-area: e; }
+}
+
+/*
+ * Wide Me layout (spec 15 §5.3, M4): stats + exercises in the main column, SETUP + SETTINGS in a trailing aside. Wrappers are
+ * `display: contents` below expanded. Same query as the `expanded` variant at the top of this file; keep in sync.
+ */
+@media (min-width: 1280px) and (min-height: 500px) {
+  .me-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--aside-w);
+    gap: var(--section-gap);
+    align-items: start;
+  }
+
+  .me-main,
+  .me-aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+  }
+
+  /* Sticks only when it fits the window (useStickyFit sets the attribute) */
+  .me-aside[data-sticky-fits] {
+    position: sticky;
+    top: var(--page-top);
+  }
 }
 
 /* Forced colors: chromeless buttons and cards stay visible */
@@ -439,6 +593,10 @@ html:has(.action-bar) {
     color: var(--text-hi);
   }
 
+  [data-nav-footer]:hover {
+    background-color: var(--surface-1);
+  }
+
   /* Cards and links are clickable with a mouse */
   a[href],
   button:not(:disabled, [aria-disabled='true']),
@@ -463,6 +621,38 @@ html:has(.action-bar) {
 
   .side-nav-col {
     display: block;
+  }
+
+  /* Sidebar footer (spec 15 §5.1): your blob at the bottom of the rail, a 48px hit area; text only in the sidebar */
+  [data-nav-footer] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    flex: none;
+    gap: 12px;
+    width: 48px;
+    height: 48px;
+    margin-top: auto;
+    border-radius: var(--radius-m);
+    color: var(--text-hi);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition:
+      background-color var(--dur-fast) ease,
+      opacity var(--dur-fast) ease;
+  }
+
+  [data-nav-footer]:active {
+    opacity: 0.7;
+  }
+
+  [data-nav-footer-text] {
+    display: none;
+    min-width: 0;
+    flex-direction: column;
+    text-align: left;
   }
 
   .pager-viewport {
@@ -503,6 +693,18 @@ html:has(.action-bar) {
     width: auto;
     height: var(--nav-row-h);
     padding-inline: 16px;
+  }
+
+  [data-nav-footer] {
+    align-self: stretch;
+    justify-content: flex-start;
+    width: auto;
+    height: var(--nav-row-h);
+    padding-inline: 16px;
+  }
+
+  [data-nav-footer-text] {
+    display: flex;
   }
 }
 
@@ -602,10 +804,41 @@ html:has(.action-bar) {
   transition: none;
 }
 
+/* A still blob must not move at all, so the library's 1.5px hover lift goes too (spec 15 G4, review 16 N4).
+   Same gate as the library's hover rule, so touch screens are untouched (R0.1) */
+@media (hover: hover) and (pointer: fine) {
+  .blob-still .mo-root.mo-root:hover {
+    transform: none;
+  }
+}
+
 /* A blob you can tap: no iOS callout, no text selection, no grey tap flash */
 .blob-button {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Wrapped story card (spec 15 §5.8, W-1). From 760 px tall the column becomes a 9:16 card centred in the window.
+   Ha = window height minus the top and bottom margin and the bottom row (48 + 16); the card is as tall as fits,
+   at most --column-max wide and at least --story-min-w. contain: layout keeps the fixed close button and hint
+   inside the frame, so the preview panel never covers them. Keep the query in sync with story-stage above. */
+@media (min-width: 768px) and (min-height: 760px) {
+  .wrapped-frame {
+    display: flex;
+    align-items: center;
+    contain: layout;
+  }
+
+  .wrapped-grid {
+    --story-ha: calc(100svh - 2 * var(--page-top) - 4rem);
+    --story-hc: min(var(--story-ha), calc(var(--column-max) * 16 / 9));
+    --story-wc: clamp(var(--story-min-w), calc(var(--story-hc) * 9 / 16), var(--column-max));
+    flex-shrink: 0;
+    width: calc(var(--story-wc) + 8rem);
+    max-width: none;
+    height: calc(min(var(--story-hc), calc(var(--story-wc) * 16 / 9)) + 4rem);
+    padding: 0;
+  }
 }

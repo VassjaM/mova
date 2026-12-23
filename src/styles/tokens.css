@@ -73,6 +73,12 @@
   --nav-row-h: 56px;
   --sheet-side-w: var(--column-max);
   --sheet-inset: 12px;
+  /* Wide tiers only (spec 15 §4.2, §7); compact never reads these */
+  --action-max: 25rem; /* widest button outside sheets, asides and 480 columns (400px) */
+  --focus-max-h: 56rem; /* focus screen height cap (896px) */
+  --story-min-w: 375px; /* narrowest Wrapped card: the phone width every slide fits */
+  --row-hover-bleed: 8px; /* how far a row's hover fill reaches past its text */
+  --row-hover-bg: var(--surface-1); /* --surface-2 inside .card and .sheet-body (index.css) */
   /* Stepped display sizes for screen titles and hero numbers (spec 03 §7) */
   --fs-display-title: 4rem;
   --fs-display-hero: 9rem; /* mirrored in index.html splash (12rem at expanded) */
@@ -138,6 +144,7 @@
     --content-max: 1120px;
     --fs-display-title: 7rem;
     --fs-display-hero: 12rem;
+    --sheet-side-w: 35rem; /* 560px side sheet on desktops (spec 15 Q3) */
   }
 }
 

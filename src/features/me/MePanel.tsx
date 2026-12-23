@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { useShell } from '../../app/ShellContext'
 import { LivingBlob } from '../../components/LivingBlob'
 import { Button } from '../../components/Button'
@@ -14,6 +14,7 @@ import { ExerciseList } from '../progress/ExerciseList'
 import { useRecentWorkouts } from '../workouts/useRecentWorkouts'
 import { dayMonth, weekStartOf } from '../workouts/week'
 import { useToday } from '../workouts/useToday'
+import { useStickyFit } from '../../lib/useStickyFit'
 
 const GearIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -61,40 +62,63 @@ export function MePanel() {
           <Button variant="ghost" size="icon" aria-label="Settings" icon={<GearIcon />} className="absolute right-0 top-0" onClick={() => openSheet('profile')} />
         </header>
 
-        <StatsDashboard />
+        <MeLayout
+          aside={
+            <>
+              <section className="flex flex-col gap-3" aria-label="Setup">
+                <h2 className="type-display-s text-text-hi">SETUP</h2>
+                {/* One grouped list reads as "your things to set up", not as more stats (spec 13 §6.3) */}
+                <div className="card max-w-xl overflow-hidden rounded-l bg-surface-1">
+                  {setup.map((row, i) => (
+                    <button
+                      key={row.key}
+                      type="button"
+                      aria-label={`${row.title}: ${row.meta}`}
+                      onClick={row.onOpen}
+                      style={{ '--press-scale': 1 } as CSSProperties}
+                      className={`pressable flex min-h-14 w-full items-center justify-between gap-3 px-(--card-pad) py-3 text-left hover:bg-surface-2 active:bg-surface-2 ${i > 0 ? 'border-t border-line' : ''}`}
+                    >
+                      <span className="flex min-w-0 flex-col">
+                        <span className="type-title-s text-text-hi">{row.title}</span>
+                        <span className="type-body-s text-text-low">{row.meta}</span>
+                      </span>
+                      <span aria-hidden="true" className="type-title-s shrink-0 text-text-low">
+                        ›
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-        <ExerciseList userId={userId} />
+              <div>
+                <Button variant="secondary" size="m" className="w-full medium:w-auto" icon={<GearIcon />} onClick={() => openSheet('profile')}>
+                  SETTINGS ›
+                </Button>
+              </div>
+            </>
+          }
+        >
+          <StatsDashboard />
 
-        <section className="flex flex-col gap-3" aria-label="Setup">
-          <h2 className="type-display-s text-text-hi">SETUP</h2>
-          {/* One grouped list reads as "your things to set up", not as more stats (spec 13 §6.3) */}
-          <div className="card max-w-xl overflow-hidden rounded-l bg-surface-1">
-            {setup.map((row, i) => (
-              <button
-                key={row.key}
-                type="button"
-                aria-label={`${row.title}: ${row.meta}`}
-                onClick={row.onOpen}
-                style={{ '--press-scale': 1 } as CSSProperties}
-                className={`pressable flex min-h-14 w-full items-center justify-between gap-3 px-(--card-pad) py-3 text-left hover:bg-surface-2 active:bg-surface-2 ${i > 0 ? 'border-t border-line' : ''}`}
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="type-title-s text-text-hi">{row.title}</span>
-                  <span className="type-body-s text-text-low">{row.meta}</span>
-                </span>
-                <span aria-hidden="true" className="type-title-s shrink-0 text-text-low">
-                  ›
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
+          <ExerciseList userId={userId} />
+        </MeLayout>
+      </div>
+    </div>
+  )
+}
 
-        <div>
-          <Button variant="secondary" size="m" className="w-full medium:w-auto" icon={<GearIcon />} onClick={() => openSheet('profile')}>
-            SETTINGS ›
-          </Button>
-        </div>
+/**
+ * Wrappers for the wide Me layout (spec 15 §5.3, M4). `display: contents` until expanded, so phones keep the same order;
+ * the grid and the sticky aside live in index.css. Own component so useStickyFit finds its element.
+ */
+function MeLayout({ aside, children }: { aside: ReactNode; children: ReactNode }) {
+  const asideRef = useRef<HTMLDivElement>(null)
+  useStickyFit(asideRef)
+  return (
+    <div className="me-layout contents">
+      <div className="me-main contents">{children}</div>
+      <div ref={asideRef} className="me-aside contents">
+        {aside}
       </div>
     </div>
   )

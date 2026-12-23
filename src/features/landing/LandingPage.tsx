@@ -11,7 +11,7 @@ import { LandingMoments } from './LandingMoments'
 const POSTER_LINES = ['SHOW UP.', 'LOG IT.', 'TOGETHER.']
 const RING_VALUE = 2 / 3
 
-const textLink = 'type-body-m inline-flex min-h-12 items-center text-text-mid underline underline-offset-4'
+const textLink = 'type-body-m inline-flex min-h-12 items-center text-text-mid underline underline-offset-4 hover:text-text-hi medium:transition-colors'
 
 /** Start page for signed-out visitors (spec 11). Public and anonymous: no Supabase request, no member data. */
 export default function LandingPage() {
@@ -90,7 +90,7 @@ export default function LandingPage() {
         </p>
         {/* Pushes the actions into the thumb zone */}
         <div className="min-h-6 flex-1" />
-        <div className="flex flex-col gap-2 medium:max-w-[400px]">
+        <div className="flex flex-col gap-2 medium:max-w-(--action-max)">
           <div data-hero="rest">
             <ButtonLink to="/login" className="w-full">
               LOG IN
@@ -147,7 +147,7 @@ export default function LandingPage() {
           <p className="type-body-m text-text-mid">
             There is no open sign-up. A friend sends you an invite link, you pick a name, and you&apos;re in.
           </p>
-          <ButtonLink to="/signup" variant="secondary" className="w-full medium:max-w-[400px]">
+          <ButtonLink to="/signup" variant="secondary" className="w-full medium:max-w-(--action-max)">
             JOIN WITH A CODE
           </ButtonLink>
           <Link to="/login" className={`${textLink} self-start`}>

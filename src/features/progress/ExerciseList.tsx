@@ -57,12 +57,12 @@ export function ExerciseList({ userId }: { userId: string }) {
       {done.length === 0 ? (
         <p className="type-body-m text-text-mid">Your exercises show up here after your first workout.</p>
       ) : (
-        <ul>
+        <ul className="medium:max-w-(--measure)">
           {done.slice(0, LATEST).map((e) => {
             const bests = byExercise?.[e.id]
             return (
               <li key={e.id}>
-                <button type="button" onClick={() => openSheet('exercise', e.id)} className="pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-m px-1 text-left">
+                <button type="button" onClick={() => openSheet('exercise', e.id)} className="pressable row-hover flex min-h-14 w-full items-center justify-between gap-3 rounded-m px-1 text-left">
                   <span className="flex min-w-0 flex-col">
                     <span className="type-title-s flex items-center gap-2 text-text-hi">
                       <span className="min-w-0 [overflow-wrap:anywhere]">{e.name}</span>
@@ -78,7 +78,7 @@ export function ExerciseList({ userId }: { userId: string }) {
         </ul>
       )}
 
-      <Button variant="secondary" size="m" className="w-full" onClick={() => openSheet('exercises')}>
+      <Button variant="secondary" size="m" className="w-full medium:w-auto medium:max-w-(--action-max)" onClick={() => openSheet('exercises')}>
         ALL EXERCISES
         {done.length > 0 ? <span className="type-body-s text-text-mid">{done.length} trained</span> : null}
       </Button>

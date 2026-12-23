@@ -58,7 +58,7 @@
 | R0.4 No DOM reordering | Elements keep their order. Layouts use CSS grid and `display: contents`, never moved JSX |
 | R0.5 No token value changes at compact | `tokens.css` `:root` defaults stay; new tokens only add names; wide values live in the medium / expanded blocks |
 | R0.6 Shared logic must be compact-neutral | Where a shared pure function changes (crew play neighbours, §5.4.2), a unit test proves it returns **the same result with the same random stream** for every compact layout |
-| R0.7 Invisible DOM additions allowed | Data attributes used only as CSS hooks for wide rules (stats areas, §5.3) and the sidebar footer button (inside the nav that is already `display: none` on compact, §5.1). Neither renders, is focusable or runs on compact |
+| R0.7 Invisible DOM additions allowed | Data attributes used only as CSS hooks for wide rules (stats areas, §5.3) and the sidebar footer button (inside the nav that is already `display: none` on compact, §5.1). Neither renders, is focusable or runs on compact. Also allowed: two `hidden` + `aria-hidden` Wrapped nodes shown only on the story card (the card edge and the keyboard hint, marked `data-wide-only`) |
 
 ### 1.2 Scope
 
@@ -409,8 +409,8 @@ story-stage, e.g. 1920 × 1080
 
 | # | Rule |
 |---|---|
-| W-1 Card size | `Ha = 100svh − 2 × --page-top − 64` (bottom row 48 + gap 16). `Hc = min(Ha, --column-max × 16/9)`. `Wc = clamp(--story-min-w, Hc × 9/16, --column-max)`; if `Wc × 16/9 < Hc`, `Hc = Wc × 16/9`. Pure CSS (`calc` / `clamp` / `min`) in the `story-stage` block |
-| W-2 Side buttons | The existing ‹ › move beside the card (grid `3.5rem card 3.5rem`, same technique as `short:`); `secondary` icon buttons 48 px with `--surface-2` fill; disabled at the ends. All wide tiers |
+| W-1 Card size | `Ha = 100svh − 2 × --page-top − 64` (bottom row 48 + gap 16). `Hc = min(Ha, --column-max × 16/9)`. `Wc = clamp(--story-min-w, Hc × 9/16, --column-max)`; if `Wc × 16/9 < Hc`, `Hc = Wc × 16/9`. Pure CSS (`calc` / `clamp` / `min`) in the `story-stage` block. Between 760 px and about 830 px of window height the card stays 375 px wide and is as tall as fits (ratio at least 0.56, e.g. 375 × 600 at 760); it is exactly 9:16 from about 830 px up |
+| W-2 Side buttons | The existing ‹ › move beside the card (grid `4rem card 4rem`, each button centred in its track so 8 px stay clear of the card; same technique as `short:`); `secondary` icon buttons 48 px with `--surface-2` fill; disabled at the ends. All wide tiers |
 | W-3 Close | ✕ `story-stage:fixed` at `top: --page-top; right: --page-x`. Same element and label |
 | W-4 Bottom row | "3 / 9" and SHARE centred under the card (wide tiers) |
 | W-5 Frame | `--bg`, 1 px `--line`, `--radius-xl`, `overflow: clip`, no shadow |
@@ -692,7 +692,7 @@ The coder reports before / after sizes from `vite build` in the review.
 22. [ ] Summary on medium+: a short summary has the action bar right after its content; a long one keeps the bar sticky at the window bottom; the header blob cheers once.
 
 **Wrapped (Q4)**
-23. [ ] Windows ≥ 768 × 760: 9:16 card, 375–480 wide, hairline edge, ‹ › beside it, ✕ at the window corner, "3 / 9" and SHARE centred under it, hint only with a mouse.
+23. [ ] Windows ≥ 768 × 760: card 375–480 wide (exactly 9:16 from about 830 px window height; 760–830 px it is as tall as fits, ratio at least 0.56), hairline edge, ‹ › beside it, ✕ at the window corner, "3 / 9" and SHARE centred under it, hint only with a mouse.
 24. [ ] Wide windows below 760 px height: column layout with ‹ › beside it; no slide scrolls.
 25. [ ] Keys, tap zones, swipe (iPad) and SHARE as spec 09; the PNG is unchanged.
 26. [ ] Preview: with ⚙ open nothing overlaps at 768, 1024, 1280; arrow keys work unless focus is in the panel.

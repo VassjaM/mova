@@ -160,7 +160,7 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
           type="button"
           data-routine-name={r.id}
           onClick={() => openSheet('routine', r.id)}
-          className="pressable flex min-h-14 min-w-0 flex-1 flex-col justify-center rounded-m px-1 text-left"
+          className="pressable row-hover flex min-h-14 min-w-0 flex-1 flex-col justify-center rounded-m px-1 text-left"
         >
           <span className="type-title-s flex items-center gap-2 text-text-hi">
             <span className="truncate">{r.name}</span>

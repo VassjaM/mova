@@ -66,7 +66,7 @@ export function SignupAccountStep({
         <span className="type-label text-text-hi">@{username}</span>
       </div>
 
-      <div className="flex-1" />
+      <div className="thumb-spacer" />
 
       <form method="post" action="#" noValidate onSubmit={submit} className="flex flex-col gap-[var(--stack-gap)]">
         <div ref={fieldsRef} className="flex flex-col gap-[var(--stack-gap)]">

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { getProgress } from '../../app/pagerProgress'
 import { usePanelActive, useShell } from '../../app/ShellContext'
@@ -8,6 +8,7 @@ import { Card } from '../../components/Card'
 import { useCacheValue } from '../../lib/cacheStore'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
+import { useStickyFit } from '../../lib/useStickyFit'
 import { useSignedIn } from '../auth/useAuth'
 import { CrewPlayContext } from '../blob/crewPlayContext'
 import { useCrewPlay } from '../blob/useCrewPlay'
@@ -265,7 +266,8 @@ export function CrewPanel() {
   return (
     <CrewPlayContext value={crewPlay}>
       <div ref={rootRef} className="px-safe pt-safe">
-        <div className="panel-frame flex flex-col gap-[var(--stack-gap)]">
+        {/* Container for the Crew layout query (index.css); only from medium up, so phones get no containment */}
+        <div className="panel-frame flex flex-col gap-[var(--stack-gap)] medium:[container-type:inline-size]">
           <header>
             <p className="type-label text-text-mid">
               WEEK {week} · {weekRangeLabel(weekStart)}
@@ -299,19 +301,24 @@ export function CrewPanel() {
           ) : null}
 
           {rows && sharing && sorted ? (
-            <>
-              {showIntro ? (
-                <div ref={introRef}>
-                  <CrewIntroCard onDismiss={dismissIntro} onSettings={() => openSheet('profile')} />
-                </div>
-              ) : null}
+            <CrewLayout
+              aside={
+                <>
+                  {showIntro ? (
+                    <div ref={introRef}>
+                      <CrewIntroCard onDismiss={dismissIntro} onSettings={() => openSheet('profile')} />
+                    </div>
+                  ) : null}
 
-              {view.totals ? (
-                <div data-reveal="totals" style={hideStyle}>
-                  <CrewTotals totals={view.totals} moment={moment} counted={counted} animate={canAnimate} />
-                </div>
-              ) : null}
+                  {view.totals ? (
+                    <div data-reveal="totals" style={hideStyle}>
+                      <CrewTotals totals={view.totals} moment={moment} counted={counted} animate={canAnimate} />
+                    </div>
+                  ) : null}
 
+                </>
+              }
+            >
               <ul className="card-grid">
                 {listRows.map((row) => (
                   <li key={row.user_id} data-flip-id={row.user_id} data-reveal="row" style={hideStyle}>
@@ -345,13 +352,31 @@ export function CrewPanel() {
                   <PrivateLine rows={view.sorted.hidden} />
                 </div>
               ) : null}
-            </>
+            </CrewLayout>
           ) : null}
 
           {statusLine ? <p className="type-body-s text-text-low">{statusLine}</p> : null}
         </div>
       </div>
     </CrewPlayContext>
+  )
+}
+
+/**
+ * Wrappers for the wide Crew layout (spec 15 §5.4, C1). They are `display: contents`, so on phones and in a narrow frame the
+ * children sit exactly where they did; the grid and the sticky aside live in index.css, inside a container query.
+ * Mounted together with the sharing fragment, so useStickyFit finds its element.
+ */
+function CrewLayout({ aside, children }: { aside: ReactNode; children: ReactNode }) {
+  const asideRef = useRef<HTMLDivElement>(null)
+  useStickyFit(asideRef)
+  return (
+    <div className="crew-layout contents">
+      <div ref={asideRef} className="crew-aside contents">
+        {aside}
+      </div>
+      <div className="crew-main contents">{children}</div>
+    </div>
   )
 }
 

@@ -588,7 +588,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
     : 'Set logged'
 
   return (
-    <main ref={rootRef} className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[var(--column-max)] flex-col gap-2">
+    <main ref={rootRef} className="px-safe pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[var(--column-max)] flex-col gap-2 medium:my-[max(0px,calc((100dvh-var(--focus-max-h))/2))] medium:h-[min(100dvh,var(--focus-max-h))] medium:min-h-0">
       {/* Top bar */}
       <div ref={topRef} className="flex h-14 shrink-0 items-center justify-between">
         <Button variant="ghost" size="icon" aria-label="Back to Today. Your workout stays open." icon={<ChevronDown />} onClick={leave} />

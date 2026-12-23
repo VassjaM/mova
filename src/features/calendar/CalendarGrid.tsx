@@ -279,7 +279,7 @@ export function CalendarGrid({ ref, month, first, last, today, counts, weeks, se
                         setFocusDay(day.date)
                         onSelect(day.date)
                       }}
-                      className="relative grid h-full w-full place-items-center rounded-s"
+                      className="relative grid h-full w-full place-items-center rounded-s transition-colors hover:enabled:bg-surface-2"
                     >
                       {state.count > 0 ? (
                         // One small dot under the number, gold for 2+ workouts (colour alone tells them apart; the aria-label has the count)
