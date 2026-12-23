@@ -413,7 +413,7 @@ export function WrappedPlayer({
 
         <div className="flex h-12 items-center gap-1 short:contents medium:contents">
           <Button variant="ghost" size="icon" aria-label="Previous slide" className="short:col-start-1 short:row-start-3 short:self-center medium:col-start-1 medium:row-start-3 medium:justify-self-end medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<PrevIcon />} disabled={first} onClick={() => step(-1)} />
-          <span aria-live="off" className="type-label-s mr-2 text-text-mid short:hidden medium:col-start-3 medium:row-start-4 medium:flex medium:h-12 medium:items-center medium:self-end">
+          <span aria-live="off" className="type-label-s text-text-mid short:hidden medium:mr-2 medium:col-start-3 medium:row-start-4 medium:flex medium:h-12 medium:items-center medium:self-end">
             {position}
           </span>
           <span className="flex-1 short:hidden medium:hidden" />
