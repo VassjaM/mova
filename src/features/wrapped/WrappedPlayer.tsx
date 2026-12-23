@@ -435,7 +435,7 @@ export function WrappedPlayer({
           {share.announcement}
         </div>
         {/* Keyboard hint: story card and mouse only (spec 15 W-7) */}
-        <p aria-hidden="true" className="type-label-s hidden text-text-low story-stage:hover:fixed story-stage:hover:inset-x-0 story-stage:hover:bottom-2 story-stage:hover:block story-stage:hover:text-center">
+        <p aria-hidden="true" className="type-label-s hidden text-text-low story-stage:fixed story-stage:inset-x-0 story-stage:bottom-2 story-stage:text-center story-stage:fine-pointer:block">
           ← → TO MOVE · ESC TO CLOSE
         </p>
         {share.errorShown ? (

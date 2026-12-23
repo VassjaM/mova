@@ -19,6 +19,8 @@
 @custom-variant medium (@media (min-width: 768px) and (min-height: 500px));
 @custom-variant expanded (@media (min-width: 1280px) and (min-height: 500px));
 @custom-variant short (@media (max-height: 499px));
+/* Real mouse only, as a media condition for elements that are not hoverable themselves (display: none cannot match :hover) */
+@custom-variant fine-pointer (@media (hover: hover) and (pointer: fine));
 /* Wrapped story card: wide and tall enough for a 9:16 card of at least phone width (spec 15 §5.8).
    Keep in sync with --story-min-w and the Wrapped layout; CSS only, no JS tier. */
 @custom-variant story-stage (@media (min-width: 768px) and (min-height: 760px));
