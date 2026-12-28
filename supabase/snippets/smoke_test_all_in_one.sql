@@ -1,4 +1,4 @@
--- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13), phase 10 (favourites, FV1-FV7), spec 17 (exercise_progress, EP1-EP3): ALL IN ONE.
+-- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13), phase 10 (favourites, FV1-FV7), spec 17 (exercise_progress, EP1-EP3), spec 18 (manage own exercises, ME1-ME12): ALL IN ONE.
 -- Paste everything into the Supabase SQL Editor and press Run once. Result: one table with PASS / FAIL.
 -- Nothing is changed: every check runs in its own sub-transaction that is always rolled back.
 -- Fill in the 4 UUIDs and <MONDAY> in the declare block. Wrapped checks only pass inside the window (1 Dec - 31 Jan).
@@ -30,7 +30,7 @@ declare
   t text; ok boolean; detail text;
   n bigint; n2 bigint; x numeric; y numeric; j jsonb; j2 jsonb; j3 jsonb;
   td date := (now() at time zone 'UTC')::date;
-  ex_run uuid; ex_ell uuid; ex_hike uuid; ex_plank uuid; ex2 uuid;
+  ex_run uuid; ex_ell uuid; ex_hike uuid; ex_plank uuid; ex2 uuid; ex3 uuid; me_r uuid; m1 int; m2 int;
   s text; k int;
 begin
   select username into ub from public.profiles where id = b;
@@ -954,6 +954,238 @@ begin
       cross join lateral public.exercise_progress(x.exercise_id) p) r;
     -- an empty comparison would pass vacuously, so zero rows fails
     ok := n = 0 and n2 > 0; detail := format('differences %s of %s rows', n, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  ------------------------------------------------------------------ spec 18 (1.7.0)
+  -- Needs the migration 20261223001200_manage_own_exercises.sql. Before it is run, ME1-ME12 FAIL by design
+  -- (the function and the column grants are missing): run this file before and after the migration.
+  -- Every check is rolled back.
+  -- Setups that need a logged set save today's workout through save_workout as the editor role (the current
+  -- week is never locked); the checks themselves run as role authenticated so grants and RLS apply.
+  t := 'ME1 own unused exercise: weighted -> bodyweight with + kg in one update';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind) values ('ME1 Test lift', 'weighted') returning id into ex2;
+    update public.exercises set kind = 'bodyweight', allows_added_weight = true where id = ex2;
+    get diagnostics n = row_count;
+    select count(*) into n2 from public.exercises where id = ex2 and kind = 'bodyweight' and allows_added_weight;
+    ok := n = 1 and n2 = 1; detail := format('rows updated %s, row now bodyweight + kg %s', n, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'ME2 logged exercise: type change refused (exercise_type_locked), row unchanged';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind) values ('ME2 Test push', 'bodyweight') returning id into ex2;
+    reset role; perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000001801', ex2, '{"reps": 5}'));
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    s := 'no error';
+    begin
+      update public.exercises set kind = 'timed' where id = ex2;
+    exception when others then s := sqlstate || ' ' || sqlerrm; end;
+    select count(*) into n from public.exercises where id = ex2 and kind = 'bodyweight';
+    ok := s = 'P0001 exercise_type_locked' and n = 1; detail := format('%s; row still bodyweight %s', s, n);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  -- "Same exercise" as ME2 cannot hold literally (a weighted exercise cannot have + kg), so a
+  -- bodyweight exercise with one logged set is used here as well.
+  t := 'ME3 logged exercise: + kg off -> on allowed, on -> off refused';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind) values ('ME3 Test pull', 'bodyweight') returning id into ex2;
+    reset role; perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000001802', ex2, '{"reps": 5}'));
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    update public.exercises set allows_added_weight = true where id = ex2;
+    get diagnostics n = row_count;
+    s := 'no error';
+    begin
+      update public.exercises set allows_added_weight = false where id = ex2;
+    exception when others then s := sqlstate || ' ' || sqlerrm; end;
+    select count(*) into n2 from public.exercises where id = ex2 and allows_added_weight;
+    ok := n = 1 and s = 'P0001 exercise_type_locked' and n2 = 1;
+    detail := format('turned on: %s row; turning off: %s; still on %s', n, s, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'ME4 unused strength -> cardio needs kind, muscle_group and cardio_metric together';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind) values ('ME4 Test one', 'weighted') returning id into ex2;
+    insert into public.exercises (name, kind) values ('ME4 Test two', 'weighted') returning id into ex3;
+    update public.exercises set kind = 'cardio', muscle_group = 'cardio', cardio_metric = 'km_pace' where id = ex2;
+    get diagnostics n = row_count;
+    s := 'no error';
+    begin   -- without muscle_group the cardio group check fails
+      update public.exercises set kind = 'cardio', cardio_metric = 'km_pace' where id = ex3;
+    exception when others then s := sqlstate; end;
+    ok := n = 1 and s = '23514'; detail := format('full update rows %s; without muscle_group: %s (23514 = check violation)', n, s);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'ME5 kind of a global exercise and of B''s own exercise: 0 rows updated for A';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', b), true);
+    insert into public.exercises (name, kind) values ('ME5 B private', 'weighted') returning id into ex2;
+    perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    update public.exercises set kind = 'bodyweight' where id = ex;
+    get diagnostics n = row_count;
+    update public.exercises set kind = 'bodyweight' where id = ex2;
+    get diagnostics n2 = row_count;
+    ok := n = 0 and n2 = 0; detail := format('global rows updated %s, B''s rows updated %s', n, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'ME6 delete_own_exercise on an unused exercise removes it, its favourite and its routine row';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind) values ('ME6 Test delete', 'weighted') returning id into ex2;
+    perform public.set_exercise_favourite(ex2, true);
+    insert into public.routines (name) values ('ME6 Test routine') returning id into me_r;
+    insert into public.routine_exercises (routine_id, position, exercise_id, target_sets) values (me_r, 0, ex2, 3);
+    -- The setup must have worked, or "0 / 0" below could pass for another reason
+    select count(*) into m1 from public.exercise_favourites where exercise_id = ex2;
+    select count(*) into m2 from public.routine_exercises where exercise_id = ex2;
+    perform public.delete_own_exercise(ex2);
+    select count(*) into n from public.exercises where id = ex2;
+    select count(*) into n2 from public.exercise_favourites where exercise_id = ex2;
+    select count(*) into k from public.routine_exercises where exercise_id = ex2;
+    ok := m1 = 1 and m2 = 1 and n = 0 and n2 = 0 and k = 0;
+    detail := format('before: favourite rows %s, routine rows %s; after: exercise rows %s, favourite rows %s, routine rows %s', m1, m2, n, n2, k);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'ME7 delete_own_exercise on a logged exercise: exercise_in_use, row intact';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind) values ('ME7 Test logged', 'bodyweight') returning id into ex2;
+    reset role; perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000001803', ex2, '{"reps": 5}'));
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    s := 'no error';
+    begin
+      perform public.delete_own_exercise(ex2);
+    exception when others then s := sqlstate || ' ' || sqlerrm; end;
+    select count(*) into n from public.exercises where id = ex2;
+    ok := s = 'P0001 exercise_in_use' and n = 1; detail := format('%s; exercise rows %s', s, n);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'ME8 delete_own_exercise on B''s exercise and on a global one: returns, both intact';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', b), true);
+    insert into public.exercises (name, kind) values ('ME8 B private', 'weighted') returning id into ex2;
+    perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    s := 'no error';
+    begin
+      perform public.delete_own_exercise(ex2);
+      perform public.delete_own_exercise(ex);
+    exception when others then s := sqlstate || ' ' || sqlerrm; end;
+    select count(*) into n from public.exercises where id = ex;
+    perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', b), true);
+    select count(*) into n2 from public.exercises where id = ex2;
+    ok := s = 'no error' and n = 1 and n2 = 1; detail := format('%s; global rows %s, B''s rows %s', s, n, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'ME9 delete_own_exercise twice: the second call returns quietly';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind) values ('ME9 Test twice', 'weighted') returning id into ex2;
+    perform public.delete_own_exercise(ex2);
+    s := 'no error';
+    begin
+      perform public.delete_own_exercise(ex2);
+    exception when others then s := sqlstate || ' ' || sqlerrm; end;
+    select count(*) into n from public.exercises where id = ex2;
+    ok := s = 'no error' and n = 0; detail := format('second call: %s; exercise rows %s', s, n);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'ME10 anon cannot execute delete_own_exercise; nobody has a table DELETE grant';
+  -- In a block like the others: before the migration the function does not exist, and the check must FAIL, not abort the run
+  begin
+    select (has_function_privilege('anon', 'public.delete_own_exercise(uuid)', 'EXECUTE')::int
+          + has_table_privilege('authenticated', 'public.exercises', 'DELETE')::int
+          + has_table_privilege('anon', 'public.exercises', 'DELETE')::int) into n;
+    ok := n = 0 and has_function_privilege('authenticated', 'public.delete_own_exercise(uuid)', 'EXECUTE');
+    detail := format('forbidden grants found %s', n);
+  exception when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'ME11 exercise_type_guard is a trigger function only (not executable through the API)';
+  begin
+    select (has_function_privilege('authenticated', 'private.exercise_type_guard()', 'EXECUTE')::int
+          + has_function_privilege('anon', 'private.exercise_type_guard()', 'EXECUTE')::int) into n;
+    select count(*) into n2 from pg_trigger
+    where tgrelid = 'public.exercises'::regclass and tgname = 'exercises_type_guard' and not tgisinternal;
+    -- Both new functions run as definer, so a lost fixed search_path would be a real hole
+    select count(*) into k from pg_proc p
+    where p.oid in ('private.exercise_type_guard()'::regprocedure, 'public.delete_own_exercise(uuid)'::regprocedure)
+      and p.prosecdef and p.proconfig = array['search_path=""'];
+    ok := n = 0 and n2 = 1 and k = 2;
+    detail := format('API execute grants %s; trigger rows %s; definer functions with search_path %s of 2', n, n2, k);
+  exception when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  -- What release 1.6.x still sends for a LOGGED own exercise must keep working: rename + regroup, archive,
+  -- restore, and an unchanged kind (the guard compares values, not the SET list).
+  t := 'ME12 logged own exercise: rename, regroup, archive, restore and unchanged kind still pass';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind) values ('ME12 Test logged', 'bodyweight') returning id into ex2;
+    reset role; perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000001804', ex2, '{"reps": 5}'));
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    s := 'no error'; k := 0;
+    begin
+      update public.exercises set name = 'ME12 Renamed', muscle_group = 'core' where id = ex2;
+      get diagnostics n = row_count; k := k + n;
+      update public.exercises set archived_at = now() where id = ex2;
+      get diagnostics n = row_count; k := k + n;
+      update public.exercises set archived_at = null where id = ex2;
+      get diagnostics n = row_count; k := k + n;
+      update public.exercises set kind = 'bodyweight' where id = ex2;
+      get diagnostics n = row_count; k := k + n;
+    exception when others then s := sqlstate || ' ' || sqlerrm; end;
+    select count(*) into n2 from public.exercises
+    where id = ex2 and name = 'ME12 Renamed' and muscle_group = 'core' and archived_at is null and kind = 'bodyweight';
+    ok := s = 'no error' and k = 4 and n2 = 1; detail := format('%s; rows updated %s of 4; row as expected %s', s, k, n2);
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
     when others then ok := false; detail := sqlerrm;

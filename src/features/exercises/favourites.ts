@@ -164,6 +164,17 @@ export function flushFavourites(userId: string): Promise<void> {
   return flushing
 }
 
+/** An exercise was deleted: its star and any queued wish go with it (spec 18 §9.4). */
+export function forgetFavourite(userId: string, id: string): void {
+  readGeneration++ // a read already on its way may still list it
+  const cache = favouritesStore.get(userId)
+  if (cache) favouritesStore.set(userId, { at: cache.at, ids: cache.ids.filter((x) => x !== id) })
+  if (queue && queue.userId === userId && id in queue.ops) {
+    const { [id]: _gone, ...rest } = queue.ops
+    commit({ userId, ops: rest })
+  }
+}
+
 /** Star tap: the wish shows at once everywhere, then goes to the server. */
 export function toggleFavourite(userId: string, exerciseId: string, on: boolean): void {
   commit({ userId, ops: setOp(opsOf(userId), exerciseId, on) })

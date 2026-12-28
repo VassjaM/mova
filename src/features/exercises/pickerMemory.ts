@@ -23,3 +23,11 @@ export function writePickerMemory(key: string, memory: PickerMemory): void {
 }
 export const forgetPickerMemory = (key: string): void => void memories.delete(key)
 export const clearPickerMemory = (): void => memories.clear()
+
+/** A deleted exercise must not come back as a pick (spec 18 §12). */
+export function forgetExerciseInMemories(id: string): void {
+  for (const [key, memory] of memories) {
+    const { [id]: _gone, ...planned } = memory.planned ?? {}
+    memories.set(key, { ...memory, selected: memory.selected.filter((x) => x !== id), planned: memory.planned ? planned : null })
+  }
+}

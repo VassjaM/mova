@@ -4,9 +4,11 @@ import {
   fetchLastSets,
   readCatalogCache,
   readLastSetsCache,
+  subscribeCatalog,
   type CatalogCache,
   type LastSetsCache,
 } from './catalog'
+import { withAppended } from './yours'
 
 export type CatalogStatus = 'loading' | 'ready' | 'offline'
 
@@ -32,6 +34,16 @@ export function useCatalog(userId: string) {
     void refresh()
   }, [refresh])
 
+  // A create / rename / archive / delete in a sheet shows on screens that stay open behind it (Me)
+  useEffect(
+    () =>
+      subscribeCatalog(() => {
+        const next = readCatalogCache(userId)
+        if (next) setCatalog(next)
+      }),
+    [userId],
+  )
+
   const status: CatalogStatus = catalog ? 'ready' : failed && !retrying ? 'offline' : 'loading'
 
   return {
@@ -46,6 +58,6 @@ export function useCatalog(userId: string) {
     },
     /** Adds a freshly created exercise without waiting for the network. */
     addLocal: (exercise: NonNullable<typeof catalog>['rows'][number]) =>
-      setCatalog((c) => (c ? { ...c, rows: [...c.rows, exercise] } : c)),
+      setCatalog((c) => (c ? { ...c, rows: withAppended(c.rows, exercise) } : c)),
   }
 }

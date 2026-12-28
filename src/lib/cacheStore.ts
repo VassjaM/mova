@@ -79,5 +79,6 @@ export const CACHE_KEYS = {
   crewMoment: 'mova.crewMoment',
   wrapped: 'mova.wrapped', // own year stats, only inside the 1 Dec - 31 Jan window (spec 09 §11)
   wrappedSeen: 'mova.wrappedSeen',
+  archivedExercises: 'mova.archivedExercises', // own archived exercises (spec 18 §11)
   favourites: 'mova.favourites', // server state of the own exercise favourites (spec 13 §11.3)
 } as const

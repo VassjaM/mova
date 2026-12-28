@@ -10,7 +10,7 @@ export type SheetParams = Record<string, string | undefined>
 export type SheetComponent = ComponentType<{ tab: TabId; params: SheetParams }>
 
 export interface SheetDef {
-  id: 'member' | 'profile' | 'invites' | 'start' | 'workout' | 'goal' | 'body-weight' | 'exercise' | 'exercises' | 'calendar' | 'routines' | 'routine' | 'cardio' // union grows per phase
+  id: 'member' | 'profile' | 'invites' | 'start' | 'workout' | 'goal' | 'body-weight' | 'exercise' | 'exercise-new' | 'exercise-edit' | 'exercises' | 'calendar' | 'routines' | 'routine' | 'cardio' // union grows per phase
   /** React Router pattern relative to the tab. It must start with the id (openSheet builds the URL from it). */
   path: string
   title: (params: SheetParams) => string
@@ -31,6 +31,8 @@ export const SHEETS: SheetDef[] = [
   { id: 'cardio', path: 'cardio', title: () => 'Log cardio', load: () => import('../features/cardio/CardioSheet').then((m) => m.CardioSheet) },
   { id: 'body-weight', path: 'body-weight', title: () => 'Body weight', load: () => import('../features/profile/BodyWeightSheet').then((m) => m.BodyWeightSheet) },
   { id: 'exercise', path: 'exercise/:id', title: (params) => (params.id && cachedExerciseName(params.id)) || 'Exercise', load: () => import('../features/progress/ExerciseDetailSheet').then((m) => m.ExerciseDetailSheet) },
+  { id: 'exercise-new', path: 'exercise-new', title: () => 'New exercise', load: () => import('../features/exercises/ExerciseFormSheets').then((m) => m.ExerciseNewSheet) },
+  { id: 'exercise-edit', path: 'exercise-edit/:id', title: () => 'Edit exercise', load: () => import('../features/exercises/ExerciseFormSheets').then((m) => m.ExerciseEditSheet) },
   { id: 'exercises', path: 'exercises', title: () => 'Exercises', load: () => import('../features/progress/ExercisesSheet').then((m) => m.ExercisesSheet) },
   { id: 'calendar', path: 'calendar', title: () => 'Calendar', load: () => import('../features/calendar/CalendarSheet').then((m) => m.CalendarSheet) },
   { id: 'routines', path: 'routines', title: () => 'Routines', load: () => import('../features/routines/RoutinesSheet').then((m) => m.RoutinesSheet) },
