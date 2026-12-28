@@ -81,9 +81,10 @@ export function CrewRow({ row, today, tag, showCounts, ringReady, animate, onOpe
           </span>
         </span>
         {showCounts && (tag || ghostTag) ? (
-          <span ref={tagRef} className="grid shrink-0">
+          <span ref={tagRef} className="relative grid shrink-0">
             {ghostTag ? (
-              <span data-tag="old" aria-hidden="true" className="col-start-1 row-start-1">
+              // With a new tag the old chip floats on top (right-aligned), so only the new tag sizes the cell (CW3, R10-N2)
+              <span data-tag="old" aria-hidden="true" className={tag ? 'pointer-events-none absolute right-0 top-0' : 'col-start-1 row-start-1'}>
                 <TagChip tag={ghostTag} />
               </span>
             ) : null}

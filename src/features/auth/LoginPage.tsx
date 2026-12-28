@@ -39,8 +39,13 @@ export default function LoginPage() {
   const [forgot, setForgot] = useState(false)
   // True once signInWithPassword succeeded: then this page runs A9 itself instead of the plain redirect
   const [submitted, setSubmitted] = useState(false)
-  // Captured on mount: after LOG IN the state leaves signedOut, but the notice must stay so the layout does not jump (R05-N8)
-  const [notice] = useState(() => (state.status === 'signedOut' ? state.notice : undefined))
+  const noticeRef = useRef<HTMLDivElement>(null)
+  const liveNotice = state.status === 'signedOut' ? state.notice : undefined
+  const [notice, setNotice] = useState(liveNotice)
+  // What is already on screen: only a different notice fades in (A1 covers the one at mount; safe under StrictMode)
+  const shownNoticeRef = useRef(notice)
+  // Follow the auth state while the form is idle; frozen from LOG IN on, so A9 has no jump (R05-N8, R10-N6)
+  if (!loading && !submitted && state.status === 'signedOut' && liveNotice !== notice) setNotice(liveNotice)
 
   useAuthEntrance(mainRef)
   useFieldErrorFeedback(fieldsRef, tick)
@@ -63,6 +68,21 @@ export default function LoginPage() {
       })
     },
     { dependencies: [submitted, ready], scope: mainRef },
+  )
+
+  // A notice that arrives after mount fades in (A1 covers the mount case); opacity only, so it is the same with reduced motion
+  useGSAP(
+    () => {
+      if (notice === shownNoticeRef.current) return
+      shownNoticeRef.current = notice
+      if (!notice || !noticeRef.current) return
+      gsap.fromTo(
+        noticeRef.current,
+        { opacity: 0 },
+        { opacity: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity' },
+      )
+    },
+    { dependencies: [notice] },
   )
 
   const fail = (next: FieldErrors, focus?: HTMLInputElement | null) => {
@@ -90,16 +110,24 @@ export default function LoginPage() {
     setSubmitted(true) // keep the button loading until the page fades out
   }
 
-
   return (
     <AuthPage title="Log in" ref={mainRef}>
       <AuthHeading
         above={
-          notice === 'sessionEnded' ? (
-            <Card>
-              <p className="type-body-m text-text-hi">You were logged out. Log in again.</p>
-            </Card>
-          ) : null
+          <>
+            {/* Always mounted, so a late notice is announced (a live region inserted with its text is often silent).
+                sr-only is absolute: no extra flex gap in the heading stack */}
+            <p role="status" className="sr-only">
+              {notice === 'sessionEnded' ? 'You were logged out. Log in again.' : ''}
+            </p>
+            {notice === 'sessionEnded' ? (
+              <div ref={noticeRef} aria-hidden="true">
+                <Card>
+                  <p className="type-body-m text-text-hi">You were logged out. Log in again.</p>
+                </Card>
+              </div>
+            ) : null}
+          </>
         }
       >
         LOG IN
