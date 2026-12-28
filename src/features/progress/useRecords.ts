@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CACHE_KEYS, createCacheStore, useCacheValue } from '../../lib/cacheStore'
 import { supabase } from '../../lib/supabase'
 import { EMPTY_BESTS, mergeBests, type Bests } from './records'
@@ -68,8 +68,10 @@ export function applyWorkoutToRecords(userId: string, exercises: { exerciseId: s
 export function useRecords(userId: string) {
   const cache = useCacheValue(recordsStore, userId)
   const refresh = useCallback(() => loadRecords(userId), [userId])
+  // A failed first read (no cache yet) lets screens stop showing placeholders
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
-    void refresh()
+    void refresh().then((ok) => setFailed(!ok))
   }, [refresh])
-  return { byExercise: cache?.byExercise ?? null, refresh }
+  return { byExercise: cache?.byExercise ?? null, refresh, failed }
 }

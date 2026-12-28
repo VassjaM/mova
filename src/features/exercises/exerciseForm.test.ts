@@ -7,7 +7,6 @@ import {
   deleteNote,
   exerciseUsage,
   lockedTypeNote,
-  manageErrorOf,
   muscleOptions,
   nameClash,
   nextIndex,
@@ -16,6 +15,7 @@ import {
   usedInLocalWork,
   valuesOf,
 } from './exerciseFormLogic.ts'
+import { manageErrorOf } from './manageError.ts'
 import type { CatalogExercise, MuscleGroup } from './types.ts'
 
 const groups: MuscleGroup[] = [

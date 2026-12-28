@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
 import { useReducedMotion } from '../../animations/useReducedMotion'
@@ -15,7 +15,8 @@ import { SearchIcon } from '../exercises/browse/SearchIcon'
 import { StarButton } from '../exercises/browse/StarButton'
 import { viewFromKey, viewKeyOf, useBrowseView } from '../exercises/browse/useBrowseView'
 import { archivedStore, fetchArchivedExercises } from '../exercises/catalog'
-import { ownRows, yoursLine, yoursMeta } from '../exercises/yours'
+import { ownRows, yoursLine } from '../exercises/yours'
+import { yoursMeta } from '../exercises/yoursMeta'
 import { refreshFavouritesOnce, toggleFavourite, useFavourites } from '../exercises/favourites'
 import type { CatalogExercise } from '../exercises/types'
 import { useCatalog } from '../exercises/useCatalog'
@@ -27,10 +28,20 @@ import { loadRecords, recordsStore } from './useRecords'
 
 const NONE: CatalogExercise[] = []
 
+/** Scrolls the sheet body only, so the window and fixed ancestors never jump (iOS Safari). */
+function scrollIntoSheet(el: HTMLElement): void {
+  const body = el.closest<HTMLElement>('.sheet-body')
+  if (!body) return
+  const box = el.getBoundingClientRect()
+  const area = body.getBoundingClientRect()
+  if (box.top < area.top) body.scrollTop -= area.top - box.top
+  else if (box.bottom > area.bottom) body.scrollTop += box.bottom - area.bottom
+}
+
 // NFD makes the search accent-insensitive (same rule as the picker)
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-/** Exercises sheet (spec 13 §6.2.2): browse every exercise by muscle group, with favourites and archived ones. */
+/** Exercises sheet (spec 13 §6.2.2): browse every exercise by muscle group, with favourites and YOURS (own + archived). */
 export function ExercisesSheet(_props: { tab: TabId; params: Record<string, string | undefined> }) {
   const { userId } = useSignedIn()
   const { openSheet } = useShell()
@@ -45,7 +56,8 @@ export function ExercisesSheet(_props: { tab: TabId; params: Record<string, stri
   const arrivedRef = useRef<HTMLLIElement>(null)
 
   // Coming back from an exercise detail (‹ EXERCISES) reopens the view that was left
-  const search = useLocation().search
+  const { pathname, search, state } = useLocation()
+  const navigate = useNavigate()
   const [initial] = useState(() => viewFromKey(new URLSearchParams(search).get('view')))
   // A6: the exercise that was just created arrives highlighted (spec 18 S2); `created` rides in the query after CREATE
   const [arrived, setArrived] = useState<string | null>(() => new URLSearchParams(search).get('created'))
@@ -59,7 +71,7 @@ export function ExercisesSheet(_props: { tab: TabId; params: Record<string, stri
     () => {
       const li = arrivedRef.current
       if (!arrived || !li) return
-      li.scrollIntoView({ block: 'nearest' })
+      scrollIntoSheet(li)
       gsap.fromTo(
         li,
         { opacity: 0, y: reduced ? 0 : sequence.browse.arriveY },
@@ -73,6 +85,14 @@ export function ExercisesSheet(_props: { tab: TabId; params: Record<string, stri
     },
     { dependencies: [arrived, catalog.status, view.kind, reduced], revertOnUpdate: false },
   )
+
+  // `created` and `focus` are one-shot: drop them so a reload does not highlight or focus again (history state stays)
+  useEffect(() => {
+    const params = new URLSearchParams(search)
+    if (!params.has('created') && !params.has('focus')) return
+    navigate(`${pathname}?view=${encodeURIComponent(viewKeyOf(initial))}`, { replace: true, state })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, for the query this sheet opened with
+  }, [])
 
   useEffect(() => {
     void loadRecords(userId)

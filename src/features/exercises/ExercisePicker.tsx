@@ -26,6 +26,7 @@ import { SearchIcon } from './browse/SearchIcon'
 import { HOME_VIEW, useBrowseView } from './browse/useBrowseView'
 import { LazyExerciseForm } from './exerciseFormLoader'
 import { useFavourites } from './favourites'
+import { archivedStore } from './catalog'
 import { forgetPickerMemory, readPickerMemory, writePickerMemory } from './pickerMemory'
 import { StartFrom } from './StartFrom'
 import type { CatalogExercise, LastSets, MuscleGroup } from './types'
@@ -75,6 +76,7 @@ function metaOf(e: CatalogExercise, groups: MuscleGroup[], last: LastSets | unde
 
 // Stable default: a fresh [] on every render would rebuild the tiles every time
 const NO_IDS: string[] = []
+const NO_ARCHIVED: CatalogExercise[] = []
 
 let measureContext: CanvasRenderingContext2D | null | undefined
 
@@ -93,6 +95,8 @@ export function ExercisePicker({ userId, mode, existingIds = NO_IDS, existingLab
   const today = useToday()
   const bests = useCacheValue(recordsStore, userId)?.byExercise ?? null
   const favourites = useFavourites(userId)
+  // Lets the inline form say "archived exercise with this name" (no RESTORE IT here, that stays in the sheets)
+  const archivedOwn = useCacheValue(archivedStore, userId)?.rows ?? NO_ARCHIVED
 
   const [memory] = useState(() => readPickerMemory(memoryKey))
   const [query, setQuery] = useState(memory?.query ?? '')
@@ -316,6 +320,7 @@ export function ExercisePicker({ userId, mode, existingIds = NO_IDS, existingLab
             initialName={query.trim()}
             groups={groups}
             existingNames={existingNames}
+            archivedOwn={archivedOwn}
             initialGroup={createGroup}
             initialKind={createKind}
             onCancel={() => setCreating(false)}

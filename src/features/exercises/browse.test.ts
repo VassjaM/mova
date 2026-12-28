@@ -5,7 +5,8 @@ import { QUICK_ACTIVITIES, groupActivities, quickActivities } from '../cardio/ac
 import { favouriteRows, groupRows, groupTiles, mostUsed, pickSummary, recentFallback } from './browse.ts'
 import { viewFromKey, viewKeyOf } from './browse/viewKey.ts'
 import { applyOps, setOp, settleOp } from './favouritesLogic.ts'
-import { ownRows, yoursLine, yoursMeta } from './yours.ts'
+import { ownRows, withAppended, yoursLine } from './yours.ts'
+import { yoursMeta } from './yoursMeta.ts'
 import type { CatalogExercise, MuscleGroup } from './types.ts'
 
 const groups: MuscleGroup[] = [
@@ -232,4 +233,11 @@ test('yoursMeta: group, type and sessions; cardio shows its metric; archived end
   assert.equal(yoursMeta(rope, groups, 3, false), 'Cardio · km · pace · 3 sessions')
   assert.equal(yoursMeta({ ...rope, cardioMetric: 'time' }, groups, 0, false), 'Cardio · not done yet')
   assert.equal(yoursMeta(ex('Old row', 'back', { userId: 'u1' }), groups, 9, true), 'Back · Weights · 9 sessions · archived')
+})
+
+test('withAppended adds a row once: an id that is already listed is not added again', () => {
+  const a = ex('Squat', 'legs')
+  const b = ex('Plank', 'core')
+  assert.deepEqual(withAppended([a], b).map((e) => e.id), [a.id, b.id])
+  assert.deepEqual(withAppended([a, b], b).map((e) => e.id), [a.id, b.id])
 })

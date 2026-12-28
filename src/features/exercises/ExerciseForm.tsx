@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Button } from '../../components/Button'
 import { Switch } from '../../components/Switch'
 import { TextField } from '../../components/TextField'
-import { createExercise, updateExercise } from './catalog'
+import { useOnline } from '../../lib/useOnline'
+import { createExercise } from './catalog'
+import { updateExercise } from './manageExercise'
 import {
   DISTANCE_OPTIONS,
   KIND_OPTIONS,
@@ -48,20 +50,6 @@ interface Props {
    *  'sheet' = own sheet: full-width primary CREATE / SAVE with CANCEL below (spec 18 §6.4). */
   layout?: 'inline' | 'sheet'
   edit?: EditMode
-}
-
-function useOnline(): boolean {
-  const [online, setOnline] = useState(() => navigator.onLine)
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine)
-    window.addEventListener('online', update)
-    window.addEventListener('offline', update)
-    return () => {
-      window.removeEventListener('online', update)
-      window.removeEventListener('offline', update)
-    }
-  }, [])
-  return online
 }
 
 /** A TYPE / DISTANCE that cannot change any more: one read-only line instead of tiles. */

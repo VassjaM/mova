@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
@@ -8,12 +8,14 @@ import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
 import { openOrigin } from '../../components/sheetOrigin'
 import { announce } from '../../lib/announce'
 import { useCacheValue } from '../../lib/cacheStore'
+import { useOnline } from '../../lib/useOnline'
 import { useSignedIn } from '../auth/useAuth'
-import { routinesStore } from '../routines/useRoutines'
+import { loadRoutines, routinesStore } from '../routines/useRoutines'
 import { useRecords } from '../progress/useRecords'
 import { useDraft } from '../workouts/draft'
 import { useOutbox } from '../workouts/outbox'
-import { archivedStore, fetchArchivedExercises, fetchExercise, setExerciseArchived } from './catalog'
+import { archivedStore, fetchArchivedExercises } from './catalog'
+import { fetchExercise, setExerciseArchived } from './manageExercise'
 import { ExerciseForm } from './ExerciseForm'
 import { MANAGE_ERROR_TEXT, deleteArmedLabel, deleteNote, exerciseUsage, routinesUsing, usedInLocalWork, type Usage } from './exerciseFormLogic'
 import { deleteOwnExercise } from './manageExercise'
@@ -25,20 +27,6 @@ type SheetProps = { tab: TabId; params: Record<string, string | undefined> }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const KINDS: readonly string[] = ['weighted', 'bodyweight', 'timed', 'cardio']
 const SKELETON = <div className="h-64 rounded-m bg-surface-2" aria-busy="true" />
-
-function useOnline(): boolean {
-  const [online, setOnline] = useState(() => navigator.onLine)
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine)
-    window.addEventListener('online', update)
-    window.addEventListener('offline', update)
-    return () => {
-      window.removeEventListener('online', update)
-      window.removeEventListener('offline', update)
-    }
-  }, [])
-  return online
-}
 
 const NONE: CatalogExercise[] = []
 
@@ -159,6 +147,10 @@ export function ExerciseEditSheet({ params }: SheetProps) {
   const draft = useDraft(userId)
   const outbox = useOutbox()
   const routines = useCacheValue(routinesStore, userId)?.routines ?? []
+  // The DELETE confirmation names the routines it leaves, so the count must not come from a stale cache (spec 18 §5.5)
+  useEffect(() => {
+    if (navigator.onLine) void loadRoutines(userId)
+  }, [userId])
 
   // The saved exercise; the form only mounts after the fresh read (or a failed one with a cached copy) so it starts from the truth
   const cachedExercise = catalog.rows.find((r) => r.id === id)
@@ -258,6 +250,7 @@ interface ManageProps {
 /** ARCHIVE / RESTORE and DELETE EXERCISE (spec 18 §6.4.2). Every action needs a connection and is a button. */
 function ManageSection({ userId, exercise, archived, usage, online, routineCount, onArchived, onInUse }: ManageProps) {
   const { openSheet } = useShell()
+  const titleId = useId()
   const [busy, setBusy] = useState<'archive' | 'delete' | null>(null)
   const [error, setError] = useState<string>()
 
@@ -287,8 +280,8 @@ function ManageSection({ userId, exercise, archived, usage, online, routineCount
   }
 
   return (
-    <section aria-labelledby="manage-title" className="flex flex-col gap-3 border-t border-line pt-4">
-      <h3 id="manage-title" className="type-label text-text-mid">
+    <section aria-labelledby={titleId} className="flex flex-col gap-3 border-t border-line pt-4">
+      <h3 id={titleId} className="type-label text-text-mid">
         MANAGE
       </h3>
 

@@ -1,3 +1,4 @@
+import type { ExerciseUpdate, ManageError } from './manageError'
 import type { CardioMetric, ExerciseKind, MuscleGroup } from './types'
 
 export interface FormOption<T extends string> {
@@ -132,17 +133,6 @@ export function usedInLocalWork(
   return outbox.some((i) => i.userId === userId && i.payload.exercises.some((e) => e.exercise_id === id))
 }
 
-export type ManageError = 'duplicate' | 'type_locked' | 'in_use' | 'failed'
-
-/** Maps a PostgREST error to what the member sees (spec 18 §9.4). Network errors have no code. */
-export function manageErrorOf(error: { code?: string | null; message?: string | null }): ManageError {
-  if (error.code === '23505') return 'duplicate'
-  const message = error.message ?? ''
-  if (message.includes('exercise_type_locked')) return 'type_locked'
-  if (message.includes('exercise_in_use')) return 'in_use'
-  return 'failed'
-}
-
 export const MANAGE_ERROR_TEXT: Record<ManageError, string> = {
   duplicate: 'You already have an exercise with this name.',
   type_locked: 'This exercise was just logged, so its type is fixed now.',
@@ -182,15 +172,6 @@ export function valuesOf(exercise: { name: string; kind: ExerciseKind; allowsAdd
     metric: exercise.cardioMetric ?? 'time',
     group: exercise.muscleGroup && exercise.kind !== 'cardio' ? exercise.muscleGroup : NO_GROUP,
   }
-}
-
-/** Columns for one update; type columns are only present when they changed (the 1.6.0 database refuses them). */
-export interface ExerciseUpdate {
-  name: string
-  muscleGroup: string | null
-  kind?: ExerciseKind
-  allowsAddedWeight?: boolean
-  cardioMetric?: CardioMetric | null
 }
 
 /**

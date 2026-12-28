@@ -104,7 +104,7 @@ export function ExerciseList({ userId }: { userId: string }) {
   const ownCount = useMemo(() => ownRows(catalog.rows).length, [catalog.rows])
 
   const openNew = () => openSheet('exercise-new')
-  const loadingNow = catalog.status === 'loading' || (byExercise === null && catalog.status !== 'offline')
+  const loadingNow = catalog.status === 'loading' || (byExercise === null && !records.failed && catalog.status !== 'offline')
   if (loadingNow) {
     // Same boxes as the real block, so nothing shifts when the data arrive
     return (
