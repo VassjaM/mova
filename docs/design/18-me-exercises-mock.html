@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOVA – spec 18 mockup: Me → EXERCISES and own exercises</title>
+<!--
+  Static mockup for docs/specs/18-me-exercises.md. Not app code.
+  Colours, radii, spacing and type sizes are copied from src/styles/tokens.css and typography.css.
+  Fonts: uses Bebas Neue / Plus Jakarta Sans if installed on this computer, otherwise close fallbacks.
+-->
+<style>
+  :root {
+    --bg: #0f0e0c; --surface-1: #181715; --surface-2: #21201d; --surface-3: #2b2a26;
+    --text-hi: #f2eee6; --text-mid: #a8a398; --text-low: #8f8a7f;
+    --line: rgb(242 238 230 / 0.08); --scrim: rgb(0 0 0 / 0.6);
+    --primary: #f2eee6; --primary-ink: #0f0e0c; --primary-text: #f2eee6;
+    --danger: #ff4d6d; --danger-bg: color-mix(in srgb, #ff4d6d 14%, #0f0e0c);
+    --radius-s: 10px; --radius-m: 16px; --radius-l: 24px; --radius-full: 9999px;
+    --page-x: 20px; --section-gap: 32px; --stack-gap: 12px; --card-pad: 20px; --card-pad-compact: 16px;
+    --font-display: 'Bebas Neue', 'Oswald', Impact, 'Arial Narrow', sans-serif;
+    --font-text: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #070706; color: var(--text-hi); font-family: var(--font-text); padding: 40px 32px 80px; }
+  h1.page { font: 400 3rem/1 var(--font-display); letter-spacing: .01em; margin-bottom: 8px; }
+  p.lead { color: var(--text-mid); font-size: .9375rem; max-width: 60rem; margin-bottom: 32px; line-height: 1.4; }
+  .row { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; margin-bottom: 56px; }
+  .state { display: flex; flex-direction: column; gap: 12px; }
+  .state > .caption { font: 600 .8125rem/1rem var(--font-text); letter-spacing: .04em; text-transform: uppercase; color: var(--text-mid); max-width: 390px; }
+  .state > .note { font-size: .8125rem; color: var(--text-low); max-width: 390px; line-height: 1.35; }
+
+  /* Phone frame: 390 wide, content is what the app renders */
+  .phone { width: 390px; min-height: 844px; background: var(--bg); border-radius: 44px; border: 1px solid #2b2a26; overflow: hidden; position: relative; }
+  .phone .status { height: 47px; }
+  .panel { padding: 12px var(--page-x) 32px; display: flex; flex-direction: column; gap: var(--section-gap); }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--surface-1); border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding-top: 10px; }
+  .bar span { font: 600 .75rem/1rem var(--font-text); letter-spacing: .06em; color: var(--text-low); }
+  .bar span.on { color: var(--text-hi); }
+
+  /* Bottom sheet inside the phone */
+  .phone.sheet { background: #050504; }
+  .sheet-card { position: absolute; left: 0; right: 0; top: 56px; bottom: 0; background: var(--surface-1); border-radius: 24px 24px 0 0; padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+  .grabber { width: 40px; height: 5px; border-radius: 3px; background: var(--surface-3); margin: 0 auto 4px; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; }
+  .sheet-head .t { font: 600 1.125rem/1.5rem var(--font-text); }
+  .x { width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--surface-2); display: grid; place-items: center; color: var(--text-mid); }
+
+  /* Type */
+  .d-title { font: 400 4rem/.88 var(--font-display); text-transform: uppercase; }
+  .d-s { font: 400 2rem/.95 var(--font-display); letter-spacing: .01em; text-transform: uppercase; }
+  .d-xs { font: 400 1.5rem/1 var(--font-display); letter-spacing: .02em; text-transform: uppercase; }
+  .t-s { font: 600 1.125rem/1.5rem var(--font-text); letter-spacing: -.01em; }
+  .b-m { font: 400 .9375rem/1.375rem var(--font-text); }
+  .b-s { font: 400 .8125rem/1.125rem var(--font-text); }
+  .lbl { font: 600 .8125rem/1rem var(--font-text); letter-spacing: .04em; text-transform: uppercase; }
+  .lbl-s { font: 600 .75rem/1rem var(--font-text); letter-spacing: .06em; text-transform: uppercase; }
+  .hi { color: var(--text-hi); } .mid { color: var(--text-mid); } .low { color: var(--text-low); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: var(--radius-m); font: 600 .9375rem/1.25rem var(--font-text); letter-spacing: .03em; text-transform: uppercase; border: 0; }
+  .btn.s { min-height: 40px; padding: 0 14px; font-size: .8125rem; }
+  .btn.primary { background: var(--primary); color: var(--primary-ink); width: 100%; min-height: 56px; }
+  .btn.primary[aria-disabled="true"] { opacity: .4; }
+  .btn.secondary { background: var(--surface-2); color: var(--text-hi); }
+  .sheet-card .btn.secondary { background: var(--surface-2); }
+  .btn.ghost { background: transparent; color: var(--text-hi); }
+  .btn.danger { background: var(--danger-bg); color: var(--danger); }
+  .btn.full { width: 100%; }
+
+  /* Me header */
+  .me-head { display: flex; justify-content: space-between; align-items: flex-start; }
+  .blob { width: 96px; height: 96px; border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%; background: #6a8bd8; position: relative; }
+  .blob::before, .blob::after { content: ''; position: absolute; top: 38px; width: 10px; height: 14px; border-radius: 6px; background: #0f0e0c; }
+  .blob::before { left: 32px; } .blob::after { right: 32px; }
+  .gear { width: 48px; height: 48px; display: grid; place-items: center; color: var(--text-mid); font-size: 22px; }
+
+  /* Spec 18 Me block */
+  .ex-head { display: flex; justify-content: space-between; align-items: center; }
+  .card { background: var(--surface-1); border-radius: var(--radius-l); overflow: hidden; }
+  .card .cap { padding: 16px var(--card-pad) 4px; }
+  .lrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 10px var(--card-pad); }
+  .lrow + .lrow { border-top: 1px solid var(--line); }
+  .lrow .l { display: flex; flex-direction: column; min-width: 0; }
+  .tag { font: 600 .75rem/1rem var(--font-text); letter-spacing: .06em; color: var(--text-mid); margin-left: 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--stack-gap); }
+  .tile { background: var(--surface-1); border-radius: var(--radius-l); padding: 12px var(--card-pad-compact); min-height: 88px; min-width: 0; display: flex; justify-content: space-between; gap: 12px; }
+  .tile.wide { grid-column: 1 / -1; min-height: 72px; }
+  .tile .l { display: flex; flex-direction: column; gap: 6px; min-width: 0; justify-content: center; }
+  .tile .l .b-s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .r { width: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .tile.hover { background: var(--surface-2); }
+  .ghostbar { height: 56px; background: var(--surface-1); border-radius: var(--radius-m); }
+  .ghostbar.tile { min-height: 88px; }
+
+  /* Sheet content */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .input { height: 52px; border-radius: var(--radius-m); background: var(--surface-2); display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--text-hi); font-size: 1rem; }
+  .input.err { box-shadow: inset 0 0 0 2px var(--danger); }
+  .input .ph { color: var(--text-low); }
+  .err-t { color: var(--danger); }
+  .boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--stack-gap); }
+  .boxes.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .box { background: var(--surface-2); border-radius: var(--radius-l); padding: 12px var(--card-pad-compact); min-height: 64px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .box.wide { grid-column: 1 / -1; min-height: 72px; }
+  .box .l { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .back { align-self: flex-start; }
+  .gh { display: flex; justify-content: space-between; align-items: baseline; }
+  .brow { display: flex; align-items: center; min-height: 56px; }
+  .brow .main { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; padding: 6px 4px; }
+  .brow .main .l { display: flex; flex-direction: column; min-width: 0; }
+  .brow .star { width: 48px; height: 48px; display: grid; place-items: center; color: var(--text-low); font-size: 20px; }
+  .brow .star.on { color: var(--primary); }
+  .brow.new { background: var(--surface-2); border-radius: var(--radius-m); }
+  .chev { color: var(--text-low); font: 600 1.125rem/1 var(--font-text); }
+
+  /* Radio tiles (form) */
+  .rgroup { display: grid; gap: 8px; }
+  .rgroup.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rgroup.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rt { background: var(--surface-2); border-radius: var(--radius-m); min-height: 48px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .rt .l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .rt.on { background: var(--surface-3); box-shadow: inset 0 0 0 2px var(--primary-text); }
+  .rt .ck { width: 16px; height: 16px; border-radius: 50%; background: var(--primary); color: var(--primary-ink); font-size: 11px; line-height: 16px; text-align: center; font-weight: 700; flex: none; }
+  .rt.three { justify-content: center; text-align: center; padding: 8px 6px; position: relative; }
+  .rt.three .ck { position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; font-size: 8px; line-height: 12px; }
+  .locked { background: var(--surface-2); border-radius: var(--radius-m); padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; }
+  .hr { height: 1px; background: var(--line); }
+  .switch { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+  .sw { width: 51px; height: 31px; border-radius: 16px; background: var(--surface-3); position: relative; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--text-mid); }
+  .sw.on { background: var(--primary); } .sw.on::after { left: 22px; background: var(--primary-ink); }
+  .offline { background: var(--surface-2); border-radius: var(--radius-m); padding: 10px 14px; }
+  .meta-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chip-fav { display: inline-flex; gap: 6px; align-items: center; }
+  .archived-note { display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); border-radius: var(--radius-m); padding: 12px 14px; }
+
+  /* Wide variant */
+  .desk { width: 1280px; height: 820px; background: var(--bg); border: 1px solid #2b2a26; border-radius: 14px; overflow: hidden; display: flex; position: relative; }
+  .side { width: 256px; background: var(--bg); border-right: 1px solid var(--line); padding: 48px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .side .d-s { color: var(--text-low); } .side .d-s.on { color: var(--text-hi); }
+  .desk-main { flex: 1; padding: 48px; display: flex; flex-direction: column; gap: 32px; overflow: hidden; }
+  .wide-ex { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; max-width: 920px; }
+  .wide-ex .stack { display: flex; flex-direction: column; gap: 16px; }
+  .wide-ex .tile { min-height: 88px; }
+  .side-sheet { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 560px; background: var(--surface-1); border-radius: 24px; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+  .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  .legend { margin-top: 8px; color: var(--text-low); font-size: .8125rem; }
+</style>
+</head>
+<body>
+
+<h1 class="page">Spec 18 – Me → Exercises</h1>
+<p class="lead">Static mockup, not the final pixels. Phone frames are 390 px wide (iPhone 15/16). Row 1: Me. Row 2: the Exercises sheet with the new YOURS view. Row 3: the new and edit sheets without chips. Row 4: the wide variant (expanded, 1280 px) with the 560 px side sheet. No gold anywhere: nothing here is an achievement.</p>
+
+<!-- ============ ROW 1: ME ============ -->
+<div class="row">
+
+  <div class="state">
+    <div class="caption">1 · Me – with data (the reference)</div>
+    <div class="phone">
+      <div class="status"></div>
+      <div class="panel">
+        <div style="color:var(--text-low)" class="b-s">… STATS dashboard above (unchanged) …</div>
+
+        <section style="display:flex;flex-direction:column;gap:12px">
+          <div class="ex-head">
+            <h2 class="d-s">Exercises</h2>
+            <span class="btn ghost s">+ New</span>
+          </div>
+          <div class="card">
+            <div class="cap lbl mid">Latest</div>
+            <div class="lrow"><span class="l"><span class="t-s">Bench press</span><span class="b-s low num">14 sessions · best 102.5 × 3</span></span><span class="b-s low">Tue</span></div>
+            <div class="lrow"><span class="l"><span class="t-s">Running</span><span class="b-s low num">8 sessions · longest 12.10 km</span></span><span class="b-s low">Mon</span></div>
+            <div class="lrow"><span class="l"><span class="t-s">Cable kickback<span class="tag">YOURS</span></span><span class="b-s low num">6 sessions · best 25 × 12</span></span><span class="b-s low">15 Dec</span></div>
+          </div>
+          <div class="tiles">
+            <div class="tile"><span class="l"><span class="d-xs">Favourites</span><span class="b-s low">Bench press · Running</span></span><span class="r"><span class="lbl mid num">3</span></span></div>
+            <div class="tile"><span class="l"><span class="d-xs">Yours</span><span class="b-s low">1 archived</span></span><span class="r"><span class="lbl mid num">4</span></span></div>
+            <div class="tile wide"><span class="l"><span class="d-xs">All exercises</span><span class="b-s low">23 trained · by muscle group</span></span><span class="r"><span class="lbl mid num">64</span><span class="chev">›</span></span></div>
+          </div>
+        </section>
+
+        <section style="display:flex;flex-direction:column;gap:12px">
+          <h2 class="d-s">Setup</h2>
+          <div class="card">
+            <div class="lrow"><span class="l"><span class="t-s">Weekly goal</span><span class="b-s low">3 a week, every week</span></span><span class="chev">›</span></div>
+          </div>
+        </section>
+      </div>
+      <div class="bar"><span>TODAY</span><span>CREW</span><span class="on">ME</span></div>
+    </div>
+    <div class="note">Block height ≈ 480 px. 3 rows (5 on wide tiers). Tiles use the picker's box shape on --surface-1, because Me sits on --bg. Me has no animation (spec 13 V8).</div>
+  </div>
+
+  <div class="state">
+    <div class="caption">2 · Me – new member (nothing trained, nothing own)</div>
+    <div class="phone">
+      <div class="status"></div>
+      <div class="panel">
+        <div style="color:var(--text-low)" class="b-s">… STATS dashboard above …</div>
+        <section style="display:flex;flex-direction:column;gap:12px">
+          <div class="ex-head"><h2 class="d-s">Exercises</h2><span class="btn ghost s">+ New</span></div>
+          <div class="card"><div class="cap lbl mid">Latest</div><div class="lrow"><span class="b-m mid">Your exercises show up here after your first workout.</span></div></div>
+          <div class="tiles">
+            <div class="tile"><span class="l"><span class="d-xs">Favourites</span><span class="b-s low">Star the ones you use most</span></span><span class="r"><span class="lbl low num">0</span></span></div>
+            <div class="tile"><span class="l"><span class="d-xs">Yours</span><span class="b-s low">Create your own</span></span><span class="r"><span class="lbl low num">0</span></span></div>
+            <div class="tile wide"><span class="l"><span class="d-xs">All exercises</span><span class="b-s low">Browse by muscle group</span></span><span class="r"><span class="lbl mid num">60</span><span class="chev">›</span></span></div>
+          </div>
+        </section>
+      </div>
+      <div class="bar"><span>TODAY</span><span>CREW</span><span class="on">ME</span></div>
+    </div>
+    <div class="note">Tiles stay, so the library and creating are findable from day one. Counts at 0 in --text-low.</div>
+  </div>
+
+  <div class="state">
+    <div class="caption">3 · Me – loading / offline without cache</div>
+    <div class="phone">
+      <div class="status"></div>
+      <div class="panel">
+        <section style="display:flex;flex-direction:column;gap:12px" aria-busy="true">
+          <div class="ex-head"><h2 class="d-s">Exercises</h2><span class="btn ghost s">+ New</span></div>
+          <div class="card" style="padding:16px var(--card-pad);display:flex;flex-direction:column;gap:8px"><div class="ghostbar" style="background:var(--surface-2);height:16px;width:60px"></div><div class="ghostbar" style="background:var(--surface-2)"></div><div class="ghostbar" style="background:var(--surface-2)"></div><div class="ghostbar" style="background:var(--surface-2)"></div></div>
+          <div class="tiles"><div class="ghostbar tile"></div><div class="ghostbar tile"></div><div class="ghostbar tile wide" style="min-height:72px"></div></div>
+        </section>
+        <div class="hr"></div>
+        <section style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">
+          <h2 class="d-s">Exercises</h2>
+          <p class="b-m mid">Can't load exercises. Check your connection.</p>
+          <span class="btn secondary">Try again</span>
+          <span class="b-s low">(offline and no cache: shown instead of card and tiles)</span>
+        </section>
+      </div>
+      <div class="bar"><span>TODAY</span><span>CREW</span><span class="on">ME</span></div>
+    </div>
+    <div class="note">Placeholders have the final sizes, so nothing jumps when data arrive.</div>
+  </div>
+</div>
+
+<!-- ============ ROW 2: EXERCISES SHEET ============ -->
+<div class="row">
+
+  <div class="state">
+    <div class="caption">4 · Exercises sheet – home with the new YOURS box</div>
+    <div class="phone sheet">
+      <div class="sheet-card">
+        <div class="grabber"></div>
+        <div class="sheet-head"><span class="t">Exercises</span><span class="x">✕</span></div>
+        <div class="input"><span>⌕</span><span class="ph">Search exercises</span></div>
+        <div><div class="lbl mid" style="margin-bottom:4px">Favourites</div>
+          <div class="brow"><span class="main"><span class="l"><span class="t-s">Bench press</span><span class="b-s low">14 sessions · best 102.5 × 3</span></span><span class="chev">›</span></span><span class="star on">★</span></div>
+        </div>
+        <div class="boxes">
+          <div class="box"><span class="l"><span class="d-xs">Chest</span><span class="lbl-s low">3 trained</span></span><span class="lbl mid">8</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Back</span><span class="lbl-s low">2 trained</span></span><span class="lbl mid">8</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Shoulders</span></span><span class="lbl mid">5</span></div>
+          <div class="box"><span class="l"><span class="d-xs">…</span></span><span class="lbl mid"></span></div>
+          <div class="box wide"><span class="l"><span class="d-xs">Cardio</span><span class="lbl-s low">2 trained</span></span><span class="lbl mid">11</span></div>
+          <div class="box wide" style="box-shadow:inset 0 0 0 1px var(--line)"><span class="l"><span class="d-xs">Yours</span><span class="b-s low">1 archived</span></span><span class="lbl mid">4</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="note">YOURS is always the last box (also at 0: "Create your own"). The old ARCHIVED · n button is gone; archived ones live in YOURS. The outline here only marks the new box in the mock.</div>
+  </div>
+
+  <div class="state">
+    <div class="caption">5 · YOURS view – own exercises + archived</div>
+    <div class="phone sheet">
+      <div class="sheet-card">
+        <div class="grabber"></div>
+        <div class="sheet-head"><span class="t">Exercises</span><span class="x">✕</span></div>
+        <div class="input"><span>⌕</span><span class="ph">Search exercises</span></div>
+        <span class="btn ghost s back">‹ Groups</span>
+        <div class="gh"><h2 class="d-s">Yours</h2><span class="lbl low num">4</span></div>
+        <span class="btn secondary full">+ New exercise</span>
+        <div>
+          <div class="brow new"><span class="main"><span class="l"><span class="t-s">Box jump</span><span class="b-s low">Legs · Bodyweight · not done yet</span></span><span class="chev">›</span></span><span class="star">☆</span></div>
+          <div class="brow"><span class="main"><span class="l"><span class="t-s">Cable kickback</span><span class="b-s low">Glutes · Weights · 6 sessions</span></span><span class="b-s low">15 Dec</span><span class="chev">›</span></span><span class="star">☆</span></div>
+          <div class="brow"><span class="main"><span class="l"><span class="t-s">Hip airplane</span><span class="b-s low">Other · Time · not done yet</span></span><span class="chev">›</span></span><span class="star on">★</span></div>
+          <div class="brow"><span class="main"><span class="l"><span class="t-s">Skipping rope</span><span class="b-s low">Cardio · km · pace · 3 sessions</span></span><span class="b-s low">12 Dec</span><span class="chev">›</span></span><span class="star">☆</span></div>
+        </div>
+        <div>
+          <h3 class="lbl low" style="margin-bottom:4px">Archived · 1</h3>
+          <div class="brow"><span class="main"><span class="l"><span class="t-s mid">Old machine row</span><span class="b-s low">Back · Weights · 9 sessions · archived</span></span><span class="chev">›</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="note">A–Z, never by usage (your own list does not reshuffle). "Box jump" was just created: A6 highlight (fades from --surface-2 over 400 ms; opacity only with reduced motion). No star on archived rows.</div>
+  </div>
+
+  <div class="state">
+    <div class="caption">6 · Exercise detail – own, archived</div>
+    <div class="phone sheet">
+      <div class="sheet-card">
+        <div class="grabber"></div>
+        <div class="sheet-head"><span class="t">Old machine row</span><span class="x">✕</span></div>
+        <span class="btn ghost s back">‹ Exercises</span>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <p class="b-m mid">Back · Weights</p>
+          <div class="meta-row"><span class="lbl-s mid">YOURS</span><span class="lbl-s mid">ARCHIVED</span><span class="btn secondary s">Edit</span></div>
+        </div>
+        <div class="archived-note">
+          <span class="b-s mid">Archived: hidden from the picker and your routines. History stays.</span>
+          <span class="btn secondary s" style="align-self:flex-start">Restore</span>
+        </div>
+        <div class="boxes"><div class="box" style="min-height:88px"><span class="l"><span class="lbl-s low">Best</span><span class="d-xs num">60 × 10</span></span></div><div class="box" style="min-height:88px"><span class="l"><span class="lbl-s low">e1RM</span><span class="d-xs num">80 kg</span></span></div></div>
+        <div class="box" style="min-height:140px;align-items:flex-end"><span class="b-s low">chart (unchanged)</span></div>
+        <span class="b-s low">… history (unchanged). The old EDIT / ARCHIVE block at the bottom is gone.</span>
+      </div>
+    </div>
+    <div class="note">Active own exercise: same meta row with the FAVOURITE chip and EDIT; no banner. Global exercise: no EDIT.</div>
+  </div>
+</div>
+
+<!-- ============ ROW 3: FORM SHEETS ============ -->
+<div class="row">
+
+  <div class="state">
+    <div class="caption">7 · Edit exercise – never logged (type + delete possible)</div>
+    <div class="phone sheet">
+      <div class="sheet-card" style="gap:14px">
+        <div class="grabber"></div>
+        <div class="sheet-head"><span class="t">Edit exercise</span><span class="x">✕</span></div>
+        <span class="btn ghost s back">‹ Exercise</span>
+        <div class="field"><span class="lbl mid">Name</span><div class="input">Box jump</div></div>
+        <div class="field"><h3 class="lbl mid">Type</h3>
+          <div class="rgroup two">
+            <div class="rt"><span class="l"><span class="lbl">Weights</span><span class="b-s low">kg × reps</span></span></div>
+            <div class="rt on"><span class="l"><span class="lbl">Bodyweight</span><span class="b-s low">reps, + kg optional</span></span><span class="ck">✓</span></div>
+            <div class="rt"><span class="l"><span class="lbl">Time</span><span class="b-s low">hold, e.g. plank</span></span></div>
+            <div class="rt"><span class="l"><span class="lbl">Cardio</span><span class="b-s low">time, distance opt.</span></span></div>
+          </div>
+        </div>
+        <div class="switch"><span class="b-m">Extra weight possible (+ kg)</span><span class="sw"></span></div>
+        <div class="field"><h3 class="lbl mid">Muscle group</h3>
+          <div class="rgroup three">
+            <div class="rt three"><span class="lbl">Chest</span></div><div class="rt three"><span class="lbl">Back</span></div><div class="rt three"><span class="lbl">Shoulders</span></div>
+            <div class="rt three"><span class="lbl">Biceps</span></div><div class="rt three"><span class="lbl">Triceps</span></div><div class="rt three"><span class="lbl">Forearms</span></div>
+            <div class="rt three"><span class="lbl">Core</span></div><div class="rt three on"><span class="lbl">Legs</span><span class="ck">✓</span></div><div class="rt three"><span class="lbl">Glutes</span></div>
+            <div class="rt three"><span class="lbl">Calves</span></div><div class="rt three"><span class="lbl">Full body</span></div><div class="rt three"><span class="lbl">None</span></div>
+          </div>
+        </div>
+        <span class="b-s low">Changes show in all your past workouts.</span>
+        <span class="btn primary">Save</span>
+        <div class="hr"></div>
+        <h3 class="lbl mid">Manage</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn ghost s">Archive</span><span class="btn danger s">Tap again · also leaves 1 routine</span></div>
+      </div>
+    </div>
+    <div class="note">No chips: TYPE is a 2 × 2 radio group with a line of explanation each; MUSCLE GROUP is 3 per row, NONE = "listed under Other". Selected = --surface-3 + 2 px chalk border + check (shape, not colour only). DELETE shown armed (after the first tap).</div>
+  </div>
+
+  <div class="state">
+    <div class="caption">8 · Edit exercise – logged (type fixed, no delete), offline</div>
+    <div class="phone sheet">
+      <div class="sheet-card" style="gap:14px">
+        <div class="grabber"></div>
+        <div class="sheet-head"><span class="t">Edit exercise</span><span class="x">✕</span></div>
+        <span class="btn ghost s back">‹ Exercise</span>
+        <div class="field"><span class="lbl mid">Name</span><div class="input">Cable kickback</div></div>
+        <div class="field"><h3 class="lbl mid">Type</h3>
+          <div class="locked"><span class="b-m">Weights</span><span class="b-s low">Fixed: logged in 6 sessions.</span></div>
+        </div>
+        <div class="field"><h3 class="lbl mid">Muscle group</h3>
+          <div class="rgroup three">
+            <div class="rt three"><span class="lbl">Chest</span></div><div class="rt three"><span class="lbl">Back</span></div><div class="rt three"><span class="lbl">Shoulders</span></div>
+            <div class="rt three"><span class="lbl">Biceps</span></div><div class="rt three"><span class="lbl">Triceps</span></div><div class="rt three"><span class="lbl">Forearms</span></div>
+            <div class="rt three"><span class="lbl">Core</span></div><div class="rt three"><span class="lbl">Legs</span></div><div class="rt three on"><span class="lbl">Glutes</span><span class="ck">✓</span></div>
+            <div class="rt three"><span class="lbl">Calves</span></div><div class="rt three"><span class="lbl">Full body</span></div><div class="rt three"><span class="lbl">None</span></div>
+          </div>
+        </div>
+        <div class="offline"><span class="b-s mid">You're offline. Saving needs a connection.</span></div>
+        <span class="btn primary" aria-disabled="true">Save</span>
+        <div class="hr"></div>
+        <h3 class="lbl mid">Manage</h3>
+        <span class="btn ghost s" style="align-self:flex-start;opacity:.4">Archive</span>
+        <span class="b-s low">Logged in 6 sessions, so it can't be deleted. Archive it instead.</span>
+      </div>
+    </div>
+    <div class="note">The server is the authority: if the exercise was logged on another device meanwhile, a type change or delete is refused and this locked state appears.</div>
+  </div>
+
+  <div class="state">
+    <div class="caption">9 · New exercise – name of an archived one (M8)</div>
+    <div class="phone sheet">
+      <div class="sheet-card" style="gap:14px">
+        <div class="grabber"></div>
+        <div class="sheet-head"><span class="t">New exercise</span><span class="x">✕</span></div>
+        <span class="btn ghost s back">‹ Me</span>
+        <div class="field"><span class="lbl mid">Name</span><div class="input err">Old machine row</div>
+          <span class="b-s err-t">You have an archived exercise with this name.</span>
+          <span class="btn secondary s" style="align-self:flex-start">Restore it</span>
+        </div>
+        <div class="field"><h3 class="lbl mid">Type</h3>
+          <div class="rgroup two">
+            <div class="rt on"><span class="l"><span class="lbl">Weights</span><span class="b-s low">kg × reps</span></span><span class="ck">✓</span></div>
+            <div class="rt"><span class="l"><span class="lbl">Bodyweight</span><span class="b-s low">reps, + kg optional</span></span></div>
+            <div class="rt"><span class="l"><span class="lbl">Time</span><span class="b-s low">hold, e.g. plank</span></span></div>
+            <div class="rt"><span class="l"><span class="lbl">Cardio</span><span class="b-s low">time, distance opt.</span></span></div>
+          </div>
+        </div>
+        <div class="field"><h3 class="lbl mid">Muscle group</h3>
+          <div class="rgroup three">
+            <div class="rt three"><span class="lbl">Chest</span></div><div class="rt three on"><span class="lbl">Back</span><span class="ck">✓</span></div><div class="rt three"><span class="lbl">Shoulders</span></div>
+            <div class="rt three"><span class="lbl">…</span></div><div class="rt three"><span class="lbl">…</span></div><div class="rt three"><span class="lbl">None</span></div>
+          </div>
+        </div>
+        <span class="btn primary" aria-disabled="true">Create</span>
+        <span class="btn ghost" style="align-self:flex-start">Cancel</span>
+      </div>
+    </div>
+    <div class="note">Cardio selected instead: MUSCLE GROUP disappears, a DISTANCE radio group (KM · PACE, KM · SPEED, METRES, NONE) takes its place.</div>
+  </div>
+</div>
+
+<!-- ============ ROW 4: WIDE ============ -->
+<div class="row">
+  <div class="state">
+    <div class="caption">10 · Expanded (1280 px) – Me block in two columns, side sheet 560 px with the YOURS box in 3 columns</div>
+    <div class="desk">
+      <div class="side">
+        <span class="d-s">Today</span><span class="d-s">Crew</span><span class="d-s on">Me</span>
+      </div>
+      <div class="desk-main">
+        <div style="color:var(--text-low)" class="b-s">… header and two stats columns above (spec 15) …</div>
+        <section style="display:flex;flex-direction:column;gap:16px">
+          <div class="ex-head" style="max-width:920px"><h2 class="d-s">Exercises</h2><span class="btn ghost s">+ New</span></div>
+          <div class="wide-ex">
+            <div class="card">
+              <div class="cap lbl mid">Latest</div>
+              <div class="lrow"><span class="l"><span class="t-s">Bench press</span><span class="b-s low">14 sessions · best 102.5 × 3</span></span><span class="b-s low">Tue</span></div>
+              <div class="lrow"><span class="l"><span class="t-s">Running</span><span class="b-s low">8 sessions · longest 12.10 km</span></span><span class="b-s low">Mon</span></div>
+              <div class="lrow"><span class="l"><span class="t-s">Cable kickback<span class="tag">YOURS</span></span><span class="b-s low">6 sessions · best 25 × 12</span></span><span class="b-s low">15 Dec</span></div>
+              <div class="lrow"><span class="l"><span class="t-s">Squat</span><span class="b-s low">11 sessions · best 120 × 5</span></span><span class="b-s low">12 Dec</span></div>
+              <div class="lrow"><span class="l"><span class="t-s">Plank</span><span class="b-s low">6 sessions · best 1:30</span></span><span class="b-s low">10 Dec</span></div>
+            </div>
+            <div class="stack">
+              <div class="tile"><span class="l"><span class="d-xs">Favourites</span><span class="b-s low">Bench press · Running</span></span><span class="r"><span class="lbl mid">3</span></span></div>
+              <div class="tile hover"><span class="l"><span class="d-xs">Yours</span><span class="b-s low">1 archived</span></span><span class="r"><span class="lbl mid">4</span></span></div>
+              <div class="tile"><span class="l"><span class="d-xs">All exercises</span><span class="b-s low">23 trained · by muscle group</span></span><span class="r"><span class="lbl mid">64</span><span class="chev">›</span></span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="scrim" style="left:256px"></div>
+      <div class="side-sheet">
+        <div class="sheet-head"><span class="t">Exercises</span><span class="x">✕</span></div>
+        <div class="input"><span>⌕</span><span class="ph">Search exercises</span></div>
+        <div class="boxes three">
+          <div class="box"><span class="l"><span class="d-xs">Chest</span><span class="lbl-s low">3 trained</span></span><span class="lbl mid">8</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Back</span><span class="lbl-s low">2 trained</span></span><span class="lbl mid">8</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Shoulders</span></span><span class="lbl mid">5</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Biceps</span></span><span class="lbl mid">3</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Triceps</span></span><span class="lbl mid">3</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Forearms</span></span><span class="lbl mid">2</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Core</span></span><span class="lbl mid">6</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Legs</span><span class="lbl-s low">4 trained</span></span><span class="lbl mid">10</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Glutes</span><span class="lbl-s low">1 trained</span></span><span class="lbl mid">3</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Calves</span></span><span class="lbl mid">2</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Full body</span></span><span class="lbl mid">2</span></div>
+          <div class="box"><span class="l"><span class="d-xs">Other</span></span><span class="lbl mid">1</span></div>
+          <div class="box wide"><span class="l"><span class="d-xs">Cardio</span><span class="lbl-s low">2 trained</span></span><span class="lbl mid">11</span></div>
+          <div class="box wide"><span class="l"><span class="d-xs">Yours</span><span class="b-s low">1 archived</span></span><span class="lbl mid">4</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="legend">The YOURS tile is shown in its hover state (mouse only). The block is a container-query grid: a narrow medium window falls back to the phone stack.</div>
+  </div>
+</div>
+
+</body>
+</html>
