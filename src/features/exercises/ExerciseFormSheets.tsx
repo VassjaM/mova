@@ -283,7 +283,7 @@ function ManageSection({ userId, exercise, archived, usage, online, routineCount
     }
     announce(`Deleted ${exercise.name}`)
     // The exercise is gone: its detail cannot come back, so land in YOURS (spec 18 §6.4.2)
-    openSheet('exercises', undefined, { search: '?view=yours' })
+    openSheet('exercises', undefined, { search: '?view=yours&focus=heading' })
   }
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
@@ -79,6 +79,17 @@ export function ExercisesSheet(_props: { tab: TabId; params: Record<string, stri
     refreshFavouritesOnce(userId)
     void fetchArchivedExercises(userId)
   }, [userId])
+
+  // After DELETE the sheet swaps to YOURS and the heading takes focus (spec 18 §6.4.2); the view hook only focuses on a view change
+  const [focusHeading] = useState(() => new URLSearchParams(search).get('focus') === 'heading')
+  const focused = useRef(false)
+  useLayoutEffect(() => {
+    if (!focusHeading || focused.current || catalog.status !== 'ready') return
+    const heading = browse.viewportRef.current?.querySelector<HTMLElement>('[data-browse-heading]')
+    if (!heading) return
+    focused.current = true
+    heading.focus({ preventScroll: true })
+  })
 
   const { rows, groups } = catalog
   const favs = useMemo(() => favouriteRows(rows, favourites), [rows, favourites])
