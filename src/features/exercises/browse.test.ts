@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { QUICK_ACTIVITIES, groupActivities, quickActivities } from '../cardio/activities.ts'
 import { favouriteRows, groupRows, groupTiles, mostUsed, pickSummary, recentFallback } from './browse.ts'
+import { viewFromKey, viewKeyOf } from './browse/viewKey.ts'
 import { applyOps, setOp, settleOp } from './favouritesLogic.ts'
+import { ownRows, withAppended, yoursLine } from './yours.ts'
+import { yoursMeta } from './yoursMeta.ts'
 import type { CatalogExercise, MuscleGroup } from './types.ts'
 
 const groups: MuscleGroup[] = [
@@ -195,4 +198,46 @@ test('quickActivities: a selected activity outside the quick set takes the last 
   assert.equal(list.length, QUICK_ACTIVITIES)
   assert.equal(list[QUICK_ACTIVITIES - 1].id, cardio[5].id)
   assert.equal(list.filter((e) => e.id === cardio[5].id).length, 1)
+})
+
+// ---------- YOURS (spec 18 §6.2) ----------
+
+test('viewFromKey: the old archived key opens YOURS, unknown keys the home view', () => {
+  assert.deepEqual(viewFromKey('archived'), { kind: 'yours' })
+  assert.deepEqual(viewFromKey('yours'), { kind: 'yours' })
+  assert.deepEqual(viewFromKey('favourites'), { kind: 'favourites' })
+  assert.deepEqual(viewFromKey('group:legs'), { kind: 'group', key: 'legs' })
+  assert.deepEqual(viewFromKey('nonsense'), { kind: 'home' })
+  assert.deepEqual(viewFromKey(null), { kind: 'home' })
+  assert.equal(viewKeyOf({ kind: 'yours' }), 'yours')
+})
+
+test('ownRows: own exercises only, A-Z', () => {
+  const rows = [ex('Zottman curl', 'back'), ex('Cable kickback', 'legs', { userId: 'u1' }), ex('Arm swing', null, { userId: 'u1' })]
+  assert.deepEqual(ownRows(rows).map((e) => e.name), ['Arm swing', 'Cable kickback'])
+})
+
+test('yoursLine: archived count first, then made by you, then the invitation', () => {
+  assert.equal(yoursLine(4, 1), '1 archived')
+  assert.equal(yoursLine(0, 2), '2 archived')
+  assert.equal(yoursLine(3, 0), 'Made by you')
+  assert.equal(yoursLine(0, 0), 'Create your own')
+})
+
+test('yoursMeta: group, type and sessions; cardio shows its metric; archived ends with archived', () => {
+  const squat = ex('Cable kickback', 'legs', { userId: 'u1' })
+  assert.equal(yoursMeta(squat, groups, 6, false), 'Legs · Weights · 6 sessions')
+  assert.equal(yoursMeta(squat, groups, 1, false), 'Legs · Weights · 1 session')
+  assert.equal(yoursMeta(ex('Hip airplane', null, { userId: 'u1', kind: 'timed' }), groups, 0, false), 'Other · Time · not done yet')
+  const rope = ex('Skipping rope', 'cardio', { userId: 'u1', kind: 'cardio', cardioMetric: 'km_pace' })
+  assert.equal(yoursMeta(rope, groups, 3, false), 'Cardio · km · pace · 3 sessions')
+  assert.equal(yoursMeta({ ...rope, cardioMetric: 'time' }, groups, 0, false), 'Cardio · not done yet')
+  assert.equal(yoursMeta(ex('Old row', 'back', { userId: 'u1' }), groups, 9, true), 'Back · Weights · 9 sessions · archived')
+})
+
+test('withAppended adds a row once: an id that is already listed is not added again', () => {
+  const a = ex('Squat', 'legs')
+  const b = ex('Plank', 'core')
+  assert.deepEqual(withAppended([a], b).map((e) => e.id), [a.id, b.id])
+  assert.deepEqual(withAppended([a, b], b).map((e) => e.id), [a.id, b.id])
 })

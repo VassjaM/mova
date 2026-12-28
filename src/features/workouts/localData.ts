@@ -5,7 +5,7 @@ import { clearCrewMemory } from '../crew/useCrewMember'
 import { resetCrewSession } from '../crew/reveal'
 import { resetStatsReveal } from '../stats/reveal'
 import { clearBodyWeightCache } from '../profile/bodyWeight'
-import { CATALOG_KEY, LAST_SETS_KEY, LAST_WORKOUT_KEY, REST_SEC_KEY } from '../exercises/catalog'
+import { CATALOG_KEY, LAST_SETS_KEY, LAST_WORKOUT_KEY, REST_SEC_KEY, resetArchivedSession } from '../exercises/catalog'
 import { CACHE_KEYS, clearAllCacheStores } from '../../lib/cacheStore'
 import { removeKey } from '../../lib/storage'
 import { clearDraft, getDraft } from './draft'
@@ -23,6 +23,7 @@ export function clearWorkoutCaches(): void {
   // Logout does not reload the page: the once-per-session reads must run again for the next login
   resetFavouritesSession()
   resetRecordsSession()
+  resetArchivedSession()
   clearBodyWeightCache()
   // In-memory copies would show the previous member's data after a logout without a reload
   clearCalendarMonths()

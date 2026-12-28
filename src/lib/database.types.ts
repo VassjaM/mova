@@ -120,7 +120,15 @@ export type Database = {
           allows_added_weight?: boolean
           cardio_metric?: string | null
         }
-        Update: { name?: string; muscle_group?: string | null; archived_at?: string | null }
+        // Type columns are updatable for own, never-logged exercises (guard trigger, spec 18)
+        Update: {
+          name?: string
+          muscle_group?: string | null
+          archived_at?: string | null
+          kind?: string
+          allows_added_weight?: boolean
+          cardio_metric?: string | null
+        }
         Relationships: [
           {
             foreignKeyName: 'exercises_muscle_group_fkey'
@@ -293,6 +301,10 @@ export type Database = {
       save_workout: {
         Args: { p_workout: Json }
         Returns: string
+      }
+      delete_own_exercise: {
+        Args: { p_exercise_id: string }
+        Returns: undefined
       }
       set_exercise_favourite: {
         Args: { p_exercise_id: string; p_favourite: boolean }

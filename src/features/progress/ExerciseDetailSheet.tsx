@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
-import { ArmedButton } from '../../components/ArmedButton'
+import { useReducedMotion } from '../../animations/useReducedMotion'
 import { Button } from '../../components/Button'
 import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
-import { fetchExercise, fetchCatalog, readCatalogCache, setExerciseArchived } from '../exercises/catalog'
+import { nestOrigin } from '../../components/sheetOrigin'
+import { announce } from '../../lib/announce'
+import { gsap, useGSAP } from '../../lib/gsap'
+import { duration, ease, sequence } from '../../lib/motion'
+import { MANAGE_ERROR_TEXT } from '../exercises/exerciseFormLogic'
+import { fetchCatalog, readCatalogCache } from '../exercises/catalog'
+import { fetchExercise, setExerciseArchived } from '../exercises/manageExercise'
 import { StarButton } from '../exercises/browse/StarButton'
-import { CreateExerciseForm } from '../exercises/CreateExerciseForm'
 import { toggleFavourite, useFavourites } from '../exercises/favourites'
 import type { CatalogExercise, MuscleGroup } from '../exercises/types'
 import { useSignedIn } from '../auth/useAuth'
@@ -22,7 +28,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 type Loaded = { exercise: CatalogExercise; archived: boolean }
 
-/** Exercise detail (spec 07 §4.4): records, chart, history, and own-exercise management. */
+/** Exercise detail (spec 07 §4.4): records, chart, history, EDIT and RESTORE for own exercises (spec 18 §6.3). */
 export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<string, string | undefined> }) {
   const id = params.id ?? ''
   const { userId } = useSignedIn()
@@ -35,6 +41,30 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
   const [groups, setGroups] = useState<MuscleGroup[]>(cached?.groups ?? [])
   const progress = useExerciseProgress(userId, id)
   const favourites = useFavourites(userId)
+  const { openSheet } = useShell()
+  const reduced = useReducedMotion()
+  const metaRef = useRef<HTMLDivElement>(null)
+  const restoredRef = useRef(false)
+  const [restoring, setRestoring] = useState(false)
+  const [restoreError, setRestoreError] = useState<string>()
+  const archivedNow = loaded && loaded !== 'error' ? loaded.archived : false
+
+  // A8: the FAVOURITE chip enters after RESTORE (opacity + scale from starFrom); never on first mount
+  useGSAP(
+    () => {
+      if (!restoredRef.current || archivedNow) return
+      restoredRef.current = false
+      // The chip is the only toggle button in the meta row; no wrapper element, so the layout stays as before
+      const chip = metaRef.current?.querySelector('[aria-pressed]')
+      if (reduced || !chip) return
+      gsap.fromTo(
+        chip,
+        { opacity: 0, scale: sequence.browse.starFrom, transformOrigin: '50% 50%' },
+        { opacity: 1, scale: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity,transform' },
+      )
+    },
+    { dependencies: [archivedNow, reduced], revertOnUpdate: false },
+  )
 
   useEffect(() => {
     if (!UUID.test(id)) return
@@ -78,6 +108,19 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
   const rows = progress.rows
   const own = exercise.userId !== null
   const group = groups.find((g) => g.key === exercise.muscleGroup)?.label ?? 'Other'
+  const restore = async () => {
+    if (!navigator.onLine) return setRestoreError("You're offline. Restore needs a connection.")
+    setRestoreError(undefined)
+    setRestoring(true)
+    const ok = await setExerciseArchived(userId, exercise, false)
+    setRestoring(false)
+    if (!ok) return setRestoreError(MANAGE_ERROR_TEXT.failed)
+    restoredRef.current = true
+    announce(`Restored ${exercise.name}`)
+    setLoaded({ exercise, archived: false })
+  }
+  // The edit sheet's back button returns here; this sheet's own origin rides along so its back button survives the round trip
+  const edit = () => openSheet('exercise-edit', id, { from: { sheet: 'exercise', param: id, search: nestOrigin(origin) } })
   const kindLabel =
     exercise.kind === 'cardio'
       ? `Cardio · ${CARDIO_LABEL[exercise.cardioMetric ?? 'time']}`
@@ -93,13 +136,32 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
         <p className="type-body-m text-text-mid">
           {exercise.kind === 'cardio' ? kindLabel : `${group} · ${kindLabel}`}
         </p>
-        <div className="flex items-center gap-2">
+        <div ref={metaRef} className="flex flex-wrap items-center gap-2">
           {own ? <span className="type-label-s text-text-mid">YOURS</span> : null}
           {archived ? <span className="type-label-s text-text-mid">ARCHIVED</span> : null}
           {/* Archived exercises are in no list, so a favourite would never show (spec 13 §6.5.3) */}
           {archived ? null : <StarButton variant="chip" on={favourites.has(id)} name={exercise.name} onToggle={(next) => toggleFavourite(userId, id, next)} />}
+          {own ? (
+            <Button variant="secondary" size="s" aria-label={`Edit ${exercise.name}`} onClick={edit}>
+              EDIT
+            </Button>
+          ) : null}
         </div>
       </div>
+
+      {own && archived ? (
+        <div className="flex flex-col items-start gap-2">
+          <p className="type-body-s text-text-mid">Archived: hidden from the picker and your routines. History stays.</p>
+          <Button variant="secondary" size="s" loading={restoring} onClick={() => void restore()}>
+            RESTORE
+          </Button>
+          {restoreError ? (
+            <p role="alert" className="type-body-s text-text-mid">
+              {restoreError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {rows.length === 0 ? (
         <p className="type-body-m text-text-mid">No sessions yet. Log it in a workout to see your progress here.</p>
@@ -111,74 +173,6 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
         </>
       )}
 
-      {own ? <ManageExercise userId={userId} exercise={exercise} archived={archived} groups={groups} onChanged={setLoaded} /> : null}
     </div>
-  )
-}
-
-/** Rename, change the muscle group, archive / unarchive (spec 07 §4.4.4). Needs a connection. */
-function ManageExercise({
-  userId,
-  exercise,
-  archived,
-  groups,
-  onChanged,
-}: {
-  userId: string
-  exercise: CatalogExercise
-  archived: boolean
-  groups: MuscleGroup[]
-  onChanged: (loaded: Loaded) => void
-}) {
-  const [editing, setEditing] = useState(false)
-  const [error, setError] = useState<string>()
-  const [busy, setBusy] = useState(false)
-
-  const archive = async (next: boolean) => {
-    if (!navigator.onLine) return setError("Can't change exercises offline.")
-    setError(undefined)
-    setBusy(true)
-    const ok = await setExerciseArchived(userId, exercise, next)
-    setBusy(false)
-    if (!ok) return setError("Couldn't save. Check your connection.")
-    onChanged({ exercise, archived: next })
-  }
-
-  return (
-    <section className="flex flex-col gap-3 border-t border-line pt-4" aria-label="Manage exercise">
-      {editing ? (
-        <CreateExerciseForm
-          userId={userId}
-          initialName={exercise.name}
-          editing={exercise}
-          groups={groups}
-          existingNames={(readCatalogCache(userId)?.rows ?? []).filter((r) => r.id !== exercise.id).map((r) => r.name.toLowerCase())}
-          onCancel={() => setEditing(false)}
-          onCreated={(updated) => {
-            setEditing(false)
-            onChanged({ exercise: updated, archived })
-          }}
-        />
-      ) : (
-        <div className="flex flex-col items-start gap-3">
-          <Button variant="secondary" size="s" onClick={() => setEditing(true)}>
-            EDIT
-          </Button>
-          {archived ? (
-            <Button variant="secondary" size="s" loading={busy} onClick={() => void archive(false)}>
-              UNARCHIVE
-            </Button>
-          ) : (
-            <ArmedButton label="ARCHIVE" armedLabel="TAP AGAIN TO ARCHIVE" variant="ghost" size="s" loading={busy} onConfirm={() => void archive(true)} />
-          )}
-          <p className="type-body-s text-text-low">Archived exercises leave the picker. Routines start without them. Your history stays.</p>
-        </div>
-      )}
-      {error ? (
-        <p className="type-body-s text-text-mid" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </section>
   )
 }

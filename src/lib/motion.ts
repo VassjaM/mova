@@ -81,6 +81,7 @@ export const sequence = {
   browse: {
     shiftX: 12, // V1, V10: view change travel in px (deeper = from the right)
     starFrom: 0.85, // V9: scale the filled star grows from (never from 0)
+    arriveY: 8, // A6 (spec 18): a new row in YOURS travels this many px
   },
   progress: {
     ringPulse: 1.12, // G3: goal ring scale at the celebration peak

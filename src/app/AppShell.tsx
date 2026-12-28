@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { mountAnnouncer } from '../lib/announce'
 import { useLayoutTier, type LayoutTier } from '../lib/layout'
 import { prefersReducedMotion } from '../lib/motion'
 import { CrewPanel } from '../features/crew/CrewPanel'
@@ -53,6 +54,8 @@ function ShellInner({ tab, splat }: { tab: TabId; splat: string }) {
   // First committed view: the launch splash may leave (spec 04)
   useEffect(() => {
     markAppReady()
+    // The live region must exist before the first result, or VoiceOver may skip that announcement
+    mountAnnouncer()
   }, [])
   const [sheetOpen, setSheetOpen] = useState(false)
   const navSourceRef = useRef<NavSource>('initial')

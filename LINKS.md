@@ -19,7 +19,7 @@ Current status and next steps: [docs/NEXT.md](docs/NEXT.md).
 | Start page | [/](https://mova-vm.vercel.app/) | [/](https://mova-vm-staging.vercel.app/) | Signed-out visitors only: poster hero ("SHOW UP. LOG IT. TOGETHER."), LOG IN, Join with a code, five illustrated moments, invite-only closing. `/?invite=CODE` forwards to sign-up. Signed in, `/` redirects to Today. To review it, open it in a private tab or log out |
 | Today | [/today](https://mova-vm.vercel.app/today) | [/today](https://mova-vm-staging.vercel.app/today) | Main area 1: weekly goal ring, start or resume a workout, log cardio, recent workouts by week, calendar, and from 1 Dec to 31 Jan a Wrapped card. Signed in, `/` redirects here; signed out, `/today` shows the start page |
 | Crew | [/crew](https://mova-vm.vercel.app/crew) | [/crew](https://mova-vm-staging.vercel.app/crew) | Main area 2: crew totals for the week, everyone's progress toward their own goal, records, who is taking a break. No ranking |
-| Me | [/me](https://mova-vm.vercel.app/me) | [/me](https://mova-vm-staging.vercel.app/me) | Main area 3: stats dashboard, latest exercises, setup (weekly goal, routines, body weight), settings |
+| Me | [/me](https://mova-vm.vercel.app/me) | [/me](https://mova-vm-staging.vercel.app/me) | Main area 3: stats dashboard, EXERCISES (latest, favourites, yours, all, + NEW), setup (weekly goal, routines, body weight), settings |
 | Start workout | [/today/start](https://mova-vm.vercel.app/today/start) | [/today/start](https://mova-vm-staging.vercel.app/today/start) | Sheet: pick exercises from favourites, most used and muscle group boxes (or repeat the last workout) and start. Redirects to `/workout` while a workout is open |
 | Log cardio | [/today/cardio](https://mova-vm.vercel.app/today/cardio) | [/today/cardio](https://mova-vm-staging.vercel.app/today/cardio) | Sheet: log a run, ride, swim or machine session: activity (quick buttons + all activities grouped), distance, time. Redirects to `/workout` while a workout is open |
 | Workout | [/workout](https://mova-vm.vercel.app/workout) | [/workout](https://mova-vm-staging.vercel.app/workout) | Full-screen focus screen, only while a workout runs; otherwise redirects to Today |
@@ -29,8 +29,10 @@ Current status and next steps: [docs/NEXT.md](docs/NEXT.md).
 | Member | `/crew/member/<username>` | `/crew/member/<username>` | Sheet: one crew member's week, 12 weeks of bars, muscle groups, recent records (aggregates only). Your own username shows what the crew sees |
 | Weekly goal | `/today/goal` | `/today/goal` | Sheet: set, change or remove the weekly workout goal (also from Me) |
 | Training calendar | `/today/calendar` | `/today/calendar` | Sheet: month grid with trained days and goal weeks; also `/me/calendar`; `?m=2026-12` opens a month |
-| Exercise detail | `/me/exercise/<id>` | `/me/exercise/<id>` | Sheet: records, progress chart and history of one exercise; own exercises can be edited and archived |
-| Exercises | `/me/exercises` | `/me/exercises` | Sheet: browse all exercises by muscle group, favourites (star), archived; a row opens the exercise detail |
+| Exercise detail | `/me/exercise/<id>` | `/me/exercise/<id>` | Sheet: records, progress chart and history of one exercise; own exercises: EDIT, and RESTORE when archived |
+| New exercise | `/me/exercise-new` | `/me/exercise-new` | Sheet: create an own exercise (name, type, muscle group as tiles); `?name=`, `?group=`, `?kind=` prefill it. From Me + NEW, YOURS + NEW EXERCISE, and CREATE in a search |
+| Edit exercise | `/me/exercise-edit/<id>` | `/me/exercise-edit/<id>` | Sheet: edit an own exercise (type only while never logged) with MANAGE: archive, restore, delete while never logged. From EDIT in an own exercise's detail |
+| Exercises | `/me/exercises` | `/me/exercises` | Sheet: browse all exercises by muscle group, favourites (star), YOURS (own + archived); `?view=yours`, `?view=favourites`; a row opens the exercise detail |
 | Routines | `/me/routines` | `/me/routines` | Sheet: optional saved exercise lists, your split and templates |
 | Routine editor | `/me/routine/<id>` | `/me/routine/<id>` | Sheet: edit a routine (`new` for a new one) |
 | Body weight | `/me/body-weight` | `/me/body-weight` | Sheet: optional dated body weight log with a step chart |
