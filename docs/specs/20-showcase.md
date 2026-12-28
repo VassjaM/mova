@@ -1,7 +1,7 @@
 # Spec 20 – Public showcase, a better GitHub README, and publish readiness
 
-> Status: **Approved 2026-12-28 – dashboard moment (new) to be confirmed by the user on the mockup.** Building starts only after release **1.8.0** (spec 19) is tagged.
-> Author: advisor · Date: 2026-12-28 (v2, with the user's answers) · Branch: `feature/showcase` (from `staging` **after** the 1.8.0 release) · Release: **1.9.0** (MINOR, feature)
+> Status: **Approved 2026-12-28, including the dashboard moment M6 (confirmed by the user on the mockup).** Building starts only after release **1.8.0** (spec 19) is tagged.
+> Author: advisor · Date: 2026-12-28 (v3: dashboard confirmed, real Blobatars everywhere, final author texts, C3 decided) · Branch: `feature/showcase` (from `staging` **after** the 1.8.0 release) · Release: **1.9.0** (MINOR, feature)
 > Mockup: `docs/design/20-showcase-mock.html` (static, phone 390 px states side by side, two wide 1280 px variants, the Settings link, the README / link-preview banner).
 > Sources: `CLAUDE.md` · PLAN.md §1, §4, §10, §12 · `docs/NEXT.md` (queue item 2) · `docs/decisions.md` · `LINKS.md` · specs 01 (tokens, `/dev/ui`), 05 (§16 reset snippet), 06 (hold-to-log, outbox), 07 (goal ring G3, PR gold, charts, stats dashboard D1/D2, calendar K1), 08 (crew), 11 (start page, no Supabase calls), 12 (cardio, metric units), 13 (Settings sheet), 15 (tiers, phone check), 16 (living Blobatars, crew play, Giggle) · code: `src/App.tsx`, `src/app/sheets.ts`, `src/features/profile/ProfileSheet.tsx`, `src/features/dev-ui/*`, `src/features/landing/*`, `src/features/stats/StatsDashboard.tsx`, `src/components/{BarChart,LineChart,ChartReadout,RollingNumber,SegmentedControl,Card,ButtonLink}.tsx`, `src/features/calendar/CalendarGrid.tsx`, `src/features/goals/GoalCard.tsx`, `src/features/crew/CrewRow.tsx`, `CrewTotals.tsx`, `src/features/progress/{ExerciseChart.tsx,RecordsTiles.tsx,records.ts}`, `src/features/cardio/format.ts`, `src/features/wrapped/engine/rng.ts`, `src/features/blob/useCrewPlay.ts`, `src/animations/blobMotion.ts`, `src/lib/motion.ts`, `index.html`, `vercel.json`, `.gitignore`, `.claude/*`, `scripts/compact-check/*`, `supabase/snippets/*` · research §3.
 > User request (2026-12-28, translated): "I want a better README for the GitHub repo. It should look cool and show a lot about the app. A small playground should be built where many of the more important features / designs and animations are shown, so it can be used as a preview. It should above all show recruiters what I achieved with this project. The playground should be an extension of the web app that anyone can open without logging in. It can link to the MOVA login / home page. I liked how /dev/ui was, but that is not optimised to be the playground. Only the nicest and coolest things should be presented. Of course everything with made-up data that exists only in this playground."
@@ -12,9 +12,9 @@
 
 | # | Question | Decision | Notes |
 |---|---|---|---|
-| Content | Wrapped in the showcase? | **Removed.** Replaced by a **training dashboard** moment (M6, §6.8) that visualises the made-up training data | User: "Wrapped dort entfernen, aber dafür ein cooles Dashboard". The other moments and ideas stay ("sonst sind die ideen super"). The dashboard is new in this version: **the user confirms it on the mockup** before step 8 is built |
+| Content | Wrapped in the showcase? | **Removed.** Replaced by a **training dashboard** moment (M6, §6.8) that visualises the made-up training data | User: "Wrapped dort entfernen, aber dafür ein cooles Dashboard". The other moments and ideas stay ("sonst sind die ideen super"). **Dashboard confirmed on the mockup** (user, 2026-12-28: "super"), with the condition that every person shown is a real Blobatar (D11) |
 | Q1 | Path | **A `/showcase`** | |
-| Q2 | Author name, role, links | **A full name + role + GitHub + LinkedIn, no email.** The user writes the texts. They live in **one file**, `src/features/showcase/author.ts`, with marked placeholders (§11.4); the README carries the same values. The build works with placeholders; **the release is blocked** while any remains (`author.test.ts`, §11.4) | |
+| Q2 | Author name, role, links | **Final values (user, 2026-12-28):** name **Vassilij Misenko**, role **Frontend Developer**, GitHub **https://github.com/VassjaM**. **No intro text** (field removed). **No LinkedIn for now** (field optional, rendered only when set). No email. All in **one file**, `src/features/showcase/author.ts` (§11.4); the README carries the same values; `author.test.ts` keeps them in sync and still refuses any placeholder | |
 | Q3 | Repo public? | **A, public after this release.** A full **publish-readiness audit** of everything ever committed (all branches, tags, whole history) is its own build step (§10.3, step 15) and ends with a user checklist | All pushed history becomes visible, not just today's files |
 | Q3a | Temporary password in `supabase/snippets/reset_password.sql` and spec 05 §16 | **Password was changed long ago on all accounts** (user, 2026-12-28). The literal is still replaced with a placeholder in both files. **No history rewrite.** Checklist item done | The literal is never written into this spec |
 | Q3b | Author email in every commit and in `CLAUDE.md`, `PLAN.md`, reviews 02 / 03 | **Stays as it is** (accepted as public). No switch to the GitHub no-reply address, no scrubbing in the docs | Decided by the user 2026-12-28 |
@@ -37,6 +37,7 @@
 - **D8 English** for the showcase and the README.
 - **D9 Numbers are checked by a test** (§9.4).
 - **D10** *(new)* **The dashboard persona is one made-up person** whose records agree with the other stages (bench best 85 × 8 as in M2, squat 120 × 5 as in M5), so a careful reader finds no contradictions.
+- **D11** *(v3, user: "natürlich dann die Blobatars")* **Every person or persona is a real Blobatar.** The mockup draws CSS stand-in blobs; the build never does. Wherever a person appears (hero blobs, crew rows and the Giggle scene, the dashboard persona; the gallery and README images are captures of the real app, so they show real Blobatars already), the build renders the real Blobatar component (`LivingBlob`, or `Avatar` where nothing moves) with a **fixed `show-…` seed** (D4), so every visitor sees the same faces. Seeds: hero `show-hero-1` … `show-hero-5`; crew `show-ada`, `show-bo`, `show-cy`, `show-dot`, `show-eli`; dashboard persona `show-persona`. The author block shows **no** blob (the author is a real person; no avatar of him is invented). No hand-drawn blob, SVG copy or image of a blob ships in the showcase.
 
 ---
 
@@ -220,7 +221,7 @@ The preview shows the MOVA card (title, description, 1200 × 630 image) for any 
 
 ## 6. Screens
 
-Tokens, `type-*` utilities and existing components only. Metric units everywhere. **Gold only where an achievement happens** (gold record chip in M2, goal celebration in M3, record point in M5, records and 2+ workout days in M6); the showcase chrome is black and chalk. At most **one chalk-filled button per screen height** (the hero's SEE IT MOVE). Touch targets ≥ 48 px. No horizontal page scroll at 320 px and up; grid tracks `minmax(0, 1fr)`, `min-w-0` on cells.
+Tokens, `type-*` utilities and existing components only. Metric units everywhere. **People are always real Blobatars with fixed `show-` seeds (D11)**; the mockup's CSS blobs are placeholders for them. **Gold only where an achievement happens** (gold record chip in M2, goal celebration in M3, record point in M5, records and 2+ workout days in M6); the showcase chrome is black and chalk. At most **one chalk-filled button per screen height** (the hero's SEE IT MOVE). Touch targets ≥ 48 px. No horizontal page scroll at 320 px and up; grid tracks `minmax(0, 1fr)`, `min-w-0` on cells.
 
 ### 6.0 Frame and tiers
 - Outside the shell (D3). `<main>` with `px-safe`, content frame `--content-max`. Grain as everywhere. `document.title = 'MOVA · Showcase'`.
@@ -239,7 +240,7 @@ Tokens, `type-*` utilities and existing components only. Metric units everywhere
 ### 6.2 Hero (M1)
 ```
  MOVA · SHOWCASE                              [OPEN MOVA]
- ( blob )( blob )( blob )( blob )( blob )                  ← 5 living blobs, 56 px, show-* seeds, tap = hop
+ ( blob )( blob )( blob )( blob )( blob )                  ← 5 real LivingBlobs, 56 px, seeds show-hero-1…5 (D11), tap = hop
  A WORKOUT TRACKER FOR FRIENDS                             ← label --text-mid
  MOVA                                                     ← type-display-poster
  Log a set with one hold. Hit your weekly goal.
@@ -286,7 +287,7 @@ Chapters: **01 LOG A SET · 02 HIT YOUR GOAL · 03 YOUR CREW · 04 SEE PROGRESS 
 ### 6.6 Stage M4 – Your crew
 ```
  CrewTotals: THIS WEEK  9 workouts · 6 840 kg · 142 min
- CrewRow ×5 (Ada, Bo, Cy, Dot, Eli; show-* seeds; positive tags only)
+ CrewRow ×5 (Ada, Bo, Cy, Dot, Eli; real LivingBlobs via CrewRow, seeds show-ada … show-eli (D11); positive tags only)
  [ GIGGLE ] [ HELLO ] [ WINK ] [ WOW ]   [ AUTO PLAY: ON ]
  No ranking: everyone is measured against their own goal.
 ```
@@ -310,6 +311,7 @@ Chapters: **01 LOG A SET · 02 HIT YOUR GOAL · 03 YOUR CREW · 04 SEE PROGRESS 
 #### 6.8.1 Layout, compact (390 px)
 ```
  ┌ stage card ─────────────────────────────────────────┐
+ │ (·) YOUR TRAINING · MADE-UP PERSONA                  │ ← header: Blobatar 32 px (seed show-persona) + label
  │ [ 12 WEEKS | 12 MONTHS ]                             │ ← SegmentedControl (real)          view A
  │ ┌──────────────┐ ┌──────────────┐                    │
  │ │ 41           │ │ 135 200 KG   │                    │ ← 4 tiles, 2 × 2: value title-m tabular
@@ -340,6 +342,8 @@ Chapters: **01 LOG A SET · 02 HIT YOUR GOAL · 03 YOUR CREW · 04 SEE PROGRESS 
  └──────────────────────────────────────────────────────┘
 ```
 Values above are the mock's; the real ones come from the generator (§9.5) and the visitor's date.
+
+**Dashboard header (v3, D11).** One row at the top of the stage card: the persona's Blobatar, then `type-label` "YOUR TRAINING" (`--text-hi`) and `type-label-s` "· MADE-UP PERSONA" (`--text-low`). Like the app's own blob on Today and Me, it is a plain `LivingBlob` with no ring, no name and no tap reaction, just much smaller: size **`s`** (the crew-list size, 32 px), seed **`show-persona`**, `aria-hidden` (the label carries the meaning). It idles like every living blob (BL3, paused off screen, counted in `maxRunning`; showcase total 11 of 16). Reduced motion or "Animated blobs" off: the still Blobatar, the same as everywhere in the app. It does not take part in SC9 beyond its block's fade (block A). Gap between blob and label `--stack-gap` / 2 (8 px), row min height 32 px.
 
 #### 6.8.2 The views
 
@@ -372,7 +376,7 @@ Why these five and not more: one range, one selection, four cards keep the phone
 
 #### 6.8.5 Medium and expanded
 - The chapter text sits **above** the dashboard (it needs the width). Dashboard grid by container query on the stage:
-  - **≥ 720 px:** range switch top right on the same row as a "MADE-UP PERSONA" label; tiles in one row of 4; then two columns `minmax(0, 1fr) minmax(0, 1fr)`: [B volume bars | C heatmap], [D muscle groups | E records]; F below, full width.
+  - **≥ 720 px:** range switch top right on the same row as the dashboard header (Blobatar + YOUR TRAINING · MADE-UP PERSONA); tiles in one row of 4; then two columns `minmax(0, 1fr) minmax(0, 1fr)`: [B volume bars | C heatmap], [D muscle groups | E records]; F below, full width.
   - At 1280 px with the rail: content ≈ 900 px → two cards of ≈ 440 px.
 - Heatmap cell size: `floor((width − gaps) / columns)`, gap 2 px (12 columns) or 1 px (52 columns), cells square, max 20 px. At 390 px, 12 MONTHS gives ≈ 5 px cells: a texture, by design; the numbers are in the summary line and the table.
 - Hover (fine pointer only) does **not** select: the selection stays explicit (click, drag, keys). The cursor is `ew-resize` over the scrub layer.
@@ -410,12 +414,13 @@ Three swatches (BLACK "the rule", CHALK "the voice", GOLD "the reward"), a type 
  [paragraph 2: my role, §11.5]
  Release timeline (newest first, 5 shown, SHOW ALL)
  Facts row (same source as the hero, more items)
- Author block: MADE BY · {AUTHOR.name} · {AUTHOR.role} · {AUTHOR.intro} · [GITHUB] [LINKEDIN]
+ Author block: MADE BY · {AUTHOR.name} · {AUTHOR.role} · [GITHUB] ([LINKEDIN] only when AUTHOR.linkedin is set)
  ───────────────
  [OPEN MOVA]  Source on GitHub ↗
  All data on this page is made up. MOVA 1.9.0
  [ ] Slow motion (S-S3)
 ```
+- Author block (v3): kicker MADE BY (`type-label --text-mid`), name (`title-s`), role (`body-s --text-mid`), then the button row. No intro line, no Blobatar (D11). GITHUB is a `secondary s` external link (`target="_blank"`, `rel="noopener noreferrer"`, accessible name "Vassilij Misenko on GitHub (opens in a new tab)"). LINKEDIN is not rendered while `AUTHOR.linkedin` is absent; the row then holds GITHUB alone, left-aligned.
 - The loop renders as an ordered list (`<ol>`), 7 items: SPEC · MY ANSWERS · BUILD · REVIEW · PHONE CHECK · IPHONE TEST · RELEASE. Compact: 2 columns of chips with step numbers; expanded: one row with thin chalk arrows (decorative, `aria-hidden`). No animation beyond the chapter reveal.
 - Links to the repo files that prove it: `CLAUDE.md`, `.claude/agents/advisor.md`, `.claude/agents/coder.md`, `docs/specs/`, `docs/reviews/` (text links, GitHub URLs).
 
@@ -492,7 +497,7 @@ Why so little motion in M6 interactions: selecting a week is a frequent, explora
 Hold-to-log §9.4 A–D and F10 (spec 01, 06) · G3 (07) · R1 (07) · C1–C4 chart (07) · D1 / D2 bars and rows (07) · BL3–BL7, BL12, play scenes incl. Giggle, eye-follow (16) · RollingNumber.
 
 ### 8.3 Performance rules
-- Blobs: hero 5 + crew 5 = 10, under `maxRunning` 16; paused off screen / tab hidden.
+- Blobs: hero 5 + crew 5 + dashboard persona 1 = 11, under `maxRunning` 16; paused off screen / tab hidden.
 - No stage starts motion while off screen (AUTO PLAY pauses when the crew stage is off screen).
 - M6: the generator runs once per mount (memoised by `today`); range data computed once per range; the scrub updates only selection state (no re-layout of bars; `BarChart` keeps its `scaleY` values since the bar values do not change on selection). Heatmap of 52 × 7 = 364 cells is one SVG with `<rect>`s, no per-cell listeners.
 - iPhone target: no long task > 50 ms while scrubbing or switching range; CPU idle on the hero ≤ 10 % over 10 s.
@@ -510,7 +515,7 @@ Nothing outside `src/features/showcase/` imports these (§10.2 test).
 
 ### 9.2 Shape and rules
 - **Dates** come from the visitor's local `today` (`useToday`), counted back in weeks, so nothing looks stale.
-- **People:** Ada, Bo, Cy, Dot, Eli with seeds `show-…` (D4). The dashboard persona has no name on screen ("Made-up persona").
+- **People:** Ada, Bo, Cy, Dot, Eli with seeds `show-…` (D4). The dashboard persona has no name on screen ("Made-up persona"); its Blobatar uses the seed `show-persona` (D11).
 - **Units:** kg, km, min/km, h:mm, via the app's formatters.
 - **Types:** real types where they exist (`CrewRow` row type, `ProgressRow`, `Bar`, `HBar`), so an app type change breaks the showcase at compile time.
 
@@ -544,7 +549,7 @@ No migration, no table, no function, no policy. RLS impact: none (also for the S
 | No session use | Only `useAuth().state.status` is read |
 | No writes | Storage snapshot before / after all interactions equal except `mova.splashTimings` (§17 #4) |
 | No third-party requests | All requests same-origin (§17 #5) |
-| No personal data beyond the approved author texts | `author.ts` holds name, role, intro, two profile URLs; no email (Q2); fake people with `show-` seeds |
+| No personal data beyond the approved author texts | `author.ts` holds name, role and the GitHub URL (LinkedIn optional, absent now); no email (Q2); fake people with `show-` seeds |
 
 ### 10.2 Guard test
 `src/features/showcase/showcase.guard.test.ts` (node): fails on a **direct** import under `src/features/showcase/` of `lib/supabase`, `lib/storage`, `features/workouts/outbox`, `features/exercises/{catalog,favourites,manageExercise}`, `features/profile/bodyWeight`, `features/auth/profileCache`, `features/stats/StatsDashboard`, `features/stats/useStats`, any `features/wrapped/` module **except** `wrapped/engine/rng`, or a module exporting a fetching hook (`useRecentWorkouts`, `useWeeklyGoal`, `useCrew`, `useCrewMember`, `useRecords`, `useExerciseProgress`, `useStats`, `useRoutines`, `useCalendarMonth`, `useWrappedStats`, `useCatalog`). It also fails if a file **outside** `src/features/showcase/` imports `showcase/data`, `showcase/dashboard/*` or `showcase/author`.
@@ -561,7 +566,7 @@ The repo becomes public after the 1.9.0 release. **Everything that was ever push
 | F2 | Author email in every commit's author / committer field and in `CLAUDE.md`, `PLAN.md` (§ commits, § git setup), reviews 02 / 03 | **Stays as it is**, accepted as public (user, 2026-12-28). No no-reply switch, no scrubbing |
 | F3 | `.env*` | Never committed; `.env.example` has no values. Audit confirms over the whole history |
 | F4 | Supabase URL and publishable key | Only `<project>` placeholders in the working tree; they are in the production JS bundle by design (protected by RLS). Audit confirms no real project ref in history |
-| F5 | `.claude/skills/emil-design-eng/` and `.claude/skills/review-animations/` are third-party skill files without a licence file | **User decision before the switch** (checklist C3): keep with an attribution line in the README, or remove from the repo (they stay in history) |
+| F5 | `.claude/skills/emil-design-eng/` and `.claude/skills/review-animations/` are third-party skill files without a licence file | **Decided (user, 2026-12-28): remove from the repo before the switch** (build step 14, §10.3.2a). The user's local copies keep working (untracked + ignored). They stay in git history: accepted with the public history (Q3) |
 | F6 | German user guides in specs, `.claude/agents/`, `docs/reviews/` | Not secret; they show the process (Q4). Keep |
 
 #### 10.3.2 The audit (build step 15, read-only, run by the coder locally)
@@ -576,18 +581,37 @@ Output goes to `.compact-check/publish-audit/` (git-ignored). **Matched values a
 7. **Commit messages:** `git log --all --format=%B` → search for the step 3 patterns, emails other than F2, and personal remarks; report.
 8. **URLs:** list every distinct `https?://` host in the tree and history. Expected: production, staging (behind Vercel login: fine), GitHub, documentation sites. Report anything else (e.g. a Supabase dashboard URL with the project ref, a Vercel team URL).
 9. **GitHub side** (cannot be read locally; listed for the user in the checklist): issues, PRs and comments, Actions runs / logs / artifacts, releases, wiki, projects, deployments, Vercel bot comments with preview URLs.
-10. **Vercel previews:** confirm in the report that every non-production URL in the repo is a staging or preview URL; the user confirms in Vercel that Deployment Protection covers **all preview deployments**, not only staging (checklist C4).
-11. **Licence and third-party files:** list every file that is not the user's own work (skills F5, fonts in `public/fonts/` with their licence files, any copied snippet) and whether its licence allows publishing.
+10. **Vercel previews:** confirm in the report that every non-production URL in the repo is a staging or preview URL; Deployment Protection is "Standard Protection" (all preview deployments protected; confirmed by the user 2026-12-28, checklist C4 done).
+11. **Licence and third-party files:** list every file that is not the user's own work (skills F5: removed from the tree in step 14, present in history, accepted; fonts in `public/fonts/` with their licence files, any copied snippet) and whether its licence allows publishing.
 
-The coder fixes only **F1** in a commit (`chore: replace temporary password with a placeholder`) and reports everything else; any further fix needs the user's decision.
+#### 10.3.2a Publish-readiness fixes (build step 14, before the audit)
+The coder makes exactly these two fixes, each its own commit, and reports everything else; any further fix needs the user's decision.
+
+1. **F1:** replace the password literal in `supabase/snippets/reset_password.sql` and spec 05 §16 (§10.3.1). Commit `chore: replace temporary password with a placeholder`.
+2. **F5 / C3:** stop tracking the third-party skills without deleting the user's local files:
+   ```
+   git rm -r --cached .claude/skills/emil-design-eng .claude/skills/review-animations
+   ```
+   and add to `.gitignore`, in a commented block:
+   ```
+   # Third-party Claude skills: kept locally, not published (spec 20 C3)
+   .claude/skills/
+   ```
+   Check afterwards: both folders still exist on disk, `git status` shows them as ignored (not untracked), `git ls-files .claude/skills` is empty, `.claude/agents/` and `.claude/settings.json` (if tracked) are still tracked. The skills remain readable in history; that is accepted (Q3).
+   - `skills-lock.json` (repo root) **stays tracked**: it holds only the source (`emilkowalski/skills`), commit and hash, no third-party content, and it documents where the skills come from and lets anyone reinstall them.
+   - `.claude/agents/advisor.md` and `coder.md` refer to the skills by name; they keep working locally and need no change. Older specs and reviews that mention the skills are a historical record and are not edited.
+   - The README "How it was built" may say in one line that the agents also used two public design-engineering skills by Emil Kowalski (installed locally, listed in `skills-lock.json`), without linking to a path in this repo.
+   Commit `chore: stop tracking third-party skills`.
+
+The audit (step 15) then runs on the state after these commits; its step 11 lists the skills as "removed from the tree, present in history (accepted, C3)".
 
 #### 10.3.3 User checklist (for the release hand-off)
 | # | Item | Status |
 |---|---|---|
 | C1 | Change the temporary password on every account that may still use it | **Done** (user, 2026-12-28) |
 | C2 | Author email in commits and docs | **Decided: stays public** (user, 2026-12-28) |
-| C3 | Third-party skills in `.claude/skills/`: keep with attribution, or remove before the switch | open – decide after the audit report |
-| C4 | Vercel → Project → Settings → Deployment Protection: Vercel Authentication on **all** preview deployments | open – check |
+| C3 | Third-party skills in `.claude/skills/` | **Decided: removed from the repo** (`git rm -r --cached` + `.gitignore`, step 14); local copies kept; they stay in history (accepted) (user, 2026-12-28) |
+| C4 | Vercel → Project → Settings → Deployment Protection: Vercel Authentication on **all** preview deployments | **Done**: set to "Standard Protection" (all previews incl. staging protected, production public) (user, 2026-12-28) |
 | C5 | GitHub: look through Issues, Pull requests, Actions, Releases, Wiki for anything private; delete Actions logs / artifacts you don't want public | open – check |
 | C6 | Review the audit report; decide on every finding it lists | open – after step 15 |
 | C7 | After the 1.9.0 release: GitHub → Settings → General → Danger Zone → **Change visibility → Public** | open – after release |
@@ -607,13 +631,14 @@ Claude never changes repository settings or visibility.
 **A workout tracker for friends where logging a set feels good.** Hold to log, hit your weekly goal,
 see how your crew is doing, and watch your training add up.
 
-**[Open the showcase →](https://mova-vm.vercel.app/showcase)** · [The app (invite-only)](https://mova-vm.vercel.app) · Built by {AUTHOR.name}
+**[Open the showcase →](https://mova-vm.vercel.app/showcase)** · [The app (invite-only)](https://mova-vm.vercel.app) · Built by [Vassilij Misenko](https://github.com/VassjaM)
 
 <!-- 3 GIFs in a row (Q7): hold-to-log · goal celebration · crew Giggle, each ≤ 480 px wide, with captions -->
 
 ## Highlights            (one image or GIF + 2 lines each, the seven moments of §4.1:
                           hero, log a set, goal, crew, progress, training dashboard, under the hood)
-## What I built         (role, scope, numbers from facts.ts; feature list incl. one text line on Wrapped, no Wrapped media)
+## What I built         (role, scope, numbers from facts.ts; feature list incl. exactly one text line on Wrapped
+                          (decided 2026-12-28), no Wrapped media)
 ## How it was built     (§11.5: the AI team, the loop, my role; links to CLAUDE.md, .claude/agents/, docs/specs, docs/reviews)
 ## Tech stack           (React 19 + TypeScript, Vite, Tailwind v4, GSAP, Supabase Postgres + RLS, Vercel)
 ## Architecture         (Mermaid: browser → outbox → save_workout RPC → Postgres; crew RPCs)
@@ -623,7 +648,9 @@ see how your crew is doing, and watch your training add up.
                           SQL smoke tests; unit tests; bundle budgets)
 ## Run it locally       (npm install, .env.local with your own Supabase project, migrations, npm run dev;
                           the showcase runs without any Supabase project)
-## About me             ({AUTHOR.name}, {AUTHOR.role}, {AUTHOR.intro}, GitHub, LinkedIn)
+## About me             (two lines, no intro text:
+                          **Vassilij Misenko** · Frontend Developer
+                          [GitHub](https://github.com/VassjaM)   ← a LinkedIn link is added only when AUTHOR.linkedin is set)
 ## License              ("Source visible for review. All rights reserved.")
 ```
 - Mermaid preferred over diagram images. Every image has alt text; GIFs have a caption line.
@@ -646,42 +673,53 @@ see how your crew is doing, and watch your training add up.
 | OG image | `public/og.png` | ≤ 300 kB |
 | Scratch | `.compact-check/showcase-shots/` (git-ignored) | deleted when done |
 
-### 11.4 The author texts (Q2): what the user writes, and where
+### 11.4 The author texts (Q2): final values
 
-**One file:** `src/features/showcase/author.ts`. The coder creates it in step 2 with these placeholders; **the user replaces only the strings**. The README contains the same placeholders at the spots shown in §11.1; the user (or Claude on request) copies the same values there.
+**One file:** `src/features/showcase/author.ts`. The coder creates it in step 2 **with the final values below** (no placeholders); the README uses the same values at the spots shown in §11.1.
 
 ```ts
 /**
- * Texts about the person who built MOVA, written by them (spec 20 §11.4).
- * Replace every <<…>> value. The release test fails while a placeholder remains.
- * No email address here (spec 20 Q2).
+ * The person who built MOVA (spec 20 §11.4, values approved by him 2026-12-28).
+ * Shown in the showcase hero, author block and footer, and repeated in README.md;
+ * author.test.ts keeps both in sync. No email address here (spec 20 Q2).
  */
-export const AUTHOR = {
-  /** Your name as it should appear. Max 40 characters. Example: "Jane Doe" */
-  name: '<<NAME>>',
-  /** One line, no full stop. Max 60 characters. Example: "Product designer and frontend developer" */
-  role: '<<ROLE>>',
-  /** 1–2 sentences in first person for the author block and the README "About me". Max 220 characters. */
-  intro: '<<INTRO>>',
-  /** Your GitHub profile URL, must start with https://github.com/ */
-  github: '<<GITHUB_URL>>',
-  /** Your LinkedIn profile URL, must start with https://www.linkedin.com/in/ */
-  linkedin: '<<LINKEDIN_URL>>',
-} as const
+export interface Author {
+  /** Full name as it should appear. Max 40 characters. */
+  name: string
+  /** One line, no full stop. Max 60 characters. */
+  role: string
+  /** GitHub profile URL, starts with https://github.com/ */
+  github: string
+  /** LinkedIn profile URL, starts with https://www.linkedin.com/in/. Optional: the button and README link render only when set. */
+  linkedin?: string
+}
+
+export const AUTHOR: Author = {
+  name: 'Vassilij Misenko',
+  role: 'Frontend Developer',
+  github: 'https://github.com/VassjaM',
+  // linkedin: not set for now (user decision 2026-12-28)
+}
 ```
 
 | Key | Where it appears | Max length | Rule |
 |---|---|---|---|
 | `name` | Hero "Built by …", author block, footer, README title line and About me | 40 | plain text |
 | `role` | Hero (after the name), author block, README About me | 60 | one line, no full stop |
-| `intro` | Author block (body-s), README About me | 220 | 1–2 sentences, first person |
-| `github` | Author block GITHUB button, README | URL | `https://github.com/…` |
-| `linkedin` | Author block LINKEDIN button, README | URL | `https://www.linkedin.com/in/…` |
+| `github` | Author block GITHUB button, README title line and About me | URL | `https://github.com/` + a username |
+| `linkedin` *(optional, absent now)* | Author block LINKEDIN button and README About me link, **only when set** | URL | `https://www.linkedin.com/in/…`, checked only when present |
 
-**Release gate:** `src/features/showcase/author.test.ts` (node, in `npm test`):
-- Always: lengths and URL shapes are checked for values that are not placeholders; `author.ts` contains no `@` (no email).
-- Placeholders (`/<<[A-Z_]+>>/`) in `author.ts` or `README.md`: **allowed while `package.json` `version` is below 1.9.0** (the feature branch and staging stay green and show the placeholders visibly on staging), **failing from 1.9.0 on**. The release bump (`npm version 1.9.0 --no-git-tag-version` on `staging`) is followed by `npm test` (§18), which then refuses the release until the texts are in.
-- Once filled: `README.md` must contain `name`, `github` and `linkedin` exactly as in `author.ts` (they cannot drift apart).
+There is **no `intro` field** (user, 2026-12-28): not in `author.ts`, not in the author block, not in the README.
+
+**Gate (safety net):** `src/features/showcase/author.test.ts` (node, in `npm test`, every version):
+- `author.ts` and `README.md` contain **no placeholder** (`/<<[A-Z_]+>>/`). Fails at any version, so a stray placeholder can never reach a release; with the values above it passes.
+- `name` ≤ 40 and `role` ≤ 60 characters, both non-empty; `role` has no trailing full stop.
+- `github` matches `^https://github\.com/[A-Za-z0-9-]+/?$`.
+- `linkedin`: if the key is present it must match `^https://www\.linkedin\.com/in/[A-Za-z0-9-_%]+/?$`; if absent, nothing is checked and **`README.md` must not contain `linkedin.com`** (no dangling link).
+- `author.ts` contains no `@` (no email).
+- `README.md` contains `name`, `role` and `github` exactly as in `author.ts`, and `linkedin` too when it is set (they cannot drift apart).
+
+To add LinkedIn later: set `linkedin` in `author.ts` and add the link to the README About me line; the button appears and the test checks both.
 
 ### 11.5 How it was built: the exact wording (Q4, for the user's final read on staging)
 
@@ -732,7 +770,8 @@ export const AUTHOR = {
 | Tab hidden | GSAP and blobs pause; AUTO PLAY timer pauses |
 | JavaScript off / crawler | `index.html` meta and `noscript` |
 | A real member is named Ada | Harmless (different seeds, nothing links to a member) |
-| Author texts still placeholders on staging | Shown as `<<NAME>>` etc., on purpose; the release test blocks 1.9.0 |
+| `AUTHOR.linkedin` absent (now) | No LINKEDIN button, no README LinkedIn link; GITHUB alone in the button row |
+| A placeholder slips into `author.ts` or the README | `author.test.ts` fails at any version, so no build reaches staging or a release with it |
 
 ---
 
@@ -755,26 +794,26 @@ export const AUTHOR = {
 |---|---|---|
 | 0 | Branch `feature/showcase` from `staging` after the 1.8.0 release | – |
 | 1 | **Read-only checks**, results in the hand-off: `useCrewPlay` outside the Crew panel; `LivingBlob` without `panel`; `GoalCard` with an in-memory store; `CrewRow` without `onOpen`; `BarChart` with a changing `current` and unchanged values does not re-animate visibly; `HBarList` D2 on new rows; `ChartReadout` props; transitive imports of the reused leaves make no Supabase call at import time | no commit |
-| 2 | Route `/showcase` (lazy, outside the shell, before `/:tab/*`, `/showcase/*` → `/showcase`), page skeleton, header, chapter pattern, `data.ts`, `facts.ts`, **`author.ts` with placeholders**, guard + facts + **author** tests, `LINKS.md` row | `feat(showcase): route, skeleton, data and guard tests` |
+| 2 | Route `/showcase` (lazy, outside the shell, before `/:tab/*`, `/showcase/*` → `/showcase`), page skeleton, header, chapter pattern, `data.ts`, `facts.ts`, **`author.ts` with the final values (§11.4)**, guard + facts + **author** tests, `LINKS.md` row | `feat(showcase): route, skeleton, data and guard tests` |
 | 3 | Hero (M1, SC1, SC3), chapter navigation (rail, list, SC2, SC5, SC6) | `feat(showcase): hero and chapter navigation` |
 | 4 | M2 Log a set | `feat(showcase): log a set stage` |
 | 5 | M3 Hit your goal | `feat(showcase): goal stage` |
 | 6 | M4 Crew and Giggle | `feat(showcase): crew stage` |
 | 7 | M5 See progress | `feat(showcase): progress stage` |
-| 8 | **M6 dashboard** – *only after the user confirmed it on the mockup*: `dashboardData.ts` + test, `ScrubBars`, `ConsistencyHeatmap`, `RecordTimeline`, stage layout compact / wide, SC9–SC13, table | `feat(showcase): training dashboard` |
+| 8 | **M6 dashboard** (confirmed by the user): `dashboardData.ts` + test, dashboard header with the persona Blobatar (`show-persona`, D11), `ScrubBars`, `ConsistencyHeatmap`, `RecordTimeline`, stage layout compact / wide, SC9–SC13, table | `feat(showcase): training dashboard` |
 | 9 | Under the hood, How it was built (§11.5 text), author block, footer (S-S3 if in budget) | `feat(showcase): under the hood and how it was built` |
 | 10 | Should: design strip (S-S2) | `feat(showcase): design system strip` |
 | 11 | Should: gallery (S-S1) with placeholder images | `feat(showcase): app gallery` |
 | 12 | Start page link (Q5), `index.html` meta, `robots.txt` (Q6) | `feat(landing): showcase link, meta tags and robots.txt` |
 | 13 | **Settings link** (§6.15) | `feat(settings): link to the showcase` |
-| 14 | F1: replace the temporary password literal in the snippet and spec 05 with a placeholder | `chore: replace temporary password with a placeholder` |
+| 14 | **Publish-readiness fixes** (§10.3.2a): F1 password placeholder; C3 `git rm -r --cached` of the two third-party skill folders + `.claude/skills/` in `.gitignore` (local copies kept) | `chore: replace temporary password with a placeholder` · `chore: stop tracking third-party skills` |
 | 15 | **Publish-readiness audit** (§10.3.2), report in the hand-off, nothing else changed | no commit |
 | 16 | Install `gifenc` (dev) + `scripts/showcase-shots/` | `chore(showcase): capture script and gifenc` |
 | 17 | Captures: gallery images, OG image, README media (§11.1 list) | `chore(showcase): media` |
-| 18 | README (§11), placeholders for the author texts | `docs: new README` |
+| 18 | README (§11) with the final author values (§11.4, no intro, no LinkedIn link) and one Wrapped text line | `docs: new README` |
 | 19 | Local tests (§18), advisor review, fixes as separate `fix:` commits, then staging | `fix(showcase): …` as needed |
 
-Release 1.9.0 only after the user put the texts into `author.ts` and `README.md` (the test enforces it).
+The author texts are final (§11.4); `author.test.ts` stays in `npm test` as a safety net against placeholders and drift.
 
 ## 16. Bundle and media budget
 
@@ -808,8 +847,8 @@ Release 1.9.0 only after the user put the texts into `author.ts` and `README.md`
 16. **Phone check vs. v1.8.0:** 0 differing pixels on all existing routes; markup differs only on `landing` and `me-profile`. Desktop shots: `/showcase` has no horizontal overflow at any size.
 17. Bundle within §16.
 18. README renders on GitHub with all media (no Wrapped media), links resolve, alt texts present; the How it was built text matches §11.5.
-19. `author.test.ts` fails on a test run with `version` 1.9.0 and placeholders, passes with filled values; the README and `author.ts` agree.
-20. Publish-readiness: F1 placeholder committed; the audit report (§10.3.2, all 11 steps) delivered with masked values; checklist §10.3.3 handed to the user.
+19. `author.ts` holds exactly name "Vassilij Misenko", role "Frontend Developer", github "https://github.com/VassjaM", no `intro`, no `linkedin`; the author block shows no LINKEDIN button and no intro; `author.test.ts` passes and fails when a placeholder is injected (test helper input, not a file change), when the README name / role / github differ, or when the README contains a LinkedIn link while `linkedin` is absent.
+20. Publish-readiness: F1 placeholder committed; `git ls-files .claude/skills` is empty, `.gitignore` has `.claude/skills/`, the local skill folders still exist, `skills-lock.json` still tracked; the audit report (§10.3.2, all 11 steps) delivered with masked values; checklist §10.3.3 handed to the user.
 21. `LINKS.md` lists `/showcase` (and mentions the Settings entry in the Settings sheet row).
 
 ## 18. Test checklist
@@ -824,20 +863,21 @@ Release 1.9.0 only after the user put the texts into `author.ts` and `README.md`
 - Keyboard pass: Tab order; Enter on the hold disc; M6 range with arrows, slider ← → Home End, ‹ ›, table toggle; chapter jumps move focus.
 - Touch pass (Chromium touch emulation): M6 horizontal scrub selects, vertical swipe scrolls, edge start ignored.
 - Settings: open `/me/profile` (mock), tap SEE THE SHOWCASE ›, back → Settings open.
-- Release gate dry run: temporarily run `author.test.ts` with version 1.9.0 (test helper parameter, not a file change) → fails with placeholders.
+- Author gate dry run: feed `author.test.ts`'s checker a placeholder value, a mismatching README and a README with a LinkedIn link (test helper inputs, not file changes) → each fails; the real files pass.
+- Blobatars (D11): every person on `/showcase` is a real `Avatar` / `LivingBlob` (DOM check: no element with the mockup's stand-in classes, every blob has a `show-` seed); the dashboard header blob is 32 px.
 - Bundle: `npm run bundle-size -- --ref v1.8.0`; chunk sizes from the build output, M6 share reported.
 - README preview locally; media sizes against §11.3.
 - Stop every server and browser; delete scratch output (keep `.compact-check/publish-audit/` until the user has read the report, then delete).
 
 **User, on staging (iPhone and desktop) – only looking:**
-- iPhone, signed out (private tab): first screen readable (author placeholders visible until filled), hold four sets (gold on the last), goal celebration, GIGGLE, chart drag, **dashboard: switch range, drag across the bars, open the table**, OPEN MOVA → start page. Check the names Ada, Bo, Cy, Dot, Eli.
+- iPhone, signed out (private tab): first screen readable ("Built by Vassilij Misenko, Frontend Developer"), hold four sets (gold on the last), goal celebration, GIGGLE, chart drag, **dashboard: switch range, drag across the bars, open the table**, OPEN MOVA → start page. Check the names Ada, Bo, Cy, Dot, Eli.
 - iPhone, reduced motion on: stages still make sense.
 - iPhone, signed in: Settings → SEE THE SHOWCASE › → showcase; back → Settings; OPEN MOVA → Today; data unchanged.
 - Desktop: rail, blobs following the mouse, keyboard hold, dashboard two-column grid with keyboard scrub.
 - Start page: SEE IT IN ACTION after the moments.
 - Read the How it was built text (§11.5) once more.
-- **Before the release:** fill `author.ts` and the README placeholders (§11.4).
-- **After the release:** checklist §10.3.3 C3–C8.
+- Check the author block: name, role, GITHUB button (opens the GitHub profile), no LinkedIn, no intro.
+- **After the release:** checklist §10.3.3 C5–C8 (C1–C4 are done or decided).
 
 ## 19. Overlaps with spec 19 (1.8.0)
 - Spec 19 moves the pager onto `useHorizontalSwipe` and touches the routine editor; the showcase reuses neither. The M6 scrub copies `LineChart`'s pointer pattern, not the pager hook.
