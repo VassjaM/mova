@@ -1,6 +1,6 @@
 # Spec 19 – Polish: archived name clash, drag reorder, one swipe recognizer, lint (1.8.0)
 
-> Status: **Draft – waiting for the user's answers in §0.**
+> Status: **Approved 2026-12-28.** User answers: Q1 **A** (grip handle), Q2 **A** (grips always visible in the routine editor). D1–D8 accepted as written.
 > Author: advisor · Date: 2026-12-28 · Branch: `feature/spec19-polish` (from `staging` after v1.7.0) · Release: **1.8.0** (MINOR, drag reorder is a feature)
 > Sources: `CLAUDE.md` · PLAN.md §1, §6, §7.1 step 4, §10.2 ("Reorder exercises: Draggable, Flip") · `docs/NEXT.md` (queue item 1) · `docs/decisions.md` (2026-12-28 local testing rule) · review 18 N10 (`docs/reviews/18-me-exercises-review.md`), `docs/reviews/18-build-notes.md` (positions in `save_routines`) · review 06 N1 (`docs/reviews/06-focus-flow-review.md:98`) · specs 02 §4 (swipe rules), 06 §4.5 / §5.4 / F15 / F16 (overview reorder), 07 §4.7 / §4.8 (routines, split, editor), 18 §6.4.1 / §12 (RESTORE IT) · emil-design-eng skill · code on `feature/spec19-polish` at `61dfc62`.
 > Scope chosen by the user on 2026-12-28: the four items below. Everything else from earlier reviews is dropped (NEXT.md), review 18 N12 is remembered but not in this release.
@@ -16,7 +16,7 @@
 | Q1 | **How does a drag start?** | **A** a grip handle (⋮⋮) at the left of each row; dragging starts at once on the grip; the rest of the row scrolls as usual · **B** long-press anywhere on the row (≈ 400 ms, like iOS Reminders), no visible handle · **C** both | **A** | (1) It is what the workout overview already does (spec 06 §5.4), so all three reorderable lists feel the same. (2) Inside a sheet on iOS Safari, a long-press fights with scrolling, text selection and the system callout, and the sheet's own swipe-down; a grip with `touch-action: none` has none of these problems. (3) A long-press makes every reorder start with a wait and nobody finds it without being told; a grip shows what can move. B or C would also mean a new long-press recognizer (more code, more risk) |
 | Q2 | **Routine editor: when are the grips visible?** | **A** always, like the ↑ / ↓ buttons there today · **B** behind an EDIT / DONE toggle, like the overview and the split | **A** | The routine editor *is* an editing screen and already shows ↑ / ↓ on every row; a toggle would add one tap for nothing. The cost: the row content is 56 px narrower (grip 48 + gap 8); everything still fits on one line at 375 px (§2.2.3) |
 
-Nothing else is open. If you answer Q1 with B or C, only §2.2.2, §2.2.4 and the tests change; Q2 B only changes §2.2.3.
+**Answered 2026-12-28: Q1 A, Q2 A.** Nothing else is open. If you answer Q1 with B or C, only §2.2.2, §2.2.4 and the tests change; Q2 B only changes §2.2.3.
 
 ### 0.2 Decisions the advisor took (tell me if you want any of them different)
 
