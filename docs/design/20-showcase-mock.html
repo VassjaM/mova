@@ -159,12 +159,63 @@
   .mini-phone { width: 230px; height: 498px; border-radius: 30px; border: 1px solid #2b2a26; background: var(--bg); padding: 26px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
   .mini-desk { position: absolute; right: 64px; bottom: 64px; width: 330px; height: 210px; border-radius: 10px; border: 1px solid #2b2a26; background: var(--surface-1); padding: 14px; display: flex; gap: 10px; }
   .legend { margin-top: 8px; color: var(--text-low); font-size: .8125rem; max-width: 1280px; line-height: 1.4; }
+
+  /* Dashboard (M6). Heatmap cells are filled by the small script at the end (deterministic made-up pattern) */
+  .dtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dtiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dtile { background: var(--surface-2); border-radius: var(--radius-m); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .dtile .v { font: 600 1.375rem/1.75rem var(--font-text); letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dtile .v small { font: 600 .8125rem/1 var(--font-text); letter-spacing: .04em; color: var(--text-mid); }
+  .dcard { background: var(--surface-2); border-radius: var(--radius-m); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .readout { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .readout .rbtn { width: 40px; height: 40px; border-radius: var(--radius-s); background: var(--surface-3); display: grid; place-items: center; color: var(--text-hi); font: 600 1rem/1 var(--font-text); }
+  .bars { position: relative; height: 96px; display: flex; gap: 4px; align-items: flex-end; cursor: ew-resize; }
+  .bars span { flex: 1; border-radius: 4px 4px 0 0; background: color-mix(in srgb, #f2eee6 60%, #0f0e0c); }
+  .bars span.sel { background: var(--primary); }
+  .axis { display: flex; justify-content: space-between; }
+  .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 2px; position: relative; }
+  .heat.y { gap: 1px; }
+  .heat i { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--surface-3); }
+  .heat.y i { border-radius: 1px; }
+  .heat i.l1 { background: color-mix(in srgb, #f2eee6 60%, #0f0e0c); }
+  .heat i.l2 { background: var(--accent); }
+  .heat i.fut { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .heat i.sel { outline: 2px solid var(--primary); outline-offset: 0; }
+  .heatwrap { display: flex; gap: 6px; }
+  .heatdays { display: grid; grid-template-rows: repeat(7, 1fr); gap: 2px; font: 600 .625rem/1 var(--font-text); color: var(--text-low); align-items: center; }
+  .bands { display: grid; grid-auto-flow: column; gap: 2px; margin-top: 3px; }
+  .bands.y { gap: 1px; }
+  .bands b { height: 3px; border-radius: 2px; background: transparent; }
+  .bands b.met { background: var(--primary-20); }
+  .hbar { display: flex; align-items: center; gap: 10px; }
+  .hbar .n { width: 72px; flex: none; }
+  .hbar .tr { flex: 1; height: 8px; border-radius: 9999px; background: var(--primary-20); overflow: hidden; }
+  .hbar .tr b { display: block; height: 100%; border-radius: 9999px; background: color-mix(in srgb, #f2eee6 70%, #0f0e0c); }
+  .hbar .c { width: 28px; text-align: right; }
+  .rtl { position: relative; height: 28px; }
+  .rtl .ln { position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: var(--primary-20); }
+  .rtl .dot { position: absolute; top: 8px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent); }
+  .rtl .dot.in { box-shadow: 0 0 0 3px var(--surface-2), 0 0 0 5px var(--primary); }
+  .rtl .selband { position: absolute; top: 2px; bottom: 2px; border-radius: 6px; background: var(--primary-20); }
+  .rec { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; border-top: 1px solid var(--line); }
+  .rec .pr { font: 600 .6875rem/1 var(--font-text); letter-spacing: .06em; border: 1px solid var(--text-hi); border-radius: 4px; padding: 2px 4px; flex: none; }
+  table.dt { width: 100%; border-collapse: collapse; font: 400 .8125rem/1.125rem var(--font-text); font-variant-numeric: tabular-nums; }
+  table.dt caption { text-align: left; font: 600 .75rem/1rem var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--text-low); padding-bottom: 4px; }
+  table.dt th { text-align: left; font-weight: 600; color: var(--text-mid); padding: 4px 0; }
+  table.dt td { padding: 4px 0; border-top: 1px solid var(--line); color: var(--text-hi); }
+  table.dt td.r, table.dt th.r { text-align: right; }
+  .desk.tall { height: 900px; }
+  .dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+
+  /* Settings sheet stand-in */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 60px; background: var(--surface-1); border-radius: 24px 24px 0 0; padding: 12px var(--page-x) 32px; display: flex; flex-direction: column; gap: 20px; }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--surface-3); align-self: center; }
 </style>
 </head>
 <body>
 
 <h1 class="page">Spec 20 – Public showcase</h1>
-<p class="lead">Static mockup, not the final pixels. Phone frames are 390 × 844 (iPhone 15/16). Row 1: hero, log a set, goal celebration. Row 2: crew with Giggle, progress, Wrapped + under the hood. Row 3: how it was built, the chapter list, the start page link. Row 4: expanded (1280 px) with the chapter rail. Row 5: the README hero / link-preview banner. All names and numbers are made up; &lt;NAME&gt; and &lt;ROLE&gt; wait for Q2. Gold appears only where an achievement happens.</p>
+<p class="lead">Static mockup, not the final pixels (v2, 2026-12-28: Wrapped removed, training dashboard added – <b>please confirm the dashboard</b>). Phone frames are 390 × 844 (iPhone 15/16). Row 1: hero, log a set, goal celebration. Row 2: crew with Giggle, progress, the dashboard (top: range, tiles, volume bars, heatmap). Row 3: the dashboard scrolled (muscle groups, records, table), the dashboard on 12 MONTHS, under the hood. Row 4: how it was built, the chapter list, the start page link, the Settings link. Row 5: expanded (1280 px) with the chapter rail, chapter 03. Row 6: expanded, the dashboard at full width. Row 7: the README hero / link-preview banner. All names and numbers are made up; &lt;&lt;NAME&gt;&gt;, &lt;&lt;ROLE&gt;&gt; and &lt;&lt;INTRO&gt;&gt; are the placeholders in author.ts (spec §11.4). Gold appears only where an achievement happens.</p>
 
 <!-- ============ ROW 1 ============ -->
 <div class="row">
@@ -181,7 +232,7 @@
         <p class="lbl mid" style="margin-top:24px">A workout tracker for friends</p>
         <h2 class="poster" style="margin-top:10px">MOVA</h2>
         <p class="b-l mid" style="margin-top:14px">Log a set with one hold. Hit your weekly goal. See how your crew is doing.</p>
-        <p class="b-m hi" style="margin-top:12px">Built by &lt;NAME&gt;, &lt;ROLE&gt;</p>
+        <p class="b-m hi" style="margin-top:12px">Built by &lt;&lt;NAME&gt;&gt;, &lt;&lt;ROLE&gt;&gt;</p>
         <div class="facts" style="margin-top:16px">
           <div class="fact"><span class="d-m num">20</span><span class="lbl-s low">Specs</span></div>
           <div class="fact"><span class="d-m num">11</span><span class="lbl-s low">Releases</span></div>
@@ -193,7 +244,7 @@
         <div class="foot" style="margin-top:4px"><span class="b-m mid u" style="min-height:48px;display:flex;align-items:center">Source on GitHub ↗</span><span class="b-m mid u">Log in to MOVA</span></div>
       </div>
     </div>
-    <div class="note">One screen tall, actions in the thumb zone (start page pattern). Blobs are living (56 px: eyes follow the mouse on desktop), tap = hop. SEE IT MOVE is the only chalk button on the screen. "Source on GitHub" only if the repo goes public (Q3).</div>
+    <div class="note">One screen tall, actions in the thumb zone (start page pattern). Blobs are living (56 px: eyes follow the mouse on desktop), tap = hop. SEE IT MOVE is the only chalk button on the screen. "Source on GitHub" works for strangers once the repo is public (after the release, Q3).</div>
   </div>
 
   <div class="state">
@@ -319,67 +370,179 @@
   </div>
 
   <div class="state">
-    <div class="caption">6 · 05 Your year + 07 Under the hood (M6, M7)</div>
+    <div class="caption">6 · 05 Your training – dashboard, 12 weeks, a week selected (M6, new)</div>
+    <div class="phone">
+      <div class="status"></div>
+      <div class="page" style="gap:12px">
+        <div class="kicker"><span class="lbl mid">05 · Your training</span></div>
+        <h2 class="d-m">All of it, at a glance.</h2>
+        <p class="b-m mid">A year of made-up training by one person. Pick a week and every view follows.</p>
+        <div class="stage" style="gap:12px;padding:16px">
+          <div class="seg"><span class="on">12 weeks</span><span>12 months</span></div>
+          <div class="dtiles">
+            <div class="dtile"><span class="v">41</span><span class="lbl-s mid">Workouts</span><span class="b-s low">12 weeks before: 36</span></div>
+            <div class="dtile"><span class="v">135 200 <small>KG</small></span><span class="lbl-s mid">Volume</span><span class="b-s low">before: 118 400</span></div>
+            <div class="dtile"><span class="v">38:20 <small>H</small></span><span class="lbl-s mid">Training time</span><span class="b-s low">before: 33:05 h</span></div>
+            <div class="dtile"><span class="v">96.4 <small>KM</small></span><span class="lbl-s mid">Cardio</span><span class="b-s low">before: 81.0 km</span></div>
+          </div>
+          <div class="dcard">
+            <span class="lbl mid">Weekly volume</span>
+            <div class="readout"><span style="display:flex;flex-direction:column;min-width:0"><span class="lbl-s low">Week of 14 Dec</span><span class="b-s hi num">4 workouts · 15 100 kg</span></span><span style="display:flex;gap:6px"><span class="rbtn">‹</span><span class="rbtn">›</span></span></div>
+            <div class="bars" aria-hidden="true">
+              <span style="height:62px"></span><span style="height:71px"></span><span style="height:66px"></span><span style="height:80px"></span><span style="height:26px"></span><span style="height:76px"></span><span style="height:85px"></span><span style="height:81px"></span><span style="height:90px"></span><span style="height:86px"></span><span class="sel" style="height:96px"></span><span style="height:39px"></span>
+            </div>
+            <div class="axis lbl-s low"><span>5 Oct</span><span>This week</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="note">Range switch on top (real SegmentedControl), four tiles with RollingNumber, real BarChart with a new scrub layer: tap a bar, drag across the bars, ‹ › or ← →. The selected week is drawn in full chalk (BarChart's "current"). The readout is the real ChartReadout. Continues in row 3.</div>
+  </div>
+</div>
+
+<!-- ============ ROW 3: DASHBOARD CONTINUED + UNDER THE HOOD ============ -->
+<div class="row">
+
+  <div class="state">
+    <div class="caption">7 · 05 Your training – scrolled: heatmap, muscle groups, records</div>
+    <div class="phone">
+      <div class="status"></div>
+      <div class="page" style="gap:12px">
+        <div class="stage" style="gap:12px;padding:16px">
+          <div class="dcard">
+            <span class="lbl mid">Consistency</span>
+            <div class="heatwrap">
+              <div class="heatdays"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span>S</span></div>
+              <div style="flex:1;min-width:0">
+                <div class="heat" data-heat="12" data-sel="10" style="grid-template-columns:repeat(12, minmax(0, 1fr))"></div>
+                <div class="bands" data-bands="12" style="grid-template-columns:repeat(12, minmax(0, 1fr))"></div>
+              </div>
+            </div>
+            <p class="b-s mid">Trained on 41 of 80 days · goal met in 10 of 12 weeks.</p>
+          </div>
+          <div class="dcard">
+            <span class="lbl mid">Muscle groups · sets</span>
+            <div class="hbar"><span class="b-m n">Legs</span><span class="tr"><b style="width:100%"></b></span><span class="lbl c num">86</span></div>
+            <div class="hbar"><span class="b-m n">Back</span><span class="tr"><b style="width:84%"></b></span><span class="lbl c num">72</span></div>
+            <div class="hbar"><span class="b-m n">Chest</span><span class="tr"><b style="width:74%"></b></span><span class="lbl c num">64</span></div>
+            <div class="hbar"><span class="b-m n">Shoulders</span><span class="tr"><b style="width:52%"></b></span><span class="lbl c num">45</span></div>
+            <div class="hbar"><span class="b-m n">Arms</span><span class="tr"><b style="width:44%"></b></span><span class="lbl c num">38</span></div>
+            <div class="hbar"><span class="b-m n">Core</span><span class="tr"><b style="width:28%"></b></span><span class="lbl c num">24</span></div>
+          </div>
+          <div class="dcard" style="gap:4px">
+            <span class="lbl mid">Records</span>
+            <div class="rtl" aria-hidden="true"><span class="ln"></span><span class="selband" style="left:82%;width:8%"></span><span class="dot" style="left:41%"></span><span class="dot" style="left:74%"></span><span class="dot in" style="left:86%"></span></div>
+            <div class="rec"><span class="b-s hi" style="min-width:0">Squat · Heaviest weight 120 kg × 5 · 14 Dec</span><span class="pr">PR</span></div>
+            <div class="rec"><span class="b-s mid" style="min-width:0">Bench press · Heaviest weight 85 kg × 8 · 10 Dec</span><span class="pr">PR</span></div>
+            <div class="rec"><span class="b-s mid" style="min-width:0">Running · Distance 15.2 km · 14 Nov</span><span class="pr">PR</span></div>
+          </div>
+          <span class="btn ghost s" style="align-self:flex-start" aria-expanded="false">Show as table</span>
+        </div>
+        <div class="foot"><span></span><span class="b-s low u">↑ Chapters</span></div>
+      </div>
+    </div>
+    <div class="note">Heatmap (new, showcase only): chalk = 1 workout, gold = 2+ on a day (the calendar's rule), a faint band under goal-met weeks, the selected week outlined. Muscle groups: real HBarList. Records: gold dots on a time axis; records inside the selected week get a chalk ring and bright text. Heatmap and records follow the bar selection; they are not tappable (cells too small for 48 px targets).</div>
+  </div>
+
+  <div class="state">
+    <div class="caption">8 · 05 Your training – after 12 MONTHS, table open</div>
+    <div class="phone">
+      <div class="status"></div>
+      <div class="page" style="gap:12px">
+        <div class="stage" style="gap:12px;padding:16px">
+          <div class="seg"><span>12 weeks</span><span class="on">12 months</span></div>
+          <div class="dtiles">
+            <div class="dtile"><span class="v">176</span><span class="lbl-s mid">Workouts</span><span class="b-s low">12 months before: 149</span></div>
+            <div class="dtile"><span class="v">512 300 <small>KG</small></span><span class="lbl-s mid">Volume</span><span class="b-s low">before: 431 900</span></div>
+            <div class="dtile"><span class="v">141:10 <small>H</small></span><span class="lbl-s mid">Training time</span><span class="b-s low">before: 120:45 h</span></div>
+            <div class="dtile"><span class="v">381.2 <small>KM</small></span><span class="lbl-s mid">Cardio</span><span class="b-s low">before: 302.6 km</span></div>
+          </div>
+          <div class="dcard">
+            <span class="lbl mid">Monthly volume</span>
+            <div class="readout"><span style="display:flex;flex-direction:column;min-width:0"><span class="lbl-s low">This month</span><span class="b-s hi num">15 workouts · 47 600 kg</span></span><span style="display:flex;gap:6px"><span class="rbtn">‹</span><span class="rbtn" style="opacity:.4">›</span></span></div>
+            <div class="bars" aria-hidden="true" style="height:72px">
+              <span style="height:40px"></span><span style="height:44px"></span><span style="height:50px"></span><span style="height:47px"></span><span style="height:55px"></span><span style="height:14px"></span><span style="height:52px"></span><span style="height:58px"></span><span style="height:61px"></span><span style="height:64px"></span><span style="height:70px"></span><span class="sel" style="height:66px"></span>
+            </div>
+            <div class="axis lbl-s low"><span>Jan</span><span>This month</span></div>
+          </div>
+          <div class="dcard">
+            <span class="lbl mid">Consistency</span>
+            <div class="heat y" data-heat="52" data-sel="48-52" style="grid-template-columns:repeat(52, minmax(0, 1fr))"></div>
+            <div class="bands y" data-bands="52" style="grid-template-columns:repeat(52, minmax(0, 1fr))"></div>
+            <p class="b-s mid">Trained on 176 of 357 days · goal met in 41 of 52 weeks.</p>
+          </div>
+          <table class="dt">
+            <caption>Per month (table view)</caption>
+            <thead><tr><th>Month</th><th class="r">Workouts</th><th class="r">Volume</th><th class="r">Cardio</th></tr></thead>
+            <tbody>
+              <tr><td>Dec</td><td class="r">15</td><td class="r">47 600 kg</td><td class="r">31.4 km</td></tr>
+              <tr><td>Nov</td><td class="r">17</td><td class="r">50 400 kg</td><td class="r">36.0 km</td></tr>
+              <tr><td>Oct</td><td class="r">16</td><td class="r">46 100 kg</td><td class="r">33.8 km</td></tr>
+            </tbody>
+          </table>
+          <span class="btn ghost s" style="align-self:flex-start" aria-expanded="true">Hide table</span>
+        </div>
+      </div>
+    </div>
+    <div class="note">12 MONTHS: tiles roll, bars and muscle rows tween (their built-in D2), heatmap and records crossfade, the selection jumps to this month (its columns outlined). The holiday shows as the empty month in the bars and the gap in the heatmap. The table repeats every chart number as text, for everyone (also muscle groups and records, cut here).</div>
+  </div>
+
+  <div class="state">
+    <div class="caption">9 · 07 Under the hood</div>
     <div class="phone">
       <div class="status"></div>
       <div class="page">
-        <div class="kicker"><span class="lbl mid">05 · Your year</span></div>
-        <div class="cover">
-          <div><span class="lbl mid">Wrapped</span></div>
-          <div><div class="yr num">20<b>26</b></div><p class="d-xs" style="margin-top:6px">Your year in training</p><p class="b-s low" style="margin-top:4px">9 slides · different every time</p></div>
-          <span class="blob s72 h10 happy" style="position:absolute;right:20px;top:20px"></span>
-        </div>
-        <span class="btn secondary full">Play the story</span>
-        <div class="kicker" style="margin-top:12px"><span class="lbl mid">07 · Under the hood</span></div>
+        <div class="kicker"><span class="lbl mid">07 · Under the hood</span></div>
         <h2 class="d-m">Built like a product.</h2>
         <div class="bento">
           <div class="bcard"><span class="t-s">Offline-safe</span><span class="b-s mid">Outbox + idempotent save: a retry never doubles a workout.</span></div>
           <div class="bcard"><span class="t-s">Secure by default</span><span class="b-s mid">RLS on every table, one security-definer write path.</span></div>
           <div class="bcard"><span class="t-s">Private crew</span><span class="b-s mid">Aggregates only. No sharing, no peeking.</span></div>
-          <div class="bcard"><span class="t-s">Data-driven Wrapped</span><span class="b-s mid">JSON slides + seeded random.</span></div>
+          <div class="bcard"><span class="t-s">Data-driven Wrapped</span><span class="b-s mid">Year-in-review slides in JSON + seeded random.</span></div>
           <div class="bcard"><span class="t-s">Motion system</span><span class="b-s mid">Tokens, GSAP, reduced motion everywhere.</span></div>
           <div class="bcard"><span class="t-s">0 px</span><span class="b-s mid">4 phones × 2 engines, every release.</span></div>
         </div>
+        <div class="foot"><span></span><span class="b-s low u">↑ Chapters</span></div>
       </div>
     </div>
-    <div class="note">PLAY THE STORY opens /showcase/wrapped: the real story player (tap, swipe, ‹ ›, keys) with a fake persona, a NEW STORY button and the PREVIEW share image. Under the hood: static cards, only the chapter reveal moves.</div>
+    <div class="note">Static cards, only the chapter reveal moves. Wrapped appears here as text only (an engineering point), never as UI (D5).</div>
   </div>
 </div>
 
-<!-- ============ ROW 3 ============ -->
+<!-- ============ ROW 4 ============ -->
 <div class="row">
 
   <div class="state">
-    <div class="caption">7 · 08 How it was built + footer</div>
+    <div class="caption">10 · 08 How it was built + author block</div>
     <div class="phone">
       <div class="status"></div>
-      <div class="page">
+      <div class="page" style="gap:12px">
         <div class="kicker"><span class="lbl mid">08 · How it was built</span></div>
         <h2 class="d-m">Spec. Build. Review. Ship.</h2>
-        <p class="b-m mid">Every feature started as a written spec with open questions, was approved, built on a branch, reviewed against the spec, checked on the phone and released with a version number.</p>
-        <p class="b-s mid">[Q4 paragraph, your approved wording]</p>
+        <p class="b-s mid">MOVA was built by one person working with AI. I used Claude Code with two agents: an <span class="hi">advisor</span> (Claude Opus) that researched, wrote every feature spec and reviewed the code against it, and a <span class="hi">coder</span> (Claude Sonnet) that implemented one build step at a time, each as its own commit.</p>
+        <ol class="built" style="list-style:none">
+          <li><span class="chip">1 Spec</span></li><li><span class="chip">2 My answers</span></li><li><span class="chip">3 Build</span></li><li><span class="chip">4 Review</span></li><li><span class="chip">5 Phone check</span></li><li><span class="chip">6 iPhone test</span></li><li><span class="chip">7 Release</span></li>
+        </ol>
+        <p class="b-s mid">My part: <span class="hi">product owner, designer, decision maker, reviewer and tester.</span> I answered every question in every spec, approved or rejected each one and tested every release on my phone.</p>
         <div class="tl">
           <div class="it"><span class="lbl num">1.9.0</span><span class="b-s mid">This showcase and a new README</span></div>
           <div class="it"><span class="lbl num">1.8.0</span><span class="b-s mid">Polish: drag reorder, pager on one swipe hook</span></div>
           <div class="it"><span class="lbl num">1.7.0</span><span class="b-s mid">Me exercises and your own exercises</span></div>
-          <div class="it"><span class="lbl num">1.6.0</span><span class="b-s mid">Desktop layouts, phones pixel-identical</span></div>
-          <div class="it"><span class="lbl num">1.5.0</span><span class="b-s mid">Living Blobatars and crew play</span></div>
         </div>
-        <span class="btn ghost s" style="align-self:flex-start">Show all</span>
         <div class="author">
           <span class="lbl mid">Made by</span>
-          <span class="t-s">&lt;NAME&gt;</span>
-          <span class="b-s mid">&lt;ROLE&gt;</span>
+          <span class="t-s">&lt;&lt;NAME&gt;&gt;</span>
+          <span class="b-s mid">&lt;&lt;ROLE&gt;&gt;</span>
+          <span class="b-s low">&lt;&lt;INTRO&gt;&gt; – one or two sentences, max 220 characters.</span>
           <div class="btnrow"><span class="btn secondary s">GitHub</span><span class="btn secondary s">LinkedIn</span></div>
         </div>
-        <div class="foot"><span class="btn secondary s">Open MOVA</span><span class="b-s low">All data is made up · MOVA 1.9.0</span></div>
       </div>
     </div>
-    <div class="note">Release lines come from facts.ts, which a test keeps in sync with the repo (D9). Author block only with your texts (Q2); no email.</div>
+    <div class="note">Exact wording in spec §11.5 (shortened here). Release lines from facts.ts, kept in sync by a test (D9). Author texts from src/features/showcase/author.ts; no email. Footer below (OPEN MOVA, "All data is made up · MOVA 1.9.0") unchanged.</div>
   </div>
 
   <div class="state">
-    <div class="caption">8 · Compact: CHAPTERS list open</div>
+    <div class="caption">11 · Compact: CHAPTERS list open</div>
     <div class="phone">
       <div class="status"></div>
       <div class="page">
@@ -389,7 +552,7 @@
           <a><span class="d-xs">02 Hit your goal</span><span class="low">›</span></a>
           <a><span class="d-xs">03 Your crew</span><span class="low">›</span></a>
           <a><span class="d-xs">04 See progress</span><span class="low">›</span></a>
-          <a><span class="d-xs">05 Your year</span><span class="low">›</span></a>
+          <a><span class="d-xs">05 Your training</span><span class="low">›</span></a>
           <a><span class="d-xs">06 The app</span><span class="low">›</span></a>
           <a><span class="d-xs">07 Under the hood</span><span class="low">›</span></a>
           <a><span class="d-xs">08 How it was built</span><span class="low">›</span></a>
@@ -408,12 +571,12 @@
   </div>
 
   <div class="state">
-    <div class="caption">9 · Start page – the new link (Q5 A)</div>
+    <div class="caption">12 · Start page – the new link (Q5 A)</div>
     <div class="phone">
       <div class="status"></div>
       <div class="page">
         <p class="b-s low">… the five WHAT'S INSIDE moments above (unchanged) …</p>
-        <div class="stage" style="min-height:180px;justify-content:flex-end"><span class="lbl mid">Wrapped</span><span class="d-s">Your year, as a story</span><span class="b-s mid">The fifth moment card (spec 11).</span></div>
+        <div class="stage" style="min-height:180px;justify-content:flex-end"><span class="lbl mid">Wrapped</span><span class="d-s">Your year, as a story</span><span class="b-s mid">The start page's fifth moment card (spec 11), unchanged. Wrapped leaves only the showcase.</span></div>
         <span class="btn secondary full">See it in action</span>
         <p class="b-s low">New: one secondary button after the moments → /showcase. Below the fold on every phone, so the phone check's screenshots stay identical; only the markup changes.</p>
         <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px">
@@ -426,12 +589,39 @@
     </div>
     <div class="note">The hero of the start page (LOG IN, Join with a code, What's inside) does not change.</div>
   </div>
+
+  <div class="state">
+    <div class="caption">13 · Settings – link for members (Q10, new), scrolled to the end</div>
+    <div class="phone">
+      <div class="status"></div>
+      <div class="sheet">
+        <span class="grab"></span>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span class="lbl mid">Display</span>
+          <div class="switch"><span class="b-m">Animated blobs</span><span class="sw"></span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <span class="lbl mid">Account</span>
+          <div class="stepper" style="flex:none;padding:0 14px;justify-content:flex-start"><span class="b-m low">New password</span></div>
+          <span class="btn secondary full">Change password</span>
+          <span class="btn secondary full">Log out</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;box-shadow:0 0 0 2px var(--accent-20);border-radius:12px;padding:8px;margin:-8px">
+          <span class="lbl mid">About MOVA</span>
+          <span class="btn secondary full">See the showcase ›</span>
+          <span class="b-s low">The public page for people outside the crew. Everything there is made up.</span>
+        </div>
+        <p class="b-s low" style="text-align:center">MOVA 1.9.0</p>
+      </div>
+    </div>
+    <div class="note">New last section in ProfileSheet, after ACCOUNT (and ADMIN for the admin), above the version line. Same section pattern as the others; ButtonLink (secondary m) to /showcase, back returns to Settings. The gold frame only marks the new part in this mock. Below the visible part of the sheet on every phone, so the phone check stays at 0 pixels. Entry bundle: 0 bytes (lazy sheet chunk).</div>
+  </div>
 </div>
 
-<!-- ============ ROW 4: WIDE ============ -->
+<!-- ============ ROW 5: WIDE ============ -->
 <div class="row">
   <div class="state">
-    <div class="caption">10 · Expanded (1280 px) – chapter rail + chapter 03 with the stage beside the text</div>
+    <div class="caption">14 · Expanded (1280 px) – chapter rail + chapter 03 with the stage beside the text</div>
     <div class="desk">
       <nav class="rail">
         <span class="lbl mid" style="margin-bottom:16px">MOVA · Showcase</span>
@@ -439,7 +629,7 @@
         <span class="d-xs">02 Hit your goal</span>
         <span class="d-xs on">03 Your crew</span>
         <span class="d-xs">04 See progress</span>
-        <span class="d-xs">05 Your year</span>
+        <span class="d-xs">05 Your training</span>
         <span class="d-xs">06 The app</span>
         <span class="d-xs">07 Under the hood</span>
         <span class="d-xs">08 How it was built</span>
@@ -474,10 +664,87 @@
   </div>
 </div>
 
-<!-- ============ ROW 5: BANNER ============ -->
+<!-- ============ ROW 6: WIDE DASHBOARD ============ -->
 <div class="row">
   <div class="state">
-    <div class="caption">11 · README hero / link-preview image (1200 × 630, composite from captures)</div>
+    <div class="caption">15 · Expanded (1280 px) – chapter 05, the dashboard at full content width (M6)</div>
+    <div class="desk tall">
+      <nav class="rail">
+        <span class="lbl mid" style="margin-bottom:16px">MOVA · Showcase</span>
+        <span class="d-xs">01 Log a set</span>
+        <span class="d-xs">02 Hit your goal</span>
+        <span class="d-xs">03 Your crew</span>
+        <span class="d-xs">04 See progress</span>
+        <span class="d-xs on">05 Your training</span>
+        <span class="d-xs">06 The app</span>
+        <span class="d-xs">07 Under the hood</span>
+        <span class="d-xs">08 How it was built</span>
+        <span class="grow"></span>
+        <span class="btn secondary s" style="align-self:flex-start">Open MOVA</span>
+        <span class="b-s low">All data on this page is made up.</span>
+      </nav>
+      <div class="desk-main" style="gap:18px;padding:40px 56px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px">
+          <div style="display:flex;flex-direction:column;gap:10px;max-width:36rem">
+            <span class="lbl mid">05 · Your training</span>
+            <h2 class="d-l" style="font-size:3.5rem">All of it, at a glance.</h2>
+            <p class="b-m mid">A year of made-up training by one person: volume, consistency, muscle groups and records. Pick a week and every view follows.</p>
+          </div>
+        </div>
+        <div class="stage" style="gap:12px;padding:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:16px"><span class="lbl-s low">Made-up persona</span><div class="seg" style="width:280px"><span class="on">12 weeks</span><span>12 months</span></div></div>
+          <div class="dtiles four">
+            <div class="dtile"><span class="v">41</span><span class="lbl-s mid">Workouts</span><span class="b-s low">12 weeks before: 36</span></div>
+            <div class="dtile"><span class="v">135 200 <small>KG</small></span><span class="lbl-s mid">Volume</span><span class="b-s low">12 weeks before: 118 400 kg</span></div>
+            <div class="dtile"><span class="v">38:20 <small>H</small></span><span class="lbl-s mid">Training time</span><span class="b-s low">12 weeks before: 33:05 h</span></div>
+            <div class="dtile"><span class="v">96.4 <small>KM</small></span><span class="lbl-s mid">Cardio</span><span class="b-s low">12 weeks before: 81.0 km</span></div>
+          </div>
+          <div class="dash-grid">
+            <div class="dcard">
+              <span class="lbl mid">Weekly volume</span>
+              <div class="readout"><span style="display:flex;flex-direction:column"><span class="lbl-s low">Week of 14 Dec</span><span class="b-s hi num">4 workouts · 15 100 kg · 3:55 h</span></span><span style="display:flex;gap:6px"><span class="rbtn">‹</span><span class="rbtn">›</span></span></div>
+              <div class="bars" aria-hidden="true" style="height:84px">
+                <span style="height:54px"></span><span style="height:62px"></span><span style="height:58px"></span><span style="height:70px"></span><span style="height:23px"></span><span style="height:66px"></span><span style="height:74px"></span><span style="height:71px"></span><span style="height:79px"></span><span style="height:75px"></span><span class="sel" style="height:84px"></span><span style="height:34px"></span>
+              </div>
+              <div class="axis lbl-s low"><span>5 Oct</span><span>This week</span></div>
+            </div>
+            <div class="dcard">
+              <span class="lbl mid">Consistency</span>
+              <div class="heatwrap">
+                <div class="heatdays"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span>S</span></div>
+                <div style="flex:1;min-width:0;max-width:300px">
+                  <div class="heat" data-heat="12" data-sel="10" style="grid-template-columns:repeat(12, minmax(0, 1fr))"></div>
+                  <div class="bands" data-bands="12" style="grid-template-columns:repeat(12, minmax(0, 1fr))"></div>
+                </div>
+              </div>
+              <p class="b-s mid">Trained on 41 of 80 days · goal met in 10 of 12 weeks.</p>
+            </div>
+            <div class="dcard">
+              <span class="lbl mid">Muscle groups · sets</span>
+              <div class="hbar"><span class="b-m n">Legs</span><span class="tr"><b style="width:100%"></b></span><span class="lbl c num">86</span></div>
+              <div class="hbar"><span class="b-m n">Back</span><span class="tr"><b style="width:84%"></b></span><span class="lbl c num">72</span></div>
+              <div class="hbar"><span class="b-m n">Chest</span><span class="tr"><b style="width:74%"></b></span><span class="lbl c num">64</span></div>
+              <div class="hbar"><span class="b-m n">Shoulders</span><span class="tr"><b style="width:52%"></b></span><span class="lbl c num">45</span></div>
+            </div>
+            <div class="dcard" style="gap:4px">
+              <span class="lbl mid">Records</span>
+              <div class="rtl" aria-hidden="true"><span class="ln"></span><span class="selband" style="left:82%;width:8%"></span><span class="dot" style="left:41%"></span><span class="dot" style="left:74%"></span><span class="dot in" style="left:86%"></span></div>
+              <div class="rec"><span class="b-s hi">Squat · Heaviest weight 120 kg × 5 · 14 Dec</span><span class="pr">PR</span></div>
+              <div class="rec"><span class="b-s mid">Bench press · Heaviest weight 85 kg × 8 · 10 Dec</span><span class="pr">PR</span></div>
+            </div>
+          </div>
+          <span class="btn ghost s" style="align-self:flex-start">Show as table</span>
+        </div>
+      </div>
+    </div>
+    <div class="legend">Exception to the text-beside-stage pattern: the chapter text sits above and the dashboard uses the full content width. Stage ≥ 720 px wide: tiles in one row of 4, then two columns [volume | heatmap], [muscle groups | records], table toggle below. Hover never selects; the cursor shows ew-resize over the bars. Keyboard: Tab to the bars, ← → Home End.</div>
+  </div>
+</div>
+
+<!-- ============ ROW 7: BANNER ============ -->
+<div class="row">
+  <div class="state">
+    <div class="caption">16 · README hero / link-preview image (1200 × 630, composite from captures)</div>
     <div class="banner">
       <div style="display:flex;flex-direction:column;gap:16px;position:relative;z-index:1">
         <div class="blobs"><span class="blob s40 h1"></span><span class="blob s40 h2 happy"></span><span class="blob s40 h3 wink"></span><span class="blob s40 h4"></span><span class="blob s40 h5 happy"></span></div>
@@ -510,5 +777,47 @@
   </div>
 </div>
 
+<script>
+  // Mock only: fills the heatmaps with a fixed made-up pattern (Mon / Thu / Sat strength, Tue cardio,
+  // a sick week, a two-week holiday in the year view, a few 2-workout days). Not app code.
+  const TODAY_DOW = 2 // Wednesday: Thu-Sun of the current week are future days
+  const level = (w, d, weeks) => {
+    const back = weeks - 1 - w // 0 = current week
+    if (back === 0 && d > TODAY_DOW) return 'fut'
+    if (weeks === 52 && (back === 30 || back === 31)) return ''
+    if (back === 7) return d === 0 ? 'l1' : ''
+    const plan = [1, 1, 0, 1, 0, 1, 0][d]
+    const skip = (w * 7 + d * 3) % 9 === 0
+    const extra = (w * 5 + d) % 41 === 0
+    return plan && !skip ? (extra ? 'l2' : 'l1') : ((w + d) % 11 === 0 ? 'l1' : '')
+  }
+  document.querySelectorAll('[data-heat]').forEach((el) => {
+    const weeks = Number(el.dataset.heat)
+    const [from, to] = el.dataset.sel.split('-').map(Number)
+    for (let w = 0; w < weeks; w++) {
+      for (let d = 0; d < 7; d++) {
+        const i = document.createElement('i')
+        const l = level(w, d, weeks)
+        if (l) i.className = l
+        el.appendChild(i)
+      }
+    }
+    // One outline around the selected week (or the month's weeks), as in the spec (SC11)
+    const box = document.createElement('span')
+    const span = to ? to - from : 1
+    box.style.cssText = `position:absolute;top:-3px;bottom:-3px;left:calc(${(from / weeks) * 100}% - 2px);width:calc(${(span / weeks) * 100}% + 2px);border:2px solid var(--primary);border-radius:5px;pointer-events:none`
+    el.appendChild(box)
+  })
+  document.querySelectorAll('[data-bands]').forEach((el) => {
+    const weeks = Number(el.dataset.bands)
+    for (let w = 0; w < weeks; w++) {
+      const b = document.createElement('b')
+      let n = 0
+      for (let d = 0; d < 7; d++) if (['l1', 'l2'].includes(level(w, d, weeks))) n++
+      if (n >= 3) b.className = 'met'
+      el.appendChild(b)
+    }
+  })
+</script>
 </body>
 </html>
