@@ -2,17 +2,15 @@ import { useRef, useState, type ReactNode } from 'react'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
-import { Draggable } from 'gsap/Draggable'
-import { Flip, gsap, useGSAP } from '../../lib/gsap'
-import { duration, ease, sequence } from '../../lib/motion'
+import { useDragReorder } from '../../animations/useDragReorder'
+import { Flip, useGSAP } from '../../lib/gsap'
+import { duration, ease } from '../../lib/motion'
 import { bodyWeightAt, useBodyWeightLog } from '../profile/bodyWeight'
 import { useToday } from './useToday'
 import { MAX_SETS_PER_EXERCISE, moveExercise, removeExercise, setTargetSets, totalSets, updateDraft, type WorkoutDraft } from './draft'
 import { cardioContext, formatLastTime } from './suggest'
 import { formatVolume, hasCardio, strengthSetCount, workoutVolume } from './summary'
 
-// Only the overview needs Draggable: registered here, not in lib/gsap (spec 10 §3.3)
-gsap.registerPlugin(Draggable)
 
 interface Props {
   draft: WorkoutDraft
@@ -77,71 +75,16 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
   }
 
   // Drag to reorder with the grip handle (the ↑ / ↓ buttons are the alternative)
-  useGSAP(
-    () => {
-      const list = listRef.current
-      if (!list || !editMode) return
-      const rows = [...list.querySelectorAll<HTMLElement>('[data-row]')]
-      rows.forEach((row, from) => {
-        const grip = row.querySelector<HTMLElement>('[data-grip]')
-        if (!grip) return
-        let slots: { top: number; height: number }[] = []
-        let target = from
-        Draggable.create(row, {
-          type: 'y',
-          trigger: grip,
-          bounds: list,
-          autoScroll: 1,
-          onPress() {
-            slots = rows.map((r) => ({ top: r.offsetTop, height: r.offsetHeight }))
-            target = from
-            // F15: the dragged row lifts a little (no scale with reduced motion)
-            gsap.to(row, { scale: reduced ? 1 : sequence.focus.rowLift, backgroundColor: 'var(--surface-3)', duration: duration.press, ease: ease.snappy })
-            gsap.set(row, { zIndex: 1 })
-          },
-          onDrag() {
-            // Compare the dragged row's leading edge (not its center) with each neighbour's middle:
-            // the center can never pass the last row's middle inside the list bounds, so the
-            // last slot was unreachable (e.g. two exercises could not swap).
-            const top = slots[from].top + this.y
-            const bottom = top + slots[from].height
-            let next = from
-            slots.forEach((slot, i) => {
-              if (i === from) return
-              const mid = slot.top + slot.height / 2
-              if (i < from && top < mid) next = Math.min(next, i)
-              if (i > from && bottom > mid) next = Math.max(next, i)
-            })
-            if (next === target) return
-            target = next
-            rows.forEach((other, i) => {
-              if (i === from) return
-              const shift = i >= target && i < from ? slots[from].height : i <= target && i > from ? -slots[from].height : 0
-              gsap.to(other, { y: shift, duration: reduced ? 0 : duration.base, ease: ease.soft })
-            })
-          },
-          onRelease() {
-            gsap.to(row, { scale: 1, backgroundColor: 'transparent', duration: duration.fast, ease: ease.snappy })
-            // Settle into the slot, then commit the order and clear every transform
-            const slotY = target === from ? 0 : slots[target].top - slots[from].top + (target > from ? slots[target].height - slots[from].height : 0)
-            gsap.to(row, {
-              y: slotY,
-              duration: reduced ? 0 : duration.fast,
-              ease: ease.snappy,
-              onComplete: () => {
-                gsap.set(rows, { clearProps: 'transform,zIndex,backgroundColor' })
-                if (target !== from) {
-                  updateDraft((d) => moveExercise(d, from, target))
-                  setMoved(`${draft.exercises[from].name} moved to position ${target + 1}`)
-                }
-              },
-            })
-          },
-        })
-      })
+  useDragReorder({
+    listRef,
+    enabled: editMode,
+    orderKey: draft.exercises.map((e) => e.exerciseId).join(),
+    reduced,
+    onDrop: (from, to) => {
+      updateDraft((d) => moveExercise(d, from, to))
+      setMoved(`${draft.exercises[from].name} moved to position ${to + 1}`)
     },
-    { dependencies: [editMode, draft.exercises.map((e) => e.exerciseId).join(), reduced], scope: listRef, revertOnUpdate: true },
-  )
+  })
 
   // revertOnUpdate (above) kills the previous Draggables on every reorder, so no stale closure survives
   return (
