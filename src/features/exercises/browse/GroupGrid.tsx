@@ -9,10 +9,12 @@ interface Props {
   /** First activities of the CARDIO box, e.g. "Running · Walking · Hiking · +7". */
   cardioPreview?: string
   onOpen: (tile: Tile) => void
+  /** Exercises sheet: the full-width YOURS box after the last group (spec 18 §6.2.1). */
+  yours?: { count: number; line: string; archived: number; onOpen: () => void }
 }
 
 /** The group boxes (spec 13 §6.1.4): all groups at once, fixed order, no sideways scrolling. */
-export function GroupGrid({ tiles, mode, cardioPreview, onOpen }: Props) {
+export function GroupGrid({ tiles, mode, cardioPreview, onOpen, yours }: Props) {
   return (
     <section aria-label="Muscle groups">
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-(--stack-gap) medium:[container-type:inline-size]">
@@ -56,6 +58,26 @@ export function GroupGrid({ tiles, mode, cardioPreview, onOpen }: Props) {
             </li>
           )
         })}
+        {yours ? (
+          <li className="col-span-full">
+            <button
+              type="button"
+              data-browse-id="yours"
+              aria-label={`Your exercises, ${yours.count}${yours.archived > 0 ? `, ${yours.archived} archived` : ''}`}
+              onClick={yours.onOpen}
+              style={{ '--press-scale': 0.98 } as CSSProperties}
+              className="pressable flex min-h-18 w-full items-center justify-between gap-3 rounded-l bg-surface-2 px-(--card-pad-compact) py-3 text-left hover:bg-surface-3 active:bg-surface-3"
+            >
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="type-display-xs text-text-hi">YOURS</span>
+                <span className="type-body-s truncate text-text-low">{yours.line}</span>
+              </span>
+              <span className="flex w-6 shrink-0 flex-col items-center">
+                <span className={`type-label ${yours.count === 0 ? 'text-text-low' : 'text-text-mid'}`}>{yours.count}</span>
+              </span>
+            </button>
+          </li>
+        ) : null}
       </ul>
     </section>
   )

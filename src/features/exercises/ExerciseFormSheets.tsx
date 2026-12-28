@@ -57,8 +57,10 @@ function useArchivedOwn(): [CatalogExercise[], () => void] {
 function useLeave(fallback?: { sheet: 'exercise'; param: string }) {
   const { openSheet, closeSheet } = useShell()
   const origin = useSheetOrigin()
-  return useCallback(() => {
-    if (origin) openOrigin(openSheet, origin)
+  return useCallback((createdId?: string) => {
+    // YOURS highlights the row of a freshly created exercise (spec 18 S2)
+    if (origin && createdId && origin.sheet === 'exercises' && origin.search?.includes('view=yours')) openOrigin(openSheet, { ...origin, search: `${origin.search}&created=${createdId}` })
+    else if (origin) openOrigin(openSheet, origin)
     else if (fallback) openSheet(fallback.sheet, fallback.param)
     else closeSheet()
   }, [origin, openSheet, closeSheet, fallback])
@@ -131,10 +133,10 @@ export function ExerciseNewSheet(_props: SheetProps) {
         existingNames={ownNames}
         archivedOwn={archivedOwn}
         onRestoreIt={restoreIt}
-        onCancel={leave}
+        onCancel={() => leave()}
         onCreated={(exercise) => {
           announce(`Created ${exercise.name}`)
-          leave()
+          leave(exercise.id)
         }}
       />
     </div>
@@ -209,7 +211,7 @@ export function ExerciseEditSheet({ params }: SheetProps) {
           existingNames={ownNames}
           archivedOwn={archivedOwn.filter((a) => a.id !== id)}
           onRestoreIt={restoreIt}
-          onCancel={leave}
+          onCancel={() => leave()}
           edit={{
             exercise,
             usage,
