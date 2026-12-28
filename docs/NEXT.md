@@ -1,13 +1,12 @@
 # MOVA – Status & next steps
 
-Last updated: 2026-12-23. Read this first when picking the project back up.
+Last updated: 2026-12-28. Read this first when picking the project back up.
 
 ## Working rules (user, 2026-12-22, binding)
 
 - **"Desktop" in MOVA means the web app in a browser on a large screen** (spec 15). It never means the user's Windows desktop.
 - **Write nothing outside the project folder** (the `mova` folder on the Desktop): no folders on the Desktop, no worktrees, builds, screenshots or scripts next to the repo or in system temp. Temporary output goes into a git-ignored folder inside the repo and is deleted when done. Every agent brief states this.
-- **No long, heavy background runs on the user's PC.** Keep agent runs short, report in between, and stop every server, browser and script when done. The user stopped the spec 15 coder after ~30 min because the PC slowed down and folders appeared on the Desktop.
-- **No browser tests on the user's PC.** The phone screenshot comparison runs on GitHub Actions (`.github/workflows/compact-check.yml`; add the feature branch to its `push` trigger). The repo is private and there is no `gh` here: the user reads the result at https://github.com/VassjaM/mova/actions and drops failure ZIPs into a folder in the repo for Claude; delete that folder afterwards, never commit it.
+- **Claude tests itself, locally** (user, 2026-12-28; replaces the GitHub Actions rule): phone check and browser tests run on the PC with Playwright (`npm run compact-check -- --ref <tag>`), so the user only looks at staging. Test browsers live in the git-ignored `.playwright-browsers/` in the repo (`npm run test:browsers`). Run narrow first (one route, `--concurrency 2-3`), stop every server and browser when done. **Anything else to install, or anything outside the project folder: ask the user explicitly first, saying what and why.**
 - **Talk to the user in German**; code, commits and docs stay English.
 
 ## Where we are
@@ -45,13 +44,13 @@ MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15).
 
 ### In progress (resume here, state of 2026-12-23)
 **1.6.1 = spec 17 review fixes**, branch `feature/review-fixes` (all coded, reviewed, pushed; not yet on staging):
-1. [ ] **Phone check is red** on both runs (latest commit "docs: review 17 review fixes"). Spec 17 expects no differences; likely a false alarm from the intended extra screen-reader element on the login page (`<p role="status" class="sr-only">`). The user downloads the `compact-check-failures` artifact into `candidate/` (never commit, delete afterwards); Claude analyses it, fixes the code or the checker, pushes, until green.
+1. [x] Phone check (local, 2026-12-28): 0 differing pixels; the two markup differences (login live region, "@hana-h") are intended and accepted by the user. GitHub Actions workflow removed.
 2. [ ] User runs in the Supabase SQL Editor: smoke test (`supabase/snippets/smoke_test_all_in_one.sql`, UUIDs only in the editor, `<MONDAY>` = Monday of the current week, "Run without RLS") → migration `supabase/migrations/20261223001100_exercise_progress_bw_once.sql` → smoke test again. All PASS (incl. EP1–EP3). Independent of the phone check.
 3. [ ] Merge into `staging` (`--no-ff`), push; send the user the iPhone/desktop checklist (`docs/reviews/17-review-fixes-review.md`, spec 17 §4).
-4. [ ] After the user's OK: release **1.6.1** (per `CLAUDE.md`), update this file and `docs/decisions.md`, remove `feature/review-fixes` from `compact-check.yml` and delete the branch if the user wants.
+4. [ ] After the user's OK: release **1.6.1** (per `CLAUDE.md`), update this file and `docs/decisions.md`, delete the branch if the user wants.
 
 **1.7.0 = spec 18 Me → EXERCISES (bento tiles + manage own exercises)**: spec and mockup **approved by the user** (2026-12-23; Q1–Q4 as recommended, Q5 dropped). `docs/specs/18-me-exercises.md` and `docs/design/18-me-exercises-mock.html` are still **untracked** on this PC: commit them first thing on the new branch.
-5. [ ] After 1.6.1: branch `feature/me-exercises` from `staging`, commit spec + mockup, `compact-check.yml` → this branch with `--ref v1.6.1` (Me changes on phones on purpose: expect and check those differences), build per spec 18 §14 with the coder (one step per run), advisor review, migration `20261223001200_manage_own_exercises.sql`, staging test, release 1.7.0. Cardio extras and further Blobatar work were removed from the list by the user (2026-12-23); bring them back only if the user asks.
+5. [ ] After 1.6.1: branch `feature/me-exercises` from `staging`, commit spec + mockup, run the phone check locally with `--ref v1.6.1` (Me changes on phones on purpose: expect and check those differences), build per spec 18 §14 with the coder (one step per run), advisor review, migration `20261223001200_manage_own_exercises.sql`, staging test, release 1.7.0. Cardio extras and further Blobatar work were removed from the list by the user (2026-12-23); bring them back only if the user asks.
 
 ### Wrapped 2027
 - [ ] New look for the 2027 edition (animations, colours, slides, small delights), plus cardio in Wrapped (spec 12 §21.2). Rules and workflow in `docs/wrapped-guide.md`. Plan it as its own spec well before 1 Dec 2027.
@@ -69,7 +68,7 @@ MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15).
 - Forgotten password = SQL reset (`supabase/snippets/reset_password.sql`) until MOVA has its own domain + SMTP.
 - Multiple splits with one active would need a new table; only if really wanted.
 
-**Note for Claude when resuming:** pick the next topic with the user from the lists above. Every feature goes advisor spec → user answers → coder → review → phone check on GitHub Actions (add the branch to `compact-check.yml`) → staging (iPhone and desktop test) → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
+**Note for Claude when resuming:** pick the next topic with the user from the lists above. Every feature goes advisor spec → user answers → coder → review → local phone check by Claude (`npm run compact-check -- --ref <last tag>`) → staging (iPhone and desktop test) → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
 
 ## How to resume with Claude
 

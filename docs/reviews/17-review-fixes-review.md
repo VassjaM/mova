@@ -45,6 +45,16 @@
 | N6 | `chartData.test.ts` | Tests `recordPointId` with hand-made points only | Add one case through `pointsFor`: row 1 with `best_e1rm_kg: null`, row 2 with a value → `recordPointId(pointsFor(rows, 'strength'), 'strength', rows[0].workout_id) === rows[1].workout_id` | It pins the real R07-N3 path (row vs. point baseline) end to end |
 | N7 | `LoginPage.tsx:112-113` | Two blank lines before `return` | One blank line | Tidiness |
 
+## Phone check (2026-12-28, run locally)
+
+`npm run compact-check -- --ref v1.6.0`, all 20 routes × 4 phone viewports × WebKit + Chromium (160 combinations), run by Claude on the PC.
+
+- **0 differing pixels** on every route.
+- **Two markup differences, both intended by spec 17 and accepted by the user (2026-12-28):**
+  1. `login`: the always-mounted `<p role="status" class="sr-only">` (2.7, S1). It is empty without a notice and draws nothing.
+  2. `crew`, `crew-member`: the mock member `hana-h` has no display name, so it now reads "@hana-h" (R08-N3). Spec 17 §1 assumed every mock member has a display name.
+- No other differences. The two GitHub Actions runs were red for exactly these two reasons.
+
 ## SQL-Ablauf (Q3)
 
 1. Smoke-Test mit den 4 UUIDs und `<MONDAY>` ausfüllen und **vor** der Migration ausführen: alles PASS, auch EP1–EP3. Falls EP1 nur an der Schreibweise scheitert, den Text aus der Ausgabe übernehmen.
