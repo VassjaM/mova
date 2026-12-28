@@ -1,4 +1,5 @@
-import { type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Draggable } from 'gsap/Draggable'
 import { gsap, useGSAP } from '../lib/gsap'
 import { duration, ease, sequence } from '../lib/motion'
@@ -12,7 +13,7 @@ interface Options {
   listRef: RefObject<HTMLElement | null>
   /** Edit mode (or busy = false): when false no Draggable exists. */
   enabled: boolean
-  /** Row ids joined; a change recreates the Draggables (revertOnUpdate), so no stale closure survives. */
+  /** Row ids joined; a change recreates the Draggables (revertOnUpdate). */
   orderKey: string
   reduced: boolean
   /** Called after the drop has settled and every transform is cleared; only when `to !== from`. */
@@ -21,6 +22,13 @@ interface Options {
 
 /** Drag to reorder with a grip handle (spec 19 §2.2.4). The ↑ / ↓ buttons stay the alternative. */
 export function useDragReorder({ listRef, enabled, orderKey, reduced, onDrop }: Options) {
+  // The Draggables outlive many renders (they only rebuild on enabled / orderKey / reduced), so
+  // they must call the newest onDrop, never the one from the render that created them.
+  const dropRef = useRef(onDrop)
+  useLayoutEffect(() => {
+    dropRef.current = onDrop
+  })
+
   useGSAP(
     () => {
       const list = listRef.current
@@ -75,8 +83,10 @@ export function useDragReorder({ listRef, enabled, orderKey, reduced, onDrop }: 
               duration: reduced ? 0 : duration.fast,
               ease: ease.snappy,
               onComplete: () => {
+                // Clear first, then commit in the same task: no frame can paint the old order, and
+                // the Draggables rebuilt by the commit start on rows without transforms.
                 gsap.set(rows, { clearProps: 'transform,zIndex,backgroundColor' })
-                if (target !== from) onDrop(from, target)
+                if (target !== from) flushSync(() => dropRef.current(from, target))
               },
             })
           },
