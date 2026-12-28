@@ -24,7 +24,7 @@ import { GroupGrid } from './browse/GroupGrid'
 import { GroupHeader } from './browse/GroupHeader'
 import { SearchIcon } from './browse/SearchIcon'
 import { HOME_VIEW, useBrowseView } from './browse/useBrowseView'
-import { LazyCreateExerciseForm } from './createFormLoader'
+import { LazyExerciseForm } from './exerciseFormLoader'
 import { useFavourites } from './favourites'
 import { forgetPickerMemory, readPickerMemory, writePickerMemory } from './pickerMemory'
 import { StartFrom } from './StartFrom'
@@ -311,7 +311,7 @@ export function ExercisePicker({ userId, mode, existingIds = NO_IDS, existingLab
 
       {creating ? (
         <Suspense fallback={<div className="h-48 rounded-m bg-surface-2" aria-busy="true" />}>
-          <LazyCreateExerciseForm
+          <LazyExerciseForm
             userId={userId}
             initialName={query.trim()}
             groups={groups}
