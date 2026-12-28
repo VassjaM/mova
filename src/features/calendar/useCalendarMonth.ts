@@ -61,6 +61,8 @@ export function useCalendarMonth(userId: string, month: string, isCurrentMonth: 
 
   useEffect(() => {
     if (months.has(monthKey(userId, month))) return
+    // Loads from the network (or a lazy chunk) and sets state from the answer: the effect syncs with an external system.
+    // oxlint-disable-next-line react/set-state-in-effect
     void load()
   }, [userId, month, load])
 

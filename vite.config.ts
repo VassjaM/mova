@@ -19,9 +19,9 @@ export default defineConfig({
         // Vendor groups: smaller entry chunk, and unchanged libraries stay cached across deploys (spec 10 §3.3)
         codeSplitting: {
           groups: [
-            { name: 'react', test: /node_modules[\/](react|react-dom|react-router|scheduler)[\/]/ },
-            { name: 'supabase', test: /node_modules[\/]@supabase[\/]/ },
-            { name: 'gsap', test: /node_modules[\/](@gsap[\/]|gsap[\/](?!Draggable|MorphSVGPlugin))/ },
+            { name: 'react', test: /node_modules\/(react|react-dom|react-router|scheduler)\// },
+            { name: 'supabase', test: /node_modules\/@supabase\// },
+            { name: 'gsap', test: /node_modules\/(@gsap\/|gsap\/(?!Draggable|MorphSVGPlugin))/ },
           ],
         },
       },

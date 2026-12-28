@@ -43,6 +43,8 @@ export function useStats(userId: string, today: string) {
   const [failed, setFailed] = useState(false)
   const refresh = useCallback(async () => setFailed(!(await loadStats(userId, today))), [userId, today])
   useEffect(() => {
+    // Loads from the network (or a lazy chunk) and sets state from the answer: the effect syncs with an external system.
+    // oxlint-disable-next-line react/set-state-in-effect
     void refresh()
     return onWorkoutSaved(() => void refresh())
   }, [refresh])

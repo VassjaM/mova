@@ -83,7 +83,7 @@ export function FocusSection() {
   const [run, setRun] = useState(0)
   const [count, setCount] = useState<3 | 4>(3)
   const [tap, setTap] = useState(false)
-  const today = new Date().toISOString().slice(0, 10)
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
   const [draftDate, setDraftDate] = useState(addDays(weekStartOf(today), -2))
   const [nowDate, setNowDate] = useState(today)
 

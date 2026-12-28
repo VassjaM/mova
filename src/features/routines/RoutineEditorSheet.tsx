@@ -29,6 +29,8 @@ interface Edit {
 const unsaved = new Map<string, Edit>()
 
 /** Forgets the unsaved edits of a routine that was deleted elsewhere (the routines sheet). */
+// Exported for RoutinesSheet (deletes forget unsaved edits); moving it out would change how the editor chunk loads. Fast Refresh only.
+// oxlint-disable-next-line react/only-export-components
 export const clearUnsavedEdit = (id: string): void => void unsaved.delete(id)
 
 const Icon = ({ path }: { path: string }) => (
