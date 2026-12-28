@@ -95,7 +95,7 @@ This is the coder's deviation. The card text says "You can only discard it", but
 
 ### Nice-to-have
 
-- **N1 – One swipe recognizer.** The pager still has its own copy of the state machine that now lives in `useHorizontalSwipe.ts`. Move the pager onto the hook the next time you touch `Pager.tsx` (phase 8 at the latest). Until then, add a one-line comment in `Pager.tsx` that points to the hook, so constant changes reach both.
+- **N1 – One swipe recognizer.** (**Done in 1.8.0, spec 19.**) The pager still has its own copy of the state machine that now lives in `useHorizontalSwipe.ts`. Move the pager onto the hook the next time you touch `Pager.tsx` (phase 8 at the latest). Until then, add a one-line comment in `Pager.tsx` that points to the hook, so constant changes reach both.
 - **N2 – Another user's draft is overwritten on START.** `StartSheet.tsx:29` → `draft.ts:198`. After an involuntary sign-out, user A's draft stays on the device (§10.4). If user B logs in there and taps START, `saveDraft` replaces it without a trace. Before writing, move a foreign draft to `mova.workoutDraft.broken` (or a per-user key), following the "never silently delete user data" rule of §10.1.
 - **N3 – Flush after a successful save.** `outbox.ts:187-191`. §10.3 step 4 lists "after any successful save" as a flush trigger. Call `void flushOutbox(item.userId)` after `savedListeners`, so older pending items follow at once.
 - **N4 – Check the status before the error code.** `outbox.ts:195`:

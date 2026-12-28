@@ -33,8 +33,9 @@ Released to production (https://mova-vm.vercel.app):
 | Desktop (**v1.6.0**) | Own layouts for large screens: Crew summary column + list, Me two-column stats + SETUP column, 560 px side sheet with 3 box columns, centred workout / summary / auth, Wrapped as a story card with ‹ › and keyboard hint, your blob at the bottom of the sidebar, hover states, eye-follow and crew-play fixes. Phones pixel-identical to 1.5.0 (CI check) | `specs/15-desktop.md` | `reviews/15-…` |
 | Review fixes (**v1.6.1**) | Late login notice announced and faded in, sign-up shake on every wrong code, gold record point and PR tag fixes, bodyweight volume from the body weight of the date (`exercise_progress` reads it once), "@username" in Crew without a display name, tag change without a jump. Tests now run locally by Claude (Playwright) | `specs/17-review-fixes.md` | `reviews/17-…` |
 | Me exercises (**v1.7.0**) | Me → EXERCISES as LATEST card + FAVOURITES / YOURS / ALL EXERCISES tiles and + NEW (no chips, no long list); YOURS view in the Exercises sheet (own + archived); New / Edit exercise sheets with radio tiles; type change and delete only while never logged (server-enforced); RESTORE IT on archived name clashes | `specs/18-me-exercises.md` | `reviews/18-…` |
+| Polish (**v1.8.0**) | Drag to reorder (grip ⋮⋮) in the routine editor and the split, ↑ / ↓ stay; one swipe recognizer for pager, workout screen and Wrapped; RESTORE IT also after a server duplicate on an archived name not loaded yet; 0 lint warnings; local behaviour checks (`npm run behaviour-check`) | `specs/19-polish.md` | `reviews/19-…` |
 
-Releases: semantic versions with git tags (`v1.0.0` … `v1.7.0`). Rule in `CLAUDE.md`.
+Releases: semantic versions with git tags (`v1.0.0` … `v1.8.0`). Rule in `CLAUDE.md`.
 
 Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261223001200_manage_own_exercises` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
 
@@ -42,14 +43,14 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.7.0** is live (2026-12-28) = Me → EXERCISES and managing own exercises (spec 18).
+MOVA **1.8.0** is live (2026-12-28) = polish: drag reorder, one swipe recognizer, lint (spec 19).
 
 ### Next (resume here, state of 2026-12-28)
-**1.7.0 = spec 18** released 2026-12-28 after the user's iPhone and desktop test on staging.
+**1.8.0 = spec 19** released 2026-12-28 after the user's staging test. No migration.
 
 **Queue (user, 2026-12-28), in this order:**
-1. [ ] **Spec 19 – polish**: review 18 N10 (server 23505 on an archived name not loaded yet → archived text + RESTORE IT), drag reorder in the split and routine editor (↑ / ↓ buttons stay as the button alternative), pager onto `useHorizontalSwipe` (review 06 N1), remaining oxlint warnings. Release 1.8.0 (MINOR, drag is a feature).
-2. [ ] **Spec 20 – public showcase + README**: a public part of the web app without login (no Supabase calls, made-up data that lives only there) that shows the nicest designs, animations and features, aimed at recruiters, with links to the MOVA start page / login. Inspired by `/dev/ui`, but built as a showcase, not a dev tool. Then a much better GitHub README that shows the app.
+1. [x] **Spec 19 – polish** (released as 1.8.0): review 18 N10 (server 23505 on an archived name not loaded yet → archived text + RESTORE IT), drag reorder in the split and routine editor (↑ / ↓ buttons stay as the button alternative), pager onto `useHorizontalSwipe` (review 06 N1), remaining oxlint warnings. Release 1.8.0 (MINOR, drag is a feature).
+2. [ ] **Spec 20 – public showcase + README** – spec approved 2026-12-28 (v2, on branch `feature/showcase`: dashboard instead of Wrapped, author texts, publish-readiness audit). **Build later – user 2026-12-28: not now, start only when the user says so.**: a public part of the web app without login (no Supabase calls, made-up data that lives only there) that shows the nicest designs, animations and features, aimed at recruiters, with links to the MOVA start page / login. Inspired by `/dev/ui`, but built as a showcase, not a dev tool. Then a much better GitHub README that shows the app.
 
 Dropped by the user (2026-12-28), bring back only if asked: review 18 N9, N11, N14, N17; Wrapped swipe-down + JSON validator; Dynamic Type / apple-touch-icon / link preview image; gold accent tuning; the `.env.example` comment.
 
