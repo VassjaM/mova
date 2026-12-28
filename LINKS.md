@@ -30,6 +30,8 @@ Current status and next steps: [docs/NEXT.md](docs/NEXT.md).
 | Weekly goal | `/today/goal` | `/today/goal` | Sheet: set, change or remove the weekly workout goal (also from Me) |
 | Training calendar | `/today/calendar` | `/today/calendar` | Sheet: month grid with trained days and goal weeks; also `/me/calendar`; `?m=2026-12` opens a month |
 | Exercise detail | `/me/exercise/<id>` | `/me/exercise/<id>` | Sheet: records, progress chart and history of one exercise; own exercises can be edited and archived |
+| New exercise | `/me/exercise-new` | `/me/exercise-new` | Sheet: create an own exercise (name, type, muscle group as tiles); `?name=`, `?group=`, `?kind=` prefill it. No entry point yet (spec 18 step 4), open by URL |
+| Edit exercise | `/me/exercise-edit/<id>` | `/me/exercise-edit/<id>` | Sheet: edit an own exercise (type only while never logged) with MANAGE: archive, restore, delete while never logged. No entry point yet (spec 18 step 4), open by URL |
 | Exercises | `/me/exercises` | `/me/exercises` | Sheet: browse all exercises by muscle group, favourites (star), archived; a row opens the exercise detail |
 | Routines | `/me/routines` | `/me/routines` | Sheet: optional saved exercise lists, your split and templates |
 | Routine editor | `/me/routine/<id>` | `/me/routine/<id>` | Sheet: edit a routine (`new` for a new one) |
