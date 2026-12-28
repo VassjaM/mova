@@ -26,7 +26,7 @@ import { SearchIcon } from './browse/SearchIcon'
 import { HOME_VIEW, useBrowseView } from './browse/useBrowseView'
 import { LazyExerciseForm } from './exerciseFormLoader'
 import { useFavourites } from './favourites'
-import { archivedStore } from './catalog'
+import { archivedStore, fetchArchivedExercises } from './catalog'
 import { forgetPickerMemory, readPickerMemory, writePickerMemory } from './pickerMemory'
 import { StartFrom } from './StartFrom'
 import type { CatalogExercise, LastSets, MuscleGroup } from './types'
@@ -321,6 +321,7 @@ export function ExercisePicker({ userId, mode, existingIds = NO_IDS, existingLab
             groups={groups}
             existingNames={existingNames}
             archivedOwn={archivedOwn}
+            onDuplicate={() => (navigator.onLine ? fetchArchivedExercises(userId).then(() => undefined) : Promise.resolve())}
             initialGroup={createGroup}
             initialKind={createKind}
             onCancel={() => setCreating(false)}

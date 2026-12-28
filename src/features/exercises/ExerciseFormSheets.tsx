@@ -32,12 +32,15 @@ const SKELETON = <div className="h-64 rounded-m bg-surface-2" aria-busy="true" /
 const NONE: CatalogExercise[] = []
 
 /** Own archived exercises, read once when online; the name clash check and RESTORE IT need them (spec 18 M8). */
-function useArchivedOwn(userId: string): [CatalogExercise[], () => void] {
+function useArchivedOwn(userId: string): [CatalogExercise[], () => Promise<void>] {
   const archived = useCacheValue(archivedStore, userId)?.rows ?? NONE
-  const reload = useCallback(() => {
-    if (navigator.onLine) void fetchArchivedExercises(userId)
-  }, [userId])
-  useEffect(reload, [reload])
+  const reload = useCallback(
+    () => (navigator.onLine ? fetchArchivedExercises(userId).then(() => undefined) : Promise.resolve()),
+    [userId],
+  )
+  useEffect(() => {
+    void reload()
+  }, [reload])
   return [archived, reload]
 }
 
@@ -88,10 +91,15 @@ export function ExerciseNewSheet(_props: SheetProps) {
   const origin = useSheetOrigin()
   const leave = useLeave()
   const catalog = useCatalog(userId)
-  const [archivedOwn] = useArchivedOwn(userId)
+  const [archivedOwn, reloadArchived] = useArchivedOwn(userId)
   const [restoreError, setRestoreError] = useState<string>()
   const restoreIt = useRestoreIt(userId, setRestoreError)
   const search = useLocation().search
+  // A duplicate may come from another device: the catalog reload covers an active one, the archived read an archived one
+  const onDuplicate = async () => {
+    catalog.reload()
+    await reloadArchived()
+  }
 
   const query = useMemo(() => new URLSearchParams(search), [search])
   const initialKind = (KINDS.includes(query.get('kind') ?? '') ? query.get('kind') : 'weighted') as ExerciseKind
@@ -121,6 +129,7 @@ export function ExerciseNewSheet(_props: SheetProps) {
         existingNames={ownNames}
         archivedOwn={archivedOwn}
         onRestoreIt={restoreIt}
+        onDuplicate={onDuplicate}
         onCancel={() => leave()}
         onCreated={(exercise) => {
           announce(`Created ${exercise.name}`)
@@ -141,10 +150,15 @@ export function ExerciseEditSheet({ params }: SheetProps) {
   const leave = useLeave({ sheet: 'exercise', param: id })
   const online = useOnline()
   const catalog = useCatalog(userId)
-  const [archivedOwn] = useArchivedOwn(userId)
+  const [archivedOwn, reloadArchived] = useArchivedOwn(userId)
   const [restoreError, setRestoreError] = useState<string>()
   const restoreIt = useRestoreIt(userId, setRestoreError)
   const { byExercise, refresh } = useRecords(userId)
+  // Same as in the new sheet: refresh what the clash check knows after a server duplicate
+  const onDuplicate = async () => {
+    catalog.reload()
+    await reloadArchived()
+  }
   const draft = useDraft(userId)
   const outbox = useOutbox()
   const routines = useCacheValue(routinesStore, userId)?.routines ?? []
@@ -203,6 +217,7 @@ export function ExerciseEditSheet({ params }: SheetProps) {
           existingNames={ownNames}
           archivedOwn={archivedOwn.filter((a) => a.id !== id)}
           onRestoreIt={restoreIt}
+          onDuplicate={onDuplicate}
           onCancel={() => leave()}
           edit={{
             exercise,
