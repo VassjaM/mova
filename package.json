@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "compact-check": "node scripts/compact-check/run.mjs",
     "desktop-shots": "node scripts/compact-check/desktop.mjs",
+    "behaviour-check": "node scripts/compact-check/behaviour.mjs",
     "bundle-size": "node scripts/compact-check/bundle.mjs",
     "test:browsers": "node scripts/compact-check/install-browsers.mjs"
   },
