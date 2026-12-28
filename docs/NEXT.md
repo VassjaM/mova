@@ -47,7 +47,6 @@ MOVA **1.7.0** is live (2026-12-28) = Me → EXERCISES and managing own exercise
 ### Next (resume here, state of 2026-12-28)
 **1.7.0 = spec 18** released 2026-12-28 after the user's iPhone and desktop test on staging.
 - [ ] Open from review 18 (not done in 1.7.0): N9 focus after ‹ GROUPS when a view was opened straight from Me, N10 `useArchivedOwn` reload unused, N11 "‹ ME" in New exercise opened from Me, N14 tiles under a wide card on narrow medium, N17 offline notes as live regions.
-- [ ] Lazy form chunks are about +6 kB gzip over the old CreateExerciseForm chunk (spec 18 §16 budget +3 kB; advisor suggested ≤ +4.5 kB, Claude recommends ≤ +6.5 kB): user decision still open. Entry +1.44 kB is within budget.
 
 No feature is queued. Pick the next topic with the user from the lists below.
 
