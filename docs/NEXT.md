@@ -31,8 +31,9 @@ Released to production (https://mova-vm.vercel.app):
 | Exercise browsing (**v1.4.0**) | Picker with FAVOURITES, MOST USED and muscle-group boxes; private favourites (`exercise_favourites`); Me with 5 latest exercises + Exercises sheet, SETUP block, gear → Settings; LOG CARDIO quick buttons + ALL ACTIVITIES | `specs/13-exercise-browsing.md` | `reviews/13-…` |
 | Living Blobatars (**v1.5.0**) | Blob next to TODAY, on Me, Settings, summary, Welcome, Crew rows and the member sheet; short happy/wink moments, sleepy after 7+ days; tap reactions; crew play scenes (glance, wink, wow, giggle) with no data input; eyes follow the mouse; Settings → DISPLAY → Animated blobs | `specs/16-blobatars.md` | `reviews/16-…` |
 | Desktop (**v1.6.0**) | Own layouts for large screens: Crew summary column + list, Me two-column stats + SETUP column, 560 px side sheet with 3 box columns, centred workout / summary / auth, Wrapped as a story card with ‹ › and keyboard hint, your blob at the bottom of the sidebar, hover states, eye-follow and crew-play fixes. Phones pixel-identical to 1.5.0 (CI check) | `specs/15-desktop.md` | `reviews/15-…` |
+| Review fixes (**v1.6.1**) | Late login notice announced and faded in, sign-up shake on every wrong code, gold record point and PR tag fixes, bodyweight volume from the body weight of the date (`exercise_progress` reads it once), "@username" in Crew without a display name, tag change without a jump. Tests now run locally by Claude (Playwright) | `specs/17-review-fixes.md` | `reviews/17-…` |
 
-Releases: semantic versions with git tags (`v1.0.0` … `v1.6.0`). Rule in `CLAUDE.md`.
+Releases: semantic versions with git tags (`v1.0.0` … `v1.6.1`). Rule in `CLAUDE.md`.
 
 Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261223001100_exercise_progress_bw_once` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
 
@@ -40,23 +41,18 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15).
+MOVA **1.6.1** is live (2026-12-28) = review fixes (spec 17).
 
-### In progress (resume here, state of 2026-12-23)
-**1.6.1 = spec 17 review fixes**, branch `feature/review-fixes` (all coded, reviewed, pushed; not yet on staging):
-1. [x] Phone check (local, 2026-12-28): 0 differing pixels; the two markup differences (login live region, "@hana-h") are intended and accepted by the user. GitHub Actions workflow removed.
-2. [x] Supabase (2026-12-28): smoke test → migration `20261223001100_exercise_progress_bw_once.sql` → smoke test, all 62 PASS both times (W3 and EP2 fixed in the smoke test itself).
-3. [x] Merge into `staging` (`--no-ff`), push; send the user the iPhone/desktop checklist (`docs/reviews/17-review-fixes-review.md`, spec 17 §4).
-4. [ ] After the user's OK: release **1.6.1** (per `CLAUDE.md`), update this file and `docs/decisions.md`, delete the branch if the user wants.
+### Next (resume here, state of 2026-12-28)
+**1.6.1 = spec 17 review fixes**: released 2026-12-28 after the user's staging test.
 
 **1.7.0 = spec 18 Me → EXERCISES (bento tiles + manage own exercises)**: spec and mockup **approved by the user** (2026-12-23; Q1–Q4 as recommended, Q5 dropped). `docs/specs/18-me-exercises.md` and `docs/design/18-me-exercises-mock.html` are still **untracked** on this PC: commit them first thing on the new branch.
-5. [ ] After 1.6.1: branch `feature/me-exercises` from `staging`, commit spec + mockup, run the phone check locally with `--ref v1.6.1` (Me changes on phones on purpose: expect and check those differences), build per spec 18 §14 with the coder (one step per run), advisor review, migration `20261223001200_manage_own_exercises.sql`, staging test, release 1.7.0. Cardio extras and further Blobatar work were removed from the list by the user (2026-12-23); bring them back only if the user asks.
+1. [ ] Branch `feature/me-exercises` from `staging`, commit spec + mockup, run the phone check locally with `--ref v1.6.1` (Me changes on phones on purpose: expect and check those differences), build per spec 18 §14 with the coder (one step per run), advisor review, migration `20261223001200_manage_own_exercises.sql`, staging test, release 1.7.0. Cardio extras and further Blobatar work were removed from the list by the user (2026-12-23); bring them back only if the user asks.
 
 ### Wrapped 2027
 - [ ] New look for the 2027 edition (animations, colours, slides, small delights), plus cardio in Wrapped (spec 12 §21.2). Rules and workflow in `docs/wrapped-guide.md`. Plan it as its own spec well before 1 Dec 2027.
 
 ### Small improvements from earlier reviews
-- [ ] Review fixes (spec 17, 1.6.1): see "In progress" above.
 - [ ] Drag reorder for split and routine editor (today ↑ / ↓ buttons only).
 - [ ] Wrapped swipe-down to close; build-time JSON validator for Wrapped (spec 09 §21).
 - [ ] Dynamic Type support; optional `apple-touch-icon`; link preview image for the start page (spec 11 Q8).
