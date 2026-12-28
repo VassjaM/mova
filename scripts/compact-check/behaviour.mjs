@@ -371,6 +371,23 @@ async function reorderPart(chromiumBrowser, webkitBrowser, base) {
     }
   }
   {
+    // D1b: an edit made before a drag must survive the drop (the drop callback must not be stale)
+    const state = newState()
+    const { page, context, cdp } = await open(chromiumBrowser, editorUrl, state)
+    try {
+      await page.getByRole('button', { name: `More sets of ${EX[0]}` }).click()
+      await page.locator('dialog[open] input').first().fill('Push day')
+      await sleep(200)
+      await dragRow(page, cdp, 1, 0)
+      const names = await rowNames(page)
+      const name = await page.locator('dialog[open] input').first().inputValue()
+      const sets = await page.locator('dialog[open]').getByRole('group', { name: `Planned sets of ${EX[0]}` }).innerText()
+      log(names[0] === EX[1] && names[1] === EX[0] && name === 'Push day' && /4/.test(sets), 'D1b edit then drag keeps the edit', `${names.slice(0, 2).join(' | ')} / "${name}" / sets "${sets.replace(/\s+/g, ' ')}"`)
+    } finally {
+      await context.close()
+    }
+  }
+  {
     const state = newState()
     const { page, context, cdp } = await open(chromiumBrowser, editorUrl, state)
     try {
@@ -546,26 +563,29 @@ async function motionChecks(browser, base, open, editorUrl) {
     const settled = frames.at(-1).order !== old && !frames.at(-1).inline
     log(firstDrag >= 0 && flash === 0 && settled, `D10 no old-order frame after the drop (${label})`, `${frames.length} frames, ${flash} flash frames`)
   }
-  {
-    const { page, context, cdp } = await openTouch(browser, base, { url: '/workout/overview', draft: true })
-    try {
-      await editButton(page).click()
-      await sleep(400)
-      await sampler(page)
-      await dragRow(page, cdp, 1, 0)
-      await verdict(page, 'overview')
-    } finally {
-      await context.close()
+  // The flash depends on frame timing, so one green run proves little: three runs per list
+  for (let run = 1; run <= 3; run++) {
+    {
+      const { page, context, cdp } = await openTouch(browser, base, { url: '/workout/overview', draft: true })
+      try {
+        await editButton(page).click()
+        await sleep(400)
+        await sampler(page)
+        await dragRow(page, cdp, 1, 0)
+        await verdict(page, `overview ${run}/3`)
+      } finally {
+        await context.close()
+      }
     }
-  }
-  {
-    const { page, context, cdp } = await open(browser, editorUrl, newState())
-    try {
-      await sampler(page)
-      await dragRow(page, cdp, 0, 2)
-      await verdict(page, 'routine editor')
-    } finally {
-      await context.close()
+    {
+      const { page, context, cdp } = await open(browser, editorUrl, newState())
+      try {
+        await sampler(page)
+        await dragRow(page, cdp, 0, 2)
+        await verdict(page, `routine editor ${run}/3`)
+      } finally {
+        await context.close()
+      }
     }
   }
 }
