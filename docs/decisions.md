@@ -193,3 +193,4 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-28 – Spec 17 released as **1.6.1** (PATCH) after the user's staging test passed; migration `20261223001100_exercise_progress_bw_once` applied, smoke test 62/62 PASS before and after.
 - 2026-12-28 – Spec 18 review S8 (user): the YOURS tile's accessible name starts with the visible word ("Yours, 4 exercises, 1 archived"); spec §6.1 amended.
 - 2026-12-28 – Spec 18 released as **1.7.0** (MINOR) after the user's iPhone and desktop test on staging passed; migration `20261223001200_manage_own_exercises` applied, smoke test 74/74 PASS after it.
+- 2026-12-28 – Spec 18 §16 budget (user): lazy form + sheets chunks ≤ +6.5 kB gzip over the old CreateExerciseForm chunk (measured about +6.1 kB, prefetched after start, never on first paint); `/today` entry stays ≤ +1.5 kB (measured +1.44 kB).

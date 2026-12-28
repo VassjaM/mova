@@ -125,6 +125,8 @@ export async function openPage(browser, baseUrl, route, contextOptions, hooks = 
   await page
     .waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 })
     .catch(() => {})
+  // Routes that load data after the first paint (e.g. me-exercise) would be caught on their placeholders
+  await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 5000 }).catch(() => {})
   return { page, context, errors }
 }
 

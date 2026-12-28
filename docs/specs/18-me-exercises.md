@@ -521,7 +521,7 @@ No admin exception. `anon` cannot execute the function.
 | Chunk | Budget |
 |---|---|
 | `/today` entry (Me panel is eager, spec 10) | **≤ +1.5 kB gzip**: the new Me block (tiles, card, archived cache). No form code in the entry |
-| New lazy chunk "exercise form" (`exercise-new`, `exercise-edit`, picker inline create) | Replaces the existing lazy `CreateExerciseForm` chunk; ≤ +3 kB over it |
+| New lazy chunk "exercise form" (`exercise-new`, `exercise-edit`, picker inline create) | Replaces the existing lazy `CreateExerciseForm` chunk; ≤ +3 kB over it → **≤ +6.5 kB** (amended 2026-12-28 by the user: the form logic moved out of the entry into this lazy, prefetched code; measured about +6.1 kB) |
 | Exercises sheet, detail sheet (lazy) | ≤ +1.5 kB each |
 | No new dependency. No chunk > 500 kB |
 

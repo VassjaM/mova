@@ -79,7 +79,7 @@ const axisText = (metric: Metric, y: number, cardioMetric?: CardioMetric | null)
 /** Chart block of the exercise detail (spec 07 §4.4.2): metric, readout with ‹ ›, chart, range. */
 export function ExerciseChart({ rows, kind, today, cardioMetric }: { rows: readonly ProgressRow[]; kind: ExerciseKind; today: string; cardioMetric?: CardioMetric | null }) {
   const hasExtra = rows.some((r) => r.max_added_kg !== null && Number(r.max_added_kg) > 0)
-  const metrics = metricsFor(kind, hasExtra, cardioMetric)
+  const metrics = useMemo(() => metricsFor(kind, hasExtra, cardioMetric), [kind, hasExtra, cardioMetric])
   const [metricPick, setMetricPick] = useState<Metric | null>(null)
   const metric = metricPick && metrics.includes(metricPick) ? metricPick : metrics[0]
   const [rangePick, setRangePick] = useState<Range | null>(null)

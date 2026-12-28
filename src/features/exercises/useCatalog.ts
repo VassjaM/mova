@@ -22,17 +22,26 @@ export function useCatalog(userId: string) {
   const [failed, setFailed] = useState(false)
   const [retrying, setRetrying] = useState(false)
 
-  const refresh = useCallback(async () => {
-    const [nextCatalog, nextLast] = await Promise.all([fetchCatalog(userId), fetchLastSets(userId)])
+  // Two halves of one refresh: the network read, and putting its answer into state
+  const load = useCallback(() => Promise.all([fetchCatalog(userId), fetchLastSets(userId)]), [userId])
+  const apply = useCallback(([nextCatalog, nextLast]: Awaited<ReturnType<typeof load>>) => {
     if (nextCatalog) setCatalog(nextCatalog)
     if (nextLast) setLastSets(nextLast)
     setFailed(!nextCatalog)
     setRetrying(false)
-  }, [userId])
+  }, [])
+  const refresh = useCallback(async () => apply(await load()), [load, apply])
 
+  // An answer that arrives after unmount or a user switch is dropped instead of set on a dead component
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    let cancelled = false
+    void load().then((result) => {
+      if (!cancelled) apply(result)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [load, apply])
 
   // A create / rename / archive / delete in a sheet shows on screens that stay open behind it (Me)
   useEffect(

@@ -110,8 +110,9 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   const bottomRef = useRef<HTMLDivElement>(null)
 
   const [editing, setEditing] = useState<number | null>(null)
-  const [, setLive] = useState<Live | null>(null) // the ref holds the value; this state only re-renders
-  // The ref merges synchronous patches between renders; the state above only triggers the render
+  // Render paths read this state; event handlers read the ref, which merges two patches made in one event
+  // before React renders (state and ref always hold the same object after a change)
+  const [live, setLive] = useState<Live | null>(null)
   const liveRef = useRef<Live | null>(null)
   const [busy, setBusy] = useState(false)
   const [announce, setAnnounce] = useState('')
@@ -128,21 +129,21 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   const liveKey = ex ? `${ex.exerciseId}|${ex.sets.length}|${editing}` : ''
   const baseValues = (e: DraftExercise, edit: number | null): SetValues =>
     normalizeForExercise(e, edit !== null && e.sets[edit] ? e.sets[edit] : suggestValues(e))
-  const currentValues = (): SetValues => {
+  const valuesFrom = (source: Live | null): SetValues => {
     if (!ex) return normalizeValues('weighted', false, { reps: null, weightKg: null, addedWeightKg: null, durationSec: null })
-    return liveRef.current?.key === liveKey ? liveRef.current.values : baseValues(ex, editing)
+    return source?.key === liveKey ? source.values : baseValues(ex, editing)
   }
-  const valuesFor = (e: DraftExercise, i: number): SetValues => (i === index ? currentValues() : baseValues(e, null))
+  const valuesFor = (e: DraftExercise, i: number): SetValues => (i === index ? valuesFrom(live) : baseValues(e, null))
 
   const changeValues = (patch: Partial<SetValues>) => {
-    const next = { key: liveKey, values: { ...currentValues(), ...patch } }
+    const next = { key: liveKey, values: { ...valuesFrom(liveRef.current), ...patch } }
     liveRef.current = next
     setLive(next)
   }
   // Persist the user's values (not while editing a logged set): a reload keeps them (spec 06 §9.3)
   const settleValues = () => {
     if (editing === null && ex) {
-      const values = currentValues()
+      const values = valuesFrom(liveRef.current)
       updateDraft((d) => setPending(d, index, values))
     }
   }
@@ -196,7 +197,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
     if (!ex) return
     if (closeIfLocked()) return
     const now = new Date()
-    const values = normalizeForExercise(ex, currentValues())
+    const values = normalizeForExercise(ex, valuesFrom(liveRef.current))
     liveRef.current = null
     setLive(null)
     setJustLogged(`${ex.exerciseId}|${ex.sets.length}`)
@@ -213,7 +214,7 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
 
   const saveEdit = () => {
     if (editing === null || closeIfLocked()) return
-    const values = normalizeForExercise(ex!, currentValues())
+    const values = normalizeForExercise(ex!, valuesFrom(liveRef.current))
     if (ex!.kind === 'cardio' && !((values.durationSec ?? 0) > 0)) return // a cardio entry needs a time
     const at = editing
     setEditing(null)
@@ -566,11 +567,11 @@ export function FocusScreen({ draft, userId, sheetOpen, onOpenSheet, instantRef 
   const exCardio = ex ? cardioContext(ex) : undefined
   const holdLabel = ex
     ? exCardio
-      ? `Log entry, ${describeValues(normalizeForExercise(ex, currentValues()), ex.kind, exCardio)}`
-      : `Log set ${nextSet} of ${Math.max(target, nextSet)}, ${describeValues(normalizeForExercise(ex, currentValues()), ex.kind)}`
+      ? `Log entry, ${describeValues(normalizeForExercise(ex, valuesFrom(live)), ex.kind, exCardio)}`
+      : `Log set ${nextSet} of ${Math.max(target, nextSet)}, ${describeValues(normalizeForExercise(ex, valuesFrom(live)), ex.kind)}`
     : 'Log set'
   // If the set about to be logged is a record, the announcement says so (spec 07 §4.5)
-  const nextValues = ex ? normalizeForExercise(ex, currentValues()) : null
+  const nextValues = ex ? normalizeForExercise(ex, valuesFrom(live)) : null
   const nextBests = ex ? recordsCache?.byExercise[ex.exerciseId] : undefined
   const nextRecord = ex && nextBests && nextValues ? liveRecordSet(nextBests, [...ex.sets, nextValues], ex.kind, ex.allowsAddedWeight, ex.cardioMetric) : null
   const isNewRecord = !!(ex && nextValues && nextRecord && nextRecord.index === ex.sets.length)

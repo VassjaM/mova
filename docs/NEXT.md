@@ -46,21 +46,18 @@ MOVA **1.7.0** is live (2026-12-28) = Me → EXERCISES and managing own exercise
 
 ### Next (resume here, state of 2026-12-28)
 **1.7.0 = spec 18** released 2026-12-28 after the user's iPhone and desktop test on staging.
-- [ ] Open from review 18 (not done in 1.7.0): N9 focus after ‹ GROUPS when a view was opened straight from Me, N10 `useArchivedOwn` reload unused, N11 "‹ ME" in New exercise opened from Me, N14 tiles under a wide card on narrow medium, N17 offline notes as live regions.
-- [ ] Lazy form chunks are about +6 kB gzip over the old CreateExerciseForm chunk (spec 18 §16 budget +3 kB; advisor suggested ≤ +4.5 kB, Claude recommends ≤ +6.5 kB): user decision still open. Entry +1.44 kB is within budget.
 
-No feature is queued. Pick the next topic with the user from the lists below.
+**Queue (user, 2026-12-28), in this order:**
+1. [ ] **Spec 19 – polish**: review 18 N10 (server 23505 on an archived name not loaded yet → archived text + RESTORE IT), drag reorder in the split and routine editor (↑ / ↓ buttons stay as the button alternative), pager onto `useHorizontalSwipe` (review 06 N1), remaining oxlint warnings. Release 1.8.0 (MINOR, drag is a feature).
+2. [ ] **Spec 20 – public showcase + README**: a public part of the web app without login (no Supabase calls, made-up data that lives only there) that shows the nicest designs, animations and features, aimed at recruiters, with links to the MOVA start page / login. Inspired by `/dev/ui`, but built as a showcase, not a dev tool. Then a much better GitHub README that shows the app.
+
+Dropped by the user (2026-12-28), bring back only if asked: review 18 N9, N11, N14, N17; Wrapped swipe-down + JSON validator; Dynamic Type / apple-touch-icon / link preview image; gold accent tuning; the `.env.example` comment.
 
 ### Wrapped 2027
-- [ ] New look for the 2027 edition (animations, colours, slides, small delights), plus cardio in Wrapped (spec 12 §21.2). Rules and workflow in `docs/wrapped-guide.md`. Plan it as its own spec well before 1 Dec 2027.
+- [ ] (Remember, not now – user 2026-12-28) New look for the 2027 edition (animations, colours, slides, small delights), plus cardio in Wrapped (spec 12 §21.2). Rules and workflow in `docs/wrapped-guide.md`. Plan it as its own spec well before 1 Dec 2027.
 
 ### Small improvements from earlier reviews
-- [ ] Drag reorder for split and routine editor (today ↑ / ↓ buttons only).
-- [ ] Wrapped swipe-down to close; build-time JSON validator for Wrapped (spec 09 §21).
-- [ ] Dynamic Type support; optional `apple-touch-icon`; link preview image for the start page (spec 11 Q8).
-- [ ] Pager onto `useHorizontalSwipe` (review 06 N1); remaining oxlint warnings (`Date.now()` in GoalCard/SummaryPage, ref reads in FocusScreen, CrewPanel).
-- [ ] Gold accent `#FFC93C` may be fine-tuned (token only, `/dev/ui` gold tuner).
-- [ ] `.env.example`: add the "NEVER put the service_role / secret key" comment by hand (Claude cannot edit this file).
+- Moved into spec 19 or dropped, see the queue above.
 
 ### Known limits
 - Forgotten password = SQL reset (`supabase/snippets/reset_password.sql`) until MOVA has its own domain + SMTP.

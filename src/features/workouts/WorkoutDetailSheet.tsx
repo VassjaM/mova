@@ -3,7 +3,8 @@ import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
-import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
+import { SheetBack } from '../../components/SheetBack'
+import { useSheetOrigin } from '../../components/sheetOrigin'
 import { usePrefs } from '../../lib/prefs'
 import { removeKey } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
@@ -124,6 +125,8 @@ export function WorkoutDetailSheet({ params }: { tab: TabId; params: Record<stri
   }, [id])
 
   useEffect(() => {
+    // Loads from the network (or a lazy chunk) and sets state from the answer: the effect syncs with an external system.
+    // oxlint-disable-next-line react/set-state-in-effect
     void load()
   }, [load])
 

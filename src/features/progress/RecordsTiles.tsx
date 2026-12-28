@@ -41,7 +41,7 @@ function paceTile(row: ProgressRow, metric: CardioMetric, date: string): Tile {
   return { key: 'pace', label: 'BEST PACE', value: `${text} ${unit}`, sub: date, spoken: `Best pace, ${describeTime(Math.round(per))} per ${metric === 'km_pace' ? 'kilometre' : metric === 'm_pace100' ? '100 metres' : '500 metres'}, ${date}` }
 }
 
-export function buildTiles(rows: readonly ProgressRow[], kind: ExerciseKind, cardioMetric?: CardioMetric | null): Tile[] {
+function buildTiles(rows: readonly ProgressRow[], kind: ExerciseKind, cardioMetric?: CardioMetric | null): Tile[] {
   const sessions: Tile = { key: 'sessions', label: 'SESSIONS', value: String(rows.length), sub: '', spoken: `Sessions, ${rows.length}` }
   const date = (row: ProgressRow) => dayMonth(row.workout_date)
   if (kind === 'weighted') {

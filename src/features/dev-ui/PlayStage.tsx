@@ -54,6 +54,8 @@ export function PlayStage() {
 
   // contextSafe: scenes started from buttons or timers are killed when the stage unmounts
   const { contextSafe } = useGSAP({ scope: rootRef })
+  // contextSafe only wraps this handler; the refs are read when the event fires, not during render.
+  // oxlint-disable-next-line react/refs
   const run = contextSafe((kind: SceneKind, pair: (typeof PAIRS)[number]) => {
     const a = handle(pair.a)
     const b = handle(pair.b)
