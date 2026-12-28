@@ -73,6 +73,24 @@ export async function setSplitOrder(userId: string, ids: string[]): Promise<Rout
   return 'ok'
 }
 
+/**
+ * Optimistic split order: the new positions show at once, the server confirms. On any other
+ * result the snapshot comes back (`beforeRestore` runs first, so the UI can record the rows for a glide back).
+ */
+export async function reorderSplit(userId: string, ids: string[], beforeRestore?: () => void): Promise<RoutineResult> {
+  const snapshot = routinesStore.get(userId)
+  if (snapshot) {
+    const position = new Map(ids.map((id, i) => [id, i]))
+    routinesStore.set(userId, { ...snapshot, routines: snapshot.routines.map((r) => (position.has(r.id) ? { ...r, rotation: position.get(r.id) ?? r.rotation } : r)) })
+  }
+  const result = await setSplitOrder(userId, ids)
+  if (result !== 'ok' && snapshot) {
+    beforeRestore?.()
+    routinesStore.set(userId, snapshot)
+  }
+  return result
+}
+
 export async function deleteRoutine(userId: string, id: string): Promise<RoutineResult> {
   if (!supabase || !navigator.onLine) return 'offline'
   // 0 rows = already gone = success

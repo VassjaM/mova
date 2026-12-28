@@ -344,8 +344,6 @@ async function dragRow(page, cdp, from, to, options = {}) {
 
 const sheetTransform = (page) => page.evaluate(() => getComputedStyle(document.querySelector('dialog[open]')).transform)
 const editButton = (page) => page.locator('dialog[open]').getByRole('button', { name: 'EDIT', exact: true })
-// Split reorder is built in step 7; until then its checks report a skip instead of failing the run
-const hasGrips = async (page) => (await page.locator('dialog[open] [data-grip]').count()) > 0
 const isIdentity = (t) => t === 'none' || t === 'matrix(1, 0, 0, 1, 0, 0)'
 
 async function reorderPart(chromiumBrowser, webkitBrowser, base) {
@@ -399,17 +397,13 @@ async function reorderPart(chromiumBrowser, webkitBrowser, base) {
       await context.close()
     }
   }
-  D4: {
+  {
     const state = newState()
     state.splitDelayMs = 800
     const { page, context, cdp } = await open(chromiumBrowser, '/me/routines', state)
     try {
       await editButton(page).click()
       await sleep(400)
-      if (!(await hasGrips(page))) {
-        console.log('  SKIP D4 split reorder: grips not built yet (step 7)')
-        break D4
-      }
       const before = await rowNames(page)
       await dragRow(page, cdp, 2, 0, { steps: 24 })
       // The RPC takes 800 ms: the new order must already show
@@ -422,17 +416,13 @@ async function reorderPart(chromiumBrowser, webkitBrowser, base) {
       await context.close()
     }
   }
-  D5: {
+  {
     const state = newState()
     state.splitFails = true
     const { page, context, cdp } = await open(chromiumBrowser, '/me/routines', state)
     try {
       await editButton(page).click()
       await sleep(400)
-      if (!(await hasGrips(page))) {
-        console.log('  SKIP D5 split reorder: grips not built yet (step 7)')
-        break D5
-      }
       const before = await rowNames(page)
       await dragRow(page, cdp, 2, 0)
       await sleep(800)

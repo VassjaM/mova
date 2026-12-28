@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
 import { useReducedMotion } from '../../animations/useReducedMotion'
+import { useDragReorder } from '../../animations/useDragReorder'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
@@ -11,7 +12,7 @@ import { useCatalog } from '../exercises/useCatalog'
 import { moveItem, MAX_ROUTINES, splitOf, topGroups, type Routine } from './next'
 import { clearUnsavedEdit } from './RoutineEditorSheet'
 import { createFromTemplate, TEMPLATES, type TemplateId } from './templates'
-import { deleteRoutine, deleteRoutines, saveRoutines, setSplitOrder, useRoutines, type RoutineResult } from './useRoutines'
+import { deleteRoutine, deleteRoutines, reorderSplit, saveRoutines, useRoutines, type RoutineResult } from './useRoutines'
 
 const ERRORS: Record<Exclude<RoutineResult, 'ok'>, string> = {
   offline: "Can't change routines offline.",
@@ -26,7 +27,7 @@ const Icon = ({ path }: { path: string }) => (
     <path d={path} />
   </svg>
 )
-const ICON = { up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6' }
+const ICON = { up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01' }
 
 /** Routines and split (spec 07 §4.7). Optional: nothing elsewhere pushes the user here. */
 export function RoutinesSheet(_props: { tab: TabId; params: Record<string, string | undefined> }) {
@@ -43,6 +44,10 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
   const [busy, setBusy] = useState(false)
   const [announce, setAnnounce] = useState('')
   const rootRef = useRef<HTMLDivElement>(null)
+  const splitRef = useRef<HTMLUListElement>(null)
+  // F16 Flip for ↑ / ↓ and the glide back after a failed save. Not `pending`: that one moves focus to EDIT.
+  const moveFlip = useRef<Flip.FlipState | null>(null)
+  const focusMove = useRef<{ id: string; arrow: 'up' | 'down' } | null>(null)
   // Set just before a delete: the rows' positions for the S3 Flip, and where focus goes afterwards (null = EDIT)
   const pending = useRef<{ flip: Flip.FlipState | null; focusId: string | null } | null>(null)
   // True while a template is being created: rows that appear then get the S4 entrance
@@ -69,11 +74,26 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
     return `${r.exercises.length} ${r.exercises.length === 1 ? 'exercise' : 'exercises'}${groups ? ` · ${groups}` : ''}`
   }
 
-  const move = (from: number, to: number) => {
-    const ids = moveItem(split, from, to).map((r) => r.id)
-    setAnnounce(`${split[from].name} moved to position ${to + 1}`)
-    void run(() => setSplitOrder(userId, ids))
+  const recordRows = () => {
+    const rows = splitRef.current?.querySelectorAll('[data-row]')
+    if (rows && !reduced) moveFlip.current = Flip.getState(rows)
   }
+
+  // One move for the grip drop, ↑ and ↓. Buttons play the Flip; a drop already sits in its slot.
+  const move = (from: number, to: number, viaButton: boolean) => {
+    const ids = moveItem(split, from, to).map((r) => r.id)
+    if (viaButton) {
+      recordRows()
+      // a pressed arrow that ends up at the end of the list is disabled: the other arrow takes focus
+      if (to === 0) focusMove.current = { id: split[from].id, arrow: 'down' }
+      else if (to === split.length - 1) focusMove.current = { id: split[from].id, arrow: 'up' }
+    }
+    setAnnounce(`${split[from].name} moved to position ${to + 1}`)
+    void run(() => reorderSplit(userId, ids, recordRows))
+  }
+
+  const splitKey = split.map((r) => r.id).join()
+  useDragReorder({ listRef: splitRef, enabled: editing && !busy, orderKey: splitKey, reduced, onDrop: (from, to) => move(from, to, false) })
 
   // S3 / S4 after the data changed: rows below glide up, new rows come in one after another, then focus
   useGSAP(
@@ -85,6 +105,12 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
       const fresh = previous && enterNew.current ? routines.filter((r) => !previous.has(r.id)) : []
       const change = pending.current
       pending.current = null
+      const glide = moveFlip.current
+      moveFlip.current = null
+      if (glide) Flip.from(glide, { targets: root.querySelectorAll('[data-split-row]'), duration: duration.base, ease: ease.soft })
+      const keep = focusMove.current
+      focusMove.current = null
+      if (keep) root.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(keep.id)}"] [data-move="${keep.arrow}"]`)?.focus({ preventScroll: true })
       if (change?.flip && !reduced) Flip.from(change.flip, { targets: root.querySelectorAll('[data-flip-id]'), duration: duration.base, ease: ease.soft })
       if (fresh.length > 0) {
         enterNew.current = false
@@ -154,8 +180,20 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
   }
 
   const row = (r: Routine, index: number, inSplit: boolean) => (
-    <li key={r.id} data-flip-id={r.id} data-split-row={inSplit || undefined} className="flex flex-col border-b border-line">
+    <li key={r.id} data-flip-id={r.id} data-split-row={inSplit || undefined} data-row={inSplit || undefined} data-row-id={r.id} className="flex flex-col rounded-m border-b border-line">
       <div className="flex items-center gap-1">
+        {editing && inSplit ? (
+          <span
+            data-grip
+            data-sheet-drag-ignore
+            aria-hidden="true"
+            className="grid size-12 shrink-0 cursor-grab touch-none place-items-center text-text-low active:cursor-grabbing fine-pointer:hover:text-text-mid"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+              <path d={ICON.grip} />
+            </svg>
+          </span>
+        ) : null}
         <button
           type="button"
           data-routine-name={r.id}
@@ -172,8 +210,8 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
           <>
             {inSplit ? (
               <>
-                <Button variant="ghost" size="icon" aria-label={`Move ${r.name} up`} icon={<Icon path={ICON.up} />} disabled={busy || index === 0} onClick={() => move(index, index - 1)} />
-                <Button variant="ghost" size="icon" aria-label={`Move ${r.name} down`} icon={<Icon path={ICON.down} />} disabled={busy || index === split.length - 1} onClick={() => move(index, index + 1)} />
+                <Button variant="ghost" size="icon" aria-label={`Move ${r.name} up`} icon={<Icon path={ICON.up} />} disabled={busy || index === 0} data-move="up" onClick={() => move(index, index - 1, true)} />
+                <Button variant="ghost" size="icon" aria-label={`Move ${r.name} down`} icon={<Icon path={ICON.down} />} disabled={busy || index === split.length - 1} data-move="down" onClick={() => move(index, index + 1, true)} />
               </>
             ) : null}
             <ArmedButton label="DELETE" armedLabel="TAP AGAIN" ariaLabel={`Delete ${r.name}`} variant="danger" size="s" disabled={busy} onConfirm={() => void deleteRow(r)} />
@@ -204,7 +242,7 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
             <h2 className="type-label text-text-mid">YOUR SPLIT</h2>
             {editToggle}
           </div>
-          <ul>{split.map((r, i) => row(r, i, true))}</ul>
+          <ul ref={splitRef}>{split.map((r, i) => row(r, i, true))}</ul>
         </section>
       ) : null}
 
