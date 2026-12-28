@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "compact-check": "node scripts/compact-check/run.mjs",
     "desktop-shots": "node scripts/compact-check/desktop.mjs",
-    "bundle-size": "node scripts/compact-check/bundle.mjs"
+    "bundle-size": "node scripts/compact-check/bundle.mjs",
+    "test:browsers": "node scripts/compact-check/install-browsers.mjs"
   },
   "dependencies": {
     "@blobatar/react": "^2.7.0",

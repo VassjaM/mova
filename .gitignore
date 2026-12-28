@@ -30,3 +30,6 @@ dist-ssr
 
 # Scratch output of the phone / desktop check scripts (scripts/compact-check)
 .compact-check
+
+# Playwright test browsers, kept inside the project folder (scripts/compact-check/browsers.mjs)
+.playwright-browsers
