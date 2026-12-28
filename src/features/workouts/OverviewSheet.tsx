@@ -47,6 +47,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
   const [moved, setMoved] = useState('')
   const listRef = useRef<HTMLUListElement>(null)
   const flipState = useRef<Flip.FlipState | null>(null)
+  const focusRow = useRef<string | null>(null)
 
   // a cardio entry is not a set (spec 12 Q8)
   const sets = strengthSetCount(draft)
@@ -63,13 +64,20 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
     () => {
       const state = flipState.current
       flipState.current = null
-      if (!state) return
-      Flip.from(state, { duration: duration.base, ease: ease.soft, targets: listRef.current?.querySelectorAll('[data-row]') })
+      if (state) Flip.from(state, { duration: duration.base, ease: ease.soft, targets: listRef.current?.querySelectorAll('[data-row]') })
+      const id = focusRow.current
+      focusRow.current = null
+      if (!id) return
+      const row = listRef.current?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
+      const open = [...(row?.querySelectorAll<HTMLButtonElement>('[data-move]') ?? [])].find((b) => b.getAttribute('aria-disabled') !== 'true')
+      open?.focus({ preventScroll: true })
     },
     { dependencies: [draft.exercises.map((e) => e.exerciseId).join()], revertOnUpdate: false },
   )
 
   const move = (from: number, to: number) => {
+    // a pressed arrow that ends up disabled would leave focus on a dimmed button: the other arrow takes it
+    if (to === 0 || to === draft.exercises.length - 1) focusRow.current = draft.exercises[from].exerciseId
     withFlip(() => updateDraft((d) => moveExercise(d, from, to)))
     if (to >= 0 && to < draft.exercises.length) setMoved(`${draft.exercises[from].name} moved to position ${to + 1}`)
   }
@@ -86,7 +94,6 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
     },
   })
 
-  // revertOnUpdate (above) kills the previous Draggables on every reorder, so no stale closure survives
   return (
     <div className="flex min-w-0 flex-col gap-4 pb-2">
       <p className="type-body-m text-text-mid">
@@ -115,7 +122,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
                 ? formatLastTime(lastSet, e.kind, cardio)
                 : `${e.sets.length} of ${e.targetSets} sets${lastSet ? ` · ${formatLastTime(lastSet, e.kind)}` : ''}`
           return (
-            <li key={e.exerciseId} data-row className="min-w-0 rounded-m border-b border-line">
+            <li key={e.exerciseId} data-row data-row-id={e.exerciseId} className="min-w-0 rounded-m border-b border-line">
               <div className="flex min-h-16 items-center gap-2">
                 {editMode ? (
                   <span
@@ -154,8 +161,8 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
                 </button>
                 {editMode ? (
                   <>
-                    <Button variant="ghost" size="icon" aria-label={`Move ${e.name} up`} icon={<Icon path={ICON.up} />} disabled={i === 0} onClick={() => move(i, i - 1)} />
-                    <Button variant="ghost" size="icon" aria-label={`Move ${e.name} down`} icon={<Icon path={ICON.down} />} disabled={i === draft.exercises.length - 1} onClick={() => move(i, i + 1)} />
+                    <Button variant="ghost" size="icon" aria-label={`Move ${e.name} up`} icon={<Icon path={ICON.up} />} disabled={i === 0} data-move onClick={() => move(i, i - 1)} />
+                    <Button variant="ghost" size="icon" aria-label={`Move ${e.name} down`} icon={<Icon path={ICON.down} />} disabled={i === draft.exercises.length - 1} data-move onClick={() => move(i, i + 1)} />
                   </>
                 ) : null}
               </div>
