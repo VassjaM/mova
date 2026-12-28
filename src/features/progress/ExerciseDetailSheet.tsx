@@ -42,7 +42,7 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
   const favourites = useFavourites(userId)
   const { openSheet } = useShell()
   const reduced = useReducedMotion()
-  const chipRef = useRef<HTMLSpanElement>(null)
+  const metaRef = useRef<HTMLDivElement>(null)
   const restoredRef = useRef(false)
   const [restoring, setRestoring] = useState(false)
   const [restoreError, setRestoreError] = useState<string>()
@@ -53,9 +53,11 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
     () => {
       if (!restoredRef.current || archivedNow) return
       restoredRef.current = false
-      if (reduced || !chipRef.current) return
+      // The chip is the only toggle button in the meta row; no wrapper element, so the layout stays as before
+      const chip = metaRef.current?.querySelector('[aria-pressed]')
+      if (reduced || !chip) return
       gsap.fromTo(
-        chipRef.current,
+        chip,
         { opacity: 0, scale: sequence.browse.starFrom, transformOrigin: '50% 50%' },
         { opacity: 1, scale: 1, duration: duration.fast, ease: ease.snappy, clearProps: 'opacity,transform' },
       )
@@ -133,15 +135,11 @@ export function ExerciseDetailSheet({ params }: { tab: TabId; params: Record<str
         <p className="type-body-m text-text-mid">
           {exercise.kind === 'cardio' ? kindLabel : `${group} · ${kindLabel}`}
         </p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div ref={metaRef} className="flex flex-wrap items-center gap-2">
           {own ? <span className="type-label-s text-text-mid">YOURS</span> : null}
           {archived ? <span className="type-label-s text-text-mid">ARCHIVED</span> : null}
           {/* Archived exercises are in no list, so a favourite would never show (spec 13 §6.5.3) */}
-          {archived ? null : (
-            <span ref={chipRef} className="inline-flex">
-              <StarButton variant="chip" on={favourites.has(id)} name={exercise.name} onToggle={(next) => toggleFavourite(userId, id, next)} />
-            </span>
-          )}
+          {archived ? null : <StarButton variant="chip" on={favourites.has(id)} name={exercise.name} onToggle={(next) => toggleFavourite(userId, id, next)} />}
           {own ? (
             <Button variant="secondary" size="s" aria-label={`Edit ${exercise.name}`} onClick={edit}>
               EDIT
