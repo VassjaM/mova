@@ -35,7 +35,7 @@ Released to production (https://mova-vm.vercel.app):
 
 Releases: semantic versions with git tags (`v1.0.0` … `v1.6.1`). Rule in `CLAUDE.md`.
 
-Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261223001100_exercise_progress_bw_once` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
+Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261223001200_manage_own_exercises` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
 
 All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
@@ -47,7 +47,12 @@ MOVA **1.6.1** is live (2026-12-28) = review fixes (spec 17).
 **1.6.1 = spec 17 review fixes**: released 2026-12-28 after the user's staging test.
 
 **1.7.0 = spec 18 Me → EXERCISES (bento tiles + manage own exercises)**: spec and mockup **approved by the user** (2026-12-23; Q1–Q4 as recommended, Q5 dropped). `docs/specs/18-me-exercises.md` and `docs/design/18-me-exercises-mock.html` are still **untracked** on this PC: commit them first thing on the new branch.
-1. [ ] Branch `feature/me-exercises` from `staging`, commit spec + mockup, run the phone check locally with `--ref v1.6.1` (Me changes on phones on purpose: expect and check those differences), build per spec 18 §14 with the coder (one step per run), advisor review, migration `20261223001200_manage_own_exercises.sql`, staging test, release 1.7.0. Cardio extras and further Blobatar work were removed from the list by the user (2026-12-23); bring them back only if the user asks.
+1. [x] Built on `feature/me-exercises` (steps 1–7 of spec 18 §14), advisor review `docs/reviews/18-me-exercises-review.md` (M1, S1–S8, most N fixed; S8 aria wording approved by the user 2026-12-28), local phone check vs v1.6.1: only the intended Me / Exercises sheet changes.
+2. [x] Supabase (2026-12-28): smoke test → migration `20261223001200_manage_own_exercises.sql` → smoke test, all 74 PASS (ME1–ME12 FAIL before the migration by design).
+3. [x] Merged into `staging`.
+4. [ ] User's iPhone + desktop test on staging (checklist in review 18); open: lazy form budget (§16: about +6 kB vs +3 kB; recommendation ≤ +6.5 kB, entry +1.44 kB within budget).
+5. [ ] After the user's OK: release **1.7.0**, update this file and `docs/decisions.md`.
+Cardio extras and further Blobatar work were removed from the list by the user (2026-12-23); bring them back only if the user asks.
 
 ### Wrapped 2027
 - [ ] New look for the 2027 edition (animations, colours, slides, small delights), plus cardio in Wrapped (spec 12 §21.2). Rules and workflow in `docs/wrapped-guide.md`. Plan it as its own spec well before 1 Dec 2027.
