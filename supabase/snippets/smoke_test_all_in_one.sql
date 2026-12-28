@@ -1,4 +1,4 @@
--- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13), phase 10 (favourites, FV1-FV7), spec 17 (exercise_progress, EP1-EP3), spec 18 (manage own exercises, ME1-ME11): ALL IN ONE.
+-- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13), phase 10 (favourites, FV1-FV7), spec 17 (exercise_progress, EP1-EP3), spec 18 (manage own exercises, ME1-ME12): ALL IN ONE.
 -- Paste everything into the Supabase SQL Editor and press Run once. Result: one table with PASS / FAIL.
 -- Nothing is changed: every check runs in its own sub-transaction that is always rolled back.
 -- Fill in the 4 UUIDs and <MONDAY> in the declare block. Wrapped checks only pass inside the window (1 Dec - 31 Jan).
@@ -30,7 +30,7 @@ declare
   t text; ok boolean; detail text;
   n bigint; n2 bigint; x numeric; y numeric; j jsonb; j2 jsonb; j3 jsonb;
   td date := (now() at time zone 'UTC')::date;
-  ex_run uuid; ex_ell uuid; ex_hike uuid; ex_plank uuid; ex2 uuid; ex3 uuid; me_r uuid;
+  ex_run uuid; ex_ell uuid; ex_hike uuid; ex_plank uuid; ex2 uuid; ex3 uuid; me_r uuid; m1 int; m2 int;
   s text; k int;
 begin
   select username into ub from public.profiles where id = b;
@@ -961,7 +961,9 @@ begin
   res := res || array[t, ok::text, detail];
 
   ------------------------------------------------------------------ spec 18 (1.7.0)
-  -- Needs the migration 20261223001200_manage_own_exercises.sql. Every check is rolled back.
+  -- Needs the migration 20261223001200_manage_own_exercises.sql. Before it is run, ME1-ME12 FAIL by design
+  -- (the function and the column grants are missing): run this file before and after the migration.
+  -- Every check is rolled back.
   -- Setups that need a logged set save today's workout through save_workout as the editor role (the current
   -- week is never locked); the checks themselves run as role authenticated so grants and RLS apply.
   t := 'ME1 own unused exercise: weighted -> bodyweight with + kg in one update';
@@ -1062,11 +1064,15 @@ begin
     perform public.set_exercise_favourite(ex2, true);
     insert into public.routines (name) values ('ME6 Test routine') returning id into me_r;
     insert into public.routine_exercises (routine_id, position, exercise_id, target_sets) values (me_r, 0, ex2, 3);
+    -- The setup must have worked, or "0 / 0" below could pass for another reason
+    select count(*) into m1 from public.exercise_favourites where exercise_id = ex2;
+    select count(*) into m2 from public.routine_exercises where exercise_id = ex2;
     perform public.delete_own_exercise(ex2);
     select count(*) into n from public.exercises where id = ex2;
     select count(*) into n2 from public.exercise_favourites where exercise_id = ex2;
     select count(*) into k from public.routine_exercises where exercise_id = ex2;
-    ok := n = 0 and n2 = 0 and k = 0; detail := format('exercise rows %s, favourite rows %s, routine rows %s', n, n2, k);
+    ok := m1 = 1 and m2 = 1 and n = 0 and n2 = 0 and k = 0;
+    detail := format('before: favourite rows %s, routine rows %s; after: exercise rows %s, favourite rows %s, routine rows %s', m1, m2, n, n2, k);
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
     when others then ok := false; detail := sqlerrm;
@@ -1141,7 +1147,40 @@ begin
         + has_function_privilege('anon', 'private.exercise_type_guard()', 'EXECUTE')::int) into n;
   select count(*) into n2 from pg_trigger
   where tgrelid = 'public.exercises'::regclass and tgname = 'exercises_type_guard' and not tgisinternal;
-  res := res || array[t, (n = 0 and n2 = 1)::text, format('API execute grants %s; trigger rows %s', n, n2)];
+  -- Both new functions run as definer, so a lost fixed search_path would be a real hole
+  select count(*) into k from pg_proc p
+  where p.oid in ('private.exercise_type_guard()'::regprocedure, 'public.delete_own_exercise(uuid)'::regprocedure)
+    and p.prosecdef and p.proconfig = array['search_path=""'];
+  res := res || array[t, (n = 0 and n2 = 1 and k = 2)::text, format('API execute grants %s; trigger rows %s; definer functions with search_path %s of 2', n, n2, k)];
+
+  -- What release 1.6.x still sends for a LOGGED own exercise must keep working: rename + regroup, archive,
+  -- restore, and an unchanged kind (the guard compares values, not the SET list).
+  t := 'ME12 logged own exercise: rename, regroup, archive, restore and unchanged kind still pass';
+  begin
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    insert into public.exercises (name, kind) values ('ME12 Test logged', 'bodyweight') returning id into ex2;
+    reset role; perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000001804', ex2, '{"reps": 5}'));
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    s := 'no error'; k := 0;
+    begin
+      update public.exercises set name = 'ME12 Renamed', muscle_group = 'core' where id = ex2;
+      get diagnostics n = row_count; k := k + n;
+      update public.exercises set archived_at = now() where id = ex2;
+      get diagnostics n = row_count; k := k + n;
+      update public.exercises set archived_at = null where id = ex2;
+      get diagnostics n = row_count; k := k + n;
+      update public.exercises set kind = 'bodyweight' where id = ex2;
+      get diagnostics n = row_count; k := k + n;
+    exception when others then s := sqlstate || ' ' || sqlerrm; end;
+    select count(*) into n2 from public.exercises
+    where id = ex2 and name = 'ME12 Renamed' and muscle_group = 'core' and archived_at is null and kind = 'bodyweight';
+    ok := s = 'no error' and k = 4 and n2 = 1; detail := format('%s; rows updated %s of 4; row as expected %s', s, k, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
 
   -- write the results (back as the editor's own role: every sub-transaction above was rolled back)
   for i in 1 .. array_length(res, 1) / 3 loop

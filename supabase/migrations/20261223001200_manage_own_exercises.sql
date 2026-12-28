@@ -11,6 +11,9 @@ grant update (kind, allows_added_weight, cardio_metric) on public.exercises to a
 
 -- ---------- 9.2 guard: the type of a logged exercise stays fixed ----------
 -- security definer so the check sees every set regardless of RLS. Turning "+ kg" on is always fine.
+-- It also applies to the editor role: a migration cannot retype a logged global exercise either.
+-- Residual: a set saved in the same instant on another device can still commit with the old kind
+-- (workout_set_matches_kind reads kind without a lock; accepted, spec 18 §9.5).
 create or replace function private.exercise_type_guard()
 returns trigger
 language plpgsql
@@ -51,7 +54,8 @@ begin
   if (select auth.uid()) is null or p_exercise_id is null then
     raise exception 'invalid_request' using errcode = '22023';
   end if;
-  -- Lock the row so a parallel save cannot add a set between the check and the delete
+  -- Lock the row. With the deferred FK, a parallel save that commits after us fails its FK check,
+  -- and one that commits before us is seen by the check below
   select e.user_id into v_owner from public.exercises e where e.id = p_exercise_id for update;
   if not found or v_owner is distinct from (select auth.uid()) then
     return;  -- gone already, global, or someone else's: nothing to do, nothing revealed
