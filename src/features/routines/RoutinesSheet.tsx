@@ -144,7 +144,7 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
       return
     }
     clearUnsavedEdit(r.id)
-    setAnnounce(`${r.name} deleted.`)
+    setAnnounce(`${r.name} deleted`)
     if (order.length === 1) setEditing(false)
   }
 
@@ -187,7 +187,7 @@ export function RoutinesSheet(_props: { tab: TabId; params: Record<string, strin
             data-grip
             data-sheet-drag-ignore
             aria-hidden="true"
-            className="grid size-12 shrink-0 cursor-grab touch-none place-items-center text-text-low active:cursor-grabbing fine-pointer:hover:text-text-mid"
+            className="grid size-12 shrink-0 cursor-grab touch-none place-items-center text-text-low active:cursor-grabbing transition-colors hover:text-text-mid"
           >
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
               <path d={ICON.grip} />

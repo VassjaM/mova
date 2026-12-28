@@ -98,7 +98,7 @@ export function RoutineEditorSheet({ params }: { tab: TabId; params: Record<stri
     setMoved(`${nameOf(id)?.name ?? 'Exercise'} moved to position ${to + 1}`)
   }
 
-  useDragReorder({ listRef, enabled: !picking, orderKey, reduced, onDrop: (from, to) => moveTo(from, to, false) })
+  useDragReorder({ listRef, enabled: !picking && state === 'idle', orderKey, reduced, onDrop: (from, to) => moveTo(from, to, false) })
 
   // F16 Flip and the focus rule, once the new order is in the DOM
   useGSAP(
@@ -111,7 +111,7 @@ export function RoutineEditorSheet({ params }: { tab: TabId; params: Record<stri
       if (!id) return
       const row = listRef.current?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
       const open = [...(row?.querySelectorAll<HTMLButtonElement>('[data-move]') ?? [])].find((b) => b.getAttribute('aria-disabled') !== 'true')
-      open?.focus()
+      open?.focus({ preventScroll: true })
     },
     { dependencies: [orderKey], revertOnUpdate: false },
   )
@@ -215,7 +215,7 @@ export function RoutineEditorSheet({ params }: { tab: TabId; params: Record<stri
                   data-grip
                   data-sheet-drag-ignore
                   aria-hidden="true"
-                  className="grid size-12 shrink-0 cursor-grab touch-none place-items-center text-text-low active:cursor-grabbing fine-pointer:hover:text-text-mid"
+                  className="grid size-12 shrink-0 cursor-grab touch-none place-items-center text-text-low active:cursor-grabbing transition-colors hover:text-text-mid"
                 >
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
                     <path d={ICON.grip} />
