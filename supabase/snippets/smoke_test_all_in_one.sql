@@ -1136,22 +1136,32 @@ begin
   res := res || array[t, ok::text, detail];
 
   t := 'ME10 anon cannot execute delete_own_exercise; nobody has a table DELETE grant';
-  select (has_function_privilege('anon', 'public.delete_own_exercise(uuid)', 'EXECUTE')::int
-        + has_table_privilege('authenticated', 'public.exercises', 'DELETE')::int
-        + has_table_privilege('anon', 'public.exercises', 'DELETE')::int) into n;
-  res := res || array[t, (n = 0 and has_function_privilege('authenticated', 'public.delete_own_exercise(uuid)', 'EXECUTE'))::text,
-    format('forbidden grants found %s', n)];
+  -- In a block like the others: before the migration the function does not exist, and the check must FAIL, not abort the run
+  begin
+    select (has_function_privilege('anon', 'public.delete_own_exercise(uuid)', 'EXECUTE')::int
+          + has_table_privilege('authenticated', 'public.exercises', 'DELETE')::int
+          + has_table_privilege('anon', 'public.exercises', 'DELETE')::int) into n;
+    ok := n = 0 and has_function_privilege('authenticated', 'public.delete_own_exercise(uuid)', 'EXECUTE');
+    detail := format('forbidden grants found %s', n);
+  exception when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
 
   t := 'ME11 exercise_type_guard is a trigger function only (not executable through the API)';
-  select (has_function_privilege('authenticated', 'private.exercise_type_guard()', 'EXECUTE')::int
-        + has_function_privilege('anon', 'private.exercise_type_guard()', 'EXECUTE')::int) into n;
-  select count(*) into n2 from pg_trigger
-  where tgrelid = 'public.exercises'::regclass and tgname = 'exercises_type_guard' and not tgisinternal;
-  -- Both new functions run as definer, so a lost fixed search_path would be a real hole
-  select count(*) into k from pg_proc p
-  where p.oid in ('private.exercise_type_guard()'::regprocedure, 'public.delete_own_exercise(uuid)'::regprocedure)
-    and p.prosecdef and p.proconfig = array['search_path=""'];
-  res := res || array[t, (n = 0 and n2 = 1 and k = 2)::text, format('API execute grants %s; trigger rows %s; definer functions with search_path %s of 2', n, n2, k)];
+  begin
+    select (has_function_privilege('authenticated', 'private.exercise_type_guard()', 'EXECUTE')::int
+          + has_function_privilege('anon', 'private.exercise_type_guard()', 'EXECUTE')::int) into n;
+    select count(*) into n2 from pg_trigger
+    where tgrelid = 'public.exercises'::regclass and tgname = 'exercises_type_guard' and not tgisinternal;
+    -- Both new functions run as definer, so a lost fixed search_path would be a real hole
+    select count(*) into k from pg_proc p
+    where p.oid in ('private.exercise_type_guard()'::regprocedure, 'public.delete_own_exercise(uuid)'::regprocedure)
+      and p.prosecdef and p.proconfig = array['search_path=""'];
+    ok := n = 0 and n2 = 1 and k = 2;
+    detail := format('API execute grants %s; trigger rows %s; definer functions with search_path %s of 2', n, n2, k);
+  exception when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
 
   -- What release 1.6.x still sends for a LOGGED own exercise must keep working: rename + regroup, archive,
   -- restore, and an unchanged kind (the guard compares values, not the SET list).
