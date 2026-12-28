@@ -1,4 +1,4 @@
--- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13), phase 10 (favourites, FV1-FV7): ALL IN ONE.
+-- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13), phase 10 (favourites, FV1-FV7), spec 17 (exercise_progress, EP1-EP3): ALL IN ONE.
 -- Paste everything into the Supabase SQL Editor and press Run once. Result: one table with PASS / FAIL.
 -- Nothing is changed: every check runs in its own sub-transaction that is always rolled back.
 -- Fill in the 4 UUIDs and <MONDAY> in the declare block. Wrapped checks only pass inside the window (1 Dec - 31 Jan).
@@ -21,7 +21,7 @@ declare
   a uuid := '<ADMIN_UUID>';  -- admin, shares (A)
   b uuid := '<B_UUID>';  -- B: a sharing member with at least 1 workout this week
   c uuid := '<C_UUID>';  -- C: a member with show_on_dashboard = false and 1 workout
-  d uuid := '<D_UUID>';  -- D: a third sharing member (with a workout this year: W3 checks rounded totals, without: null)
+  d uuid := '<D_UUID>';  -- D: a third sharing member (W3 counts who trained this year: 3+ = rounded totals, fewer = null)
   noprof uuid := '00000000-0000-4000-8000-000000000000';
   mon date := '<MONDAY>';  -- current Monday, 'YYYY-MM-DD'
   ub text; uc text;
@@ -29,7 +29,6 @@ declare
   res text[] := '{}';
   t text; ok boolean; detail text;
   n bigint; n2 bigint; x numeric; y numeric; j jsonb; j2 jsonb; j3 jsonb;
-  d_trained boolean;
   td date := (now() at time zone 'UTC')::date;
   ex_run uuid; ex_ell uuid; ex_hike uuid; ex_plank uuid; ex2 uuid;
   s text; k int;
@@ -41,7 +40,6 @@ begin
   select id into ex_ell from public.exercises where slug = 'elliptical';
   select id into ex_hike from public.exercises where slug = 'hiking';
   select id into ex_plank from public.exercises where slug = 'plank';
-  select exists (select 1 from public.workouts where user_id = d and workout_date between '2026-01-01' and '2026-12-31') into d_trained;
 
   -- Each check: body sets t/ok/detail, then raises P0099 so everything inside is undone.
   -- Checks that expect an error land in "when others".
@@ -310,16 +308,21 @@ begin
 
   t := 'W3 crew totals (3 sharing members trained?)';
   begin
+    -- Counted from the data, not assumed: A, B or D may have no 2026 workout
+    select count(distinct w.user_id) into n
+    from public.workouts w join public.profiles p on p.id = w.user_id and p.show_on_dashboard
+    where w.workout_date between '2026-01-01' and '2026-12-31';
     set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
     j := public.wrapped_crew_stats(2026);
-    if d_trained then
+    if n >= 3 then
       ok := j is not null
         and (select array_agg(jk.key order by jk.key) from jsonb_object_keys(j) as jk(key)) = array['liftedKg', 'members', 'workouts']
+        and (j ->> 'members')::int = n
         and (j ->> 'workouts')::numeric % 10 = 0 and (j ->> 'liftedKg')::numeric % 1000 = 0;
-      detail := 'test1 trained, expect rounded totals: ' || coalesce(j::text, 'null');
+      detail := format('%s sharing members trained in 2026, expect rounded totals: %s', n, coalesce(j::text, 'null'));
     else
       ok := j is null;
-      detail := 'test1 has no 2026 workout, so only 2 sharing members trained: expect null, got ' || coalesce(j::text, 'null');
+      detail := format('only %s sharing members trained in 2026, expect null: %s', n, coalesce(j::text, 'null'));
     end if;
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
@@ -893,6 +896,69 @@ begin
         + has_any_column_privilege('anon', 'public.exercise_favourites', 'SELECT,INSERT,UPDATE')::int
         + has_function_privilege('anon', 'public.set_exercise_favourite(uuid, boolean)', 'EXECUTE')::int) into n2;
   res := res || array[t, (n = 1 and n2 = 0)::text, format('rls %s; anon grants %s', n, n2)];
+
+  ------------------------------------------------------------------ spec 17 (1.6.1)
+  t := 'EP1 exercise_progress: same signature, invoker, stable, search_path, anon blocked';
+  select count(*) into n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+  where ns.nspname = 'public' and p.proname = 'exercise_progress' and not p.prosecdef
+    and p.provolatile = 's' and p.proconfig = array['search_path=""']
+    and pg_get_function_identity_arguments(p.oid) = 'p_exercise_id uuid'
+    and pg_get_function_result(p.oid) = 'TABLE(workout_id uuid, workout_date date, set_count integer, top_weight_kg numeric, top_weight_reps integer, best_e1rm_kg numeric, max_reps integer, max_added_kg numeric, max_added_reps integer, max_duration_sec integer, volume_kg numeric, pr_weight boolean, pr_e1rm boolean, pr_reps boolean, pr_added boolean, pr_duration boolean, max_distance_m integer, best_sec_per_km numeric, pr_distance boolean)';
+  select has_function_privilege('anon', 'public.exercise_progress(uuid)', 'EXECUTE')::int into n2;
+  res := res || array[t, (n = 1 and n2 = 0)::text, format('matching invoker function %s; anon execute %s', n, n2)];
+
+  t := 'EP2 exercise_progress: bodyweight volume uses the body weight of the date';
+  begin
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', b), true);
+    delete from public.body_weight_log where user_id = b;
+    insert into public.body_weight_log (user_id, measured_on, body_weight_kg) values (b, td - 30, 70.0), (b, td, 80.0);
+    select id into ex2 from public.exercises where user_id is null and kind = 'bodyweight' order by name limit 1;
+    perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000001701', ex2, '{"reps": 10}'));
+    -- dated td - 10: only the 70 kg entry (td - 30) is on or before it, so "of the date" differs from "latest".
+    -- Inserted directly (editor role): save_workout refuses a past week for good (week_locked / set_outside_week).
+    insert into public.workouts (id, user_id, workout_date, time_zone)
+    values ('c0ffee00-0000-4000-8000-000000001702', b, td - 10, 'UTC');
+    insert into public.workout_sets (workout_id, user_id, exercise_id, position, set_number, reps, logged_at)
+    values ('c0ffee00-0000-4000-8000-000000001702', b, ex2, 0, 1, 5, (td - 10) + time '12:00' at time zone 'UTC');
+    select count(*) filter (where workout_id = 'c0ffee00-0000-4000-8000-000000001701' and volume_kg = 800),
+           count(*) filter (where workout_id = 'c0ffee00-0000-4000-8000-000000001702' and volume_kg = 350)
+      into n, n2 from public.exercise_progress(ex2);
+    ok := n = 1 and n2 = 1; detail := format('800 kg row %s, 350 kg row %s', n, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'EP3 exercise_progress volume = per-set reference for every exercise of B';
+  begin
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', b), true);
+    -- two-way EXCEPT (as C9): rows of the function vs. a plain per-set reference
+    with fn as (
+      select p.workout_id, x.exercise_id, p.volume_kg
+      from (select distinct exercise_id from public.workout_sets where user_id = b) x
+      cross join lateral public.exercise_progress(x.exercise_id) p
+    ), ref as (
+      select s.workout_id, s.exercise_id,
+             sum(case when s.weight_kg is not null then s.weight_kg * s.reps
+                      when s.reps is not null then (coalesce(public.body_weight_at(w.workout_date), 0) + coalesce(s.added_weight_kg, 0)) * s.reps
+                      else 0 end) as volume_kg
+      from public.workout_sets s join public.workouts w on w.id = s.workout_id
+      where s.user_id = b
+      group by s.workout_id, s.exercise_id
+    )
+    select (select count(*) from (select * from fn except select * from ref) a)
+         + (select count(*) from (select * from ref except select * from fn) z) into n;
+    select count(*) into n2 from (select p.workout_id
+      from (select distinct exercise_id from public.workout_sets where user_id = b) x
+      cross join lateral public.exercise_progress(x.exercise_id) p) r;
+    -- an empty comparison would pass vacuously, so zero rows fails
+    ok := n = 0 and n2 > 0; detail := format('differences %s of %s rows', n, n2);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
 
   -- write the results (back as the editor's own role: every sub-transaction above was rolled back)
   for i in 1 .. array_length(res, 1) / 3 loop

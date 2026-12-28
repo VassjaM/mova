@@ -8,6 +8,7 @@
  *
  * Images go to <COMPACT_CHECK_OUT>/desktop/<label>/<size>/<route>.png, never into the repo.
  */
+import './browsers.mjs'
 import { chromium } from 'playwright'
 import path from 'node:path'
 import { OUT, ROUTES, buildBaseline, buildCandidate, openPage, serve, writeOut } from './lib.mjs'

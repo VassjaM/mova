@@ -32,7 +32,8 @@ const BACK_AT_IT_DAYS = 14
 const count = (row: CrewRow, week: number): number | null => row.week_counts?.[week] ?? null
 const goal = (row: CrewRow, week: number): number | null => row.week_goals?.[week] ?? null
 
-export const displayName = (row: Pick<CrewRow, 'username' | 'display_name'>): string => nameOf(row)
+/** The name shown in Crew: the display name, or @username when there is none (spec 08 §4.1.1, R08-N3). */
+export const displayName = (row: Pick<CrewRow, 'username' | 'display_name'>): string => row.display_name?.trim() || `@${row.username}`
 
 /** Your own row says whether you share; for others it is null when you do not. */
 export function viewerShares(rows: readonly CrewRow[]): boolean {
@@ -83,7 +84,8 @@ export function tagFor(row: CrewRow, today: string, weekStart: string): CrewTag 
   return null
 }
 
-const byName = (a: CrewRow, b: CrewRow): number => displayName(a).localeCompare(displayName(b), undefined, { sensitivity: 'base' })
+// Sorts by the plain name: the '@' must not move unnamed members to the top
+const byName = (a: CrewRow, b: CrewRow): number => nameOf(a).localeCompare(nameOf(b), undefined, { sensitivity: 'base' })
 
 export interface SortedCrew {
   /** Sharing, not resting: latest workout first (no pinning, you are sorted like everyone else). */

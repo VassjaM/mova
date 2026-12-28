@@ -6,6 +6,7 @@
  *
  * Both builds use a mock backend (fixtures.mjs): no account, no secrets. Exit code 1 on any difference.
  */
+import './browsers.mjs'
 import { chromium, webkit } from 'playwright'
 import path from 'node:path'
 import { OUT, PHONES, ROUTES, buildBaseline, buildCandidate, diffImages, openPage, serve, settledSnapshot, writeOut } from './lib.mjs'
@@ -47,7 +48,8 @@ const RETRIES = Number(option('retries', '2'))
 async function checkOne(browser, engineName, phone, route) {
   const label = `${engineName} ${phone.name} ${route.name}`
   const base = path.join(OUT, 'failures', tag, engineName, phone.name, route.name)
-  const before = failures.length
+  // Own count: with parallel jobs, failures.length also grows from other routes
+  const mine = []
 
   // 1. Pixels, with motion reduced so blobs hold still (spec 16 §8). Both sides at the same time.
   const shotOf = async (side, server) => {
@@ -85,16 +87,17 @@ async function checkOne(browser, engineName, phone, route) {
     writeOut(`${base}-baseline.png`, shots.baseline)
     writeOut(`${base}-candidate.png`, shots.candidate)
     writeOut(`${base}-diff.png`, Buffer.from(result.diff, 'base64'))
-    failures.push(`${label}: ${result.count} differing pixels (images: ${base}-*.png)`)
+    mine.push(`${label}: ${result.count} differing pixels (images: ${base}-*.png)`)
   }
 
   if (trees.baseline !== trees.candidate) {
     writeOut(`${base}-baseline.dom.txt`, trees.baseline)
     writeOut(`${base}-candidate.dom.txt`, trees.candidate)
-    failures.push(`${label}: DOM structure differs (${base}-*.dom.txt)`)
+    mine.push(`${label}: DOM structure differs (${base}-*.dom.txt)`)
   }
+  failures.push(...mine)
   checked += 1
-  console.log(`${failures.length > before ? 'FAIL' : 'ok  '} ${label}`)
+  console.log(`${mine.length ? 'FAIL' : 'ok  '} ${label}`)
 }
 
 const baselineDir = buildBaseline(ref)

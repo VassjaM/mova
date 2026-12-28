@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { useAuthEntrance, useStepTransition } from '../../animations/authMotion'
+import { useAuthEntrance, useFieldErrorFeedback, useStepTransition } from '../../animations/authMotion'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/TextField'
 import { supabase } from '../../lib/supabase'
@@ -43,6 +43,7 @@ export default function SignupPage() {
   const [inviter, setInviter] = useState<string | null>(null)
   const [codeInput, setCodeInput] = useState(formatCode(code))
   const [codeError, setCodeError] = useState<string>()
+  const [codeTick, setCodeTick] = useState(0)
   const [busy, setBusy] = useState(false)
 
   const [name, setName] = useState('')
@@ -59,6 +60,7 @@ export default function SignupPage() {
   const [justSignedUp, setJustSignedUp] = useState(false)
 
   const codeRef = useRef<HTMLInputElement>(null)
+  const codeGroupRef = useRef<HTMLDivElement>(null)
   const nameRef = useRef<HTMLInputElement>(null)
   const usernameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
@@ -82,6 +84,8 @@ export default function SignupPage() {
   const { shown } = useStepTransition(stepRef, desiredStep)
 
   useAuthEntrance(mainRef, [phase])
+  // A4/A5: shake the code field and fade in its error (spec 05 §11, R05-N9)
+  useFieldErrorFeedback(codeGroupRef, codeTick)
 
   // Focus moves to the new headline after every view change (screen reader announcement)
   useEffect(() => {
@@ -140,6 +144,7 @@ export default function SignupPage() {
     const normalized = normalizeCode(codeInput)
     if (normalized.length !== CODE_LENGTH) {
       setCodeError('The code has 8 characters, for example K7MQ-4XRT.')
+      setCodeTick((t) => t + 1)
       codeRef.current?.focus()
       return
     }
@@ -338,7 +343,7 @@ export default function SignupPage() {
           <AuthHeading>JOIN</AuthHeading>
           <div className="thumb-spacer" />
           <form noValidate onSubmit={(e) => void submitCode(e)} className="flex flex-col gap-[var(--stack-gap)]">
-            <div data-enter>
+            <div data-enter ref={codeGroupRef}>
               <TextField
                 ref={codeRef}
                 label="Invite code"

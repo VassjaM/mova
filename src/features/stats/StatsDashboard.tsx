@@ -13,11 +13,11 @@ import { duration, ease, sequence } from '../../lib/motion'
 import { useSignedIn } from '../auth/useAuth'
 import { cachedExerciseName, readCatalogCache } from '../exercises/catalog'
 import { useWeeklyGoal } from '../goals/useWeeklyGoal'
-import { currentEntry, entryAt, formatKg, useBodyWeightLog } from '../profile/bodyWeight'
+import { bodyWeightAt, currentEntry, entryAt, formatKg, useBodyWeightLog } from '../profile/bodyWeight'
 import { formatDistance, formatTotalTime, totalTimeParts } from '../cardio/format'
 import { recordHeadline, type PrType } from '../progress/records'
 import { useOutbox } from '../workouts/outbox'
-import { formatVolume } from '../workouts/summary'
+import { formatVolume, setVolume } from '../workouts/summary'
 import { useToday } from '../workouts/useToday'
 import { addDays, dayMonth, weekStartOf } from '../workouts/week'
 import { average, cardioActivityRows, mergePending, muscleRows, recordRows, rolling, weeklyCounts, WEEKS_SHOWN, type CardioWorkout, type PendingWorkout } from './stats'
@@ -56,6 +56,8 @@ export function StatsDashboard() {
         const groupPerSet: (string | null)[] = []
         let volume = 0
         let cardioSec = 0
+        // Same body weight the server uses for this date, so VOLUME does not jump after the upload (R07-N10)
+        const bw = bodyWeightAt(log, i.payload.workout_date)
         for (const ex of i.payload.exercises) {
           const isCardio = byId.get(ex.exercise_id)?.kind === 'cardio'
           for (const s of ex.sets) {
@@ -65,13 +67,13 @@ export function StatsDashboard() {
               continue
             }
             groupPerSet.push(byId.get(ex.exercise_id)?.muscleGroup ?? null)
-            volume += (s.weight_kg ?? 0) * (s.reps ?? 0)
+            volume += setVolume({ reps: s.reps, weightKg: s.weight_kg, addedWeightKg: s.added_weight_kg, durationSec: s.duration_sec }, bw)
           }
         }
         return { date: i.payload.workout_date, sets: groupPerSet.length, volume, groupPerSet, cardioSec }
       })
     return mergePending(stats.data.days, stats.data.muscleSets, pending)
-  }, [stats.data, outbox, userId, catalog])
+  }, [stats.data, outbox, userId, catalog, log])
 
   const slots = useMemo(() => (merged ? weeklyCounts(merged.days, goals.rows, currentWeek, profile.created_at ?? null) : []), [merged, goals.rows, currentWeek, profile.created_at])
   const bars: Bar[] = useMemo(() => slots.map((s) => ({ key: s.weekStart, value: s.count, empty: s.empty, current: s.weekStart === currentWeek, goal: s.empty ? null : s.goal })), [slots, currentWeek])

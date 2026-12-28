@@ -1,13 +1,12 @@
 # MOVA – Status & next steps
 
-Last updated: 2026-12-23. Read this first when picking the project back up.
+Last updated: 2026-12-28. Read this first when picking the project back up.
 
 ## Working rules (user, 2026-12-22, binding)
 
 - **"Desktop" in MOVA means the web app in a browser on a large screen** (spec 15). It never means the user's Windows desktop.
 - **Write nothing outside the project folder** (the `mova` folder on the Desktop): no folders on the Desktop, no worktrees, builds, screenshots or scripts next to the repo or in system temp. Temporary output goes into a git-ignored folder inside the repo and is deleted when done. Every agent brief states this.
-- **No long, heavy background runs on the user's PC.** Keep agent runs short, report in between, and stop every server, browser and script when done. The user stopped the spec 15 coder after ~30 min because the PC slowed down and folders appeared on the Desktop.
-- **No browser tests on the user's PC.** The phone screenshot comparison runs on GitHub Actions (`.github/workflows/compact-check.yml`; add the feature branch to its `push` trigger). The repo is private and there is no `gh` here: the user reads the result at https://github.com/VassjaM/mova/actions and drops failure ZIPs into a folder in the repo for Claude; delete that folder afterwards, never commit it.
+- **Claude tests itself, locally** (user, 2026-12-28; replaces the GitHub Actions rule): phone check and browser tests run on the PC with Playwright (`npm run compact-check -- --ref <tag>`), so the user only looks at staging. Test browsers live in the git-ignored `.playwright-browsers/` in the repo (`npm run test:browsers`). Run narrow first (one route, `--concurrency 2-3`), stop every server and browser when done. **Anything else to install, or anything outside the project folder: ask the user explicitly first, saying what and why.**
 - **Talk to the user in German**; code, commits and docs stay English.
 
 ## Where we are
@@ -32,48 +31,32 @@ Released to production (https://mova-vm.vercel.app):
 | Exercise browsing (**v1.4.0**) | Picker with FAVOURITES, MOST USED and muscle-group boxes; private favourites (`exercise_favourites`); Me with 5 latest exercises + Exercises sheet, SETUP block, gear → Settings; LOG CARDIO quick buttons + ALL ACTIVITIES | `specs/13-exercise-browsing.md` | `reviews/13-…` |
 | Living Blobatars (**v1.5.0**) | Blob next to TODAY, on Me, Settings, summary, Welcome, Crew rows and the member sheet; short happy/wink moments, sleepy after 7+ days; tap reactions; crew play scenes (glance, wink, wow, giggle) with no data input; eyes follow the mouse; Settings → DISPLAY → Animated blobs | `specs/16-blobatars.md` | `reviews/16-…` |
 | Desktop (**v1.6.0**) | Own layouts for large screens: Crew summary column + list, Me two-column stats + SETUP column, 560 px side sheet with 3 box columns, centred workout / summary / auth, Wrapped as a story card with ‹ › and keyboard hint, your blob at the bottom of the sidebar, hover states, eye-follow and crew-play fixes. Phones pixel-identical to 1.5.0 (CI check) | `specs/15-desktop.md` | `reviews/15-…` |
+| Review fixes (**v1.6.1**) | Late login notice announced and faded in, sign-up shake on every wrong code, gold record point and PR tag fixes, bodyweight volume from the body weight of the date (`exercise_progress` reads it once), "@username" in Crew without a display name, tag change without a jump. Tests now run locally by Claude (Playwright) | `specs/17-review-fixes.md` | `reviews/17-…` |
 
-Releases: semantic versions with git tags (`v1.0.0` … `v1.6.0`). Rule in `CLAUDE.md`.
+Releases: semantic versions with git tags (`v1.0.0` … `v1.6.1`). Rule in `CLAUDE.md`.
 
-Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261222001000_exercise_favourites` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
+Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261223001100_exercise_progress_bw_once` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
 
 All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15). 1.5.0 = Living Blobatars (spec 16).
+MOVA **1.6.1** is live (2026-12-28) = review fixes (spec 17).
 
-### 1. Summary: SAVE WORKOUT reachable without scrolling – done, **v1.4.1** (2026-12-22)
-Spec 14: sticky bottom action bar, closed-week notice under the date. Review 14 (no must-fix, N1–N5 done; N6 spec wording open), iPhone checklist passed.
+### Next (resume here, state of 2026-12-28)
+**1.6.1 = spec 17 review fixes**: released 2026-12-28 after the user's staging test.
 
-Order decided by the user: spec 14 → **spec 16 (Blobatars)** → spec 15 (desktop), each released before the next starts. Spec 16 answers: recommendations except Q4 (crew blobs also look at each other and show random, funny emotions; privacy must hold), Q5 (every blob animates while shown: Today only your own, Crew and Me the blobs displayed there), Q12 (eyes follow the mouse now). Spec 15: all recommendations, Q6 yes.
-
-### 2. Desktop / large screens – done, **v1.6.0** (2026-12-23)
-Spec 15 (Approved v2): build steps 0–13, review 15 (M1, M2, S1–S5, N1–N4, N6, N7 done; N5 – Wrapped hint inside the grid on very tall windows – skipped, revisit only if it looks off). Phone check green on GitHub Actions; user's desktop and iPhone tests on staging passed, plus inner padding in the Wrapped card on large screens (user feedback).
-
-### 3. Blobatars in the design
-Integrate the Blobatars more: e.g. one on Today, animated on all pages, reacting to taps, showing emotions. Advisor researches and proposes.
-
-## Later (pick with the user)
-
-### Cardio extras (spec 12 §21.1; each needs a short spec)
-- [ ] **Extras per entry** (collapsed under "MORE"): incline and speed, level / resistance, calories typed from the machine, average heart rate, floors, jumps, pool length with laps.
-- [ ] **Best times** for 5K / 10K / half marathon; decide gold then.
-- [ ] **Weekly cardio minutes goal** as a second ring.
-- [ ] **Outdoor-only / treadmill-only filter** in charts and records.
-- [ ] **More activities** as row-only migrations (ski erg, air bike, skating, …).
-- [ ] **Editing saved cardio entries**, with the general "edit saved workouts" feature (spec 06 §4.7).
-- Never: GPS / maps / live timer, imports from Apple Health / Strava / Garmin / Health Connect, calorie estimates from body weight.
+**1.7.0 = spec 18 Me → EXERCISES (bento tiles + manage own exercises)**: spec and mockup **approved by the user** (2026-12-23; Q1–Q4 as recommended, Q5 dropped). `docs/specs/18-me-exercises.md` and `docs/design/18-me-exercises-mock.html` are still **untracked** on this PC: commit them first thing on the new branch.
+1. [ ] Branch `feature/me-exercises` from `staging`, commit spec + mockup, run the phone check locally with `--ref v1.6.1` (Me changes on phones on purpose: expect and check those differences), build per spec 18 §14 with the coder (one step per run), advisor review, migration `20261223001200_manage_own_exercises.sql`, staging test, release 1.7.0. Cardio extras and further Blobatar work were removed from the list by the user (2026-12-23); bring them back only if the user asks.
 
 ### Wrapped 2027
 - [ ] New look for the 2027 edition (animations, colours, slides, small delights), plus cardio in Wrapped (spec 12 §21.2). Rules and workflow in `docs/wrapped-guide.md`. Plan it as its own spec well before 1 Dec 2027.
 
 ### Small improvements from earlier reviews
-- [ ] Review nice-to-haves: 05 N5, N9 · 07 N2, N3, N8–N12 · 08 N2, N3, N6, N7, N8, N10 · 10 N1–N6 · 13 N8–N10.
 - [ ] Drag reorder for split and routine editor (today ↑ / ↓ buttons only).
 - [ ] Wrapped swipe-down to close; build-time JSON validator for Wrapped (spec 09 §21).
 - [ ] Dynamic Type support; optional `apple-touch-icon`; link preview image for the start page (spec 11 Q8).
-- [ ] Pager onto `useHorizontalSwipe` (review 06 N1); remaining oxlint warnings (`Date.now()` in GoalCard/SummaryPage, ref reads in FocusScreen).
+- [ ] Pager onto `useHorizontalSwipe` (review 06 N1); remaining oxlint warnings (`Date.now()` in GoalCard/SummaryPage, ref reads in FocusScreen, CrewPanel).
 - [ ] Gold accent `#FFC93C` may be fine-tuned (token only, `/dev/ui` gold tuner).
 - [ ] `.env.example`: add the "NEVER put the service_role / secret key" comment by hand (Claude cannot edit this file).
 
@@ -81,7 +64,7 @@ Integrate the Blobatars more: e.g. one on Today, animated on all pages, reacting
 - Forgotten password = SQL reset (`supabase/snippets/reset_password.sql`) until MOVA has its own domain + SMTP.
 - Multiple splits with one active would need a new table; only if really wanted.
 
-**Note for Claude when resuming:** topics 1 and 2 are done; next is topic 3 (Blobatars in the design), then pick from "Later" with the user. Every feature goes advisor spec → user answers → coder → review → staging (iPhone test) → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
+**Note for Claude when resuming:** pick the next topic with the user from the lists above. Every feature goes advisor spec → user answers → coder → review → local phone check by Claude (`npm run compact-check -- --ref <last tag>`) → staging (iPhone and desktop test) → release (version bump per `CLAUDE.md`: PATCH for fixes, MINOR for features).
 
 ## How to resume with Claude
 
