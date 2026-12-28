@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { useDragReorder } from '../../animations/useDragReorder'
+import { useReducedMotion } from '../../animations/useReducedMotion'
 import { useShell } from '../../app/ShellContext'
 import type { TabId } from '../../app/tabs'
 import { ArmedButton } from '../../components/ArmedButton'
@@ -6,7 +8,8 @@ import { Button } from '../../components/Button'
 import { MorphLabel } from '../../components/MorphLabel'
 import { Switch } from '../../components/Switch'
 import { TextField } from '../../components/TextField'
-import { sequence } from '../../lib/motion'
+import { Flip, useGSAP } from '../../lib/gsap'
+import { duration, ease, sequence } from '../../lib/motion'
 import { useSignedIn } from '../auth/useAuth'
 import { useCatalog } from '../exercises/useCatalog'
 import { ExercisePicker } from '../exercises/ExercisePicker'
@@ -38,7 +41,7 @@ const Icon = ({ path }: { path: string }) => (
     <path d={path} />
   </svg>
 )
-const ICON = { up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', close: 'M6 6l12 12M18 6L6 18' }
+const ICON = { up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6', close: 'M6 6l12 12M18 6L6 18', grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01' }
 
 const same = (a: Edit, b: Edit): boolean => a.name === b.name && a.inSplit === b.inSplit && JSON.stringify(a.exercises) === JSON.stringify(b.exercises)
 const baseOf = (routine: Routine | undefined): Edit => (routine ? { name: routine.name, inSplit: routine.rotation !== null, exercises: routine.exercises } : { name: '', inSplit: true, exercises: [] })
@@ -63,6 +66,11 @@ export function RoutineEditorSheet({ params }: { tab: TabId; params: Record<stri
   const timer = useRef<number>(undefined)
   const loadedFor = useRef(routine ? id : null)
   useEffect(() => () => window.clearTimeout(timer.current), [])
+  const reduced = useReducedMotion()
+  const listRef = useRef<HTMLUListElement>(null)
+  const flipState = useRef<Flip.FlipState | null>(null)
+  const focusRow = useRef<string | null>(null)
+  const [moved, setMoved] = useState('')
 
   // An existing routine arrives with the first load; take it once unless the user already edited
   useEffect(() => {
@@ -77,9 +85,39 @@ export function RoutineEditorSheet({ params }: { tab: TabId; params: Record<stri
     unsaved.set(id, next)
   }
 
+  const nameOf = (exerciseId: string) => catalog.rows.find((e) => e.id === exerciseId)
+  const orderKey = edit.exercises.map((e) => e.exerciseId).join()
+  // One move for the grip drop, ↑ and ↓. Buttons play the F16 Flip; a drop already sits in its slot.
+  const moveTo = (from: number, to: number, viaButton: boolean) => {
+    const rows = listRef.current?.querySelectorAll('[data-row]')
+    if (viaButton && rows && !reduced) flipState.current = Flip.getState(rows)
+    const id = edit.exercises[from].exerciseId
+    // a pressed arrow that ends up disabled would drop focus to the page: the other arrow takes it
+    if (viaButton && (to === 0 || to === edit.exercises.length - 1)) focusRow.current = id
+    change({ ...edit, exercises: moveItem(edit.exercises, from, to) })
+    setMoved(`${nameOf(id)?.name ?? 'Exercise'} moved to position ${to + 1}`)
+  }
+
+  useDragReorder({ listRef, enabled: !picking, orderKey, reduced, onDrop: (from, to) => moveTo(from, to, false) })
+
+  // F16 Flip and the focus rule, once the new order is in the DOM
+  useGSAP(
+    () => {
+      const state = flipState.current
+      flipState.current = null
+      if (state) Flip.from(state, { duration: duration.base, ease: ease.soft, targets: listRef.current?.querySelectorAll('[data-row]') })
+      const id = focusRow.current
+      focusRow.current = null
+      if (!id) return
+      const row = listRef.current?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
+      const open = [...(row?.querySelectorAll<HTMLButtonElement>('[data-move]') ?? [])].find((b) => b.getAttribute('aria-disabled') !== 'true')
+      open?.focus()
+    },
+    { dependencies: [orderKey], revertOnUpdate: false },
+  )
+
   if (!isNew && !routine && known) return <p className="type-body-m text-text-mid">This routine doesn't exist anymore.</p>
 
-  const nameOf = (exerciseId: string) => catalog.rows.find((e) => e.id === exerciseId)
   const dirty = isNew || !same(edit, base)
   const canSave = edit.name.trim() !== '' && edit.exercises.length > 0 && dirty && state === 'idle'
 
@@ -166,13 +204,24 @@ export function RoutineEditorSheet({ params }: { tab: TabId; params: Record<stri
       <section className="flex flex-col gap-1" aria-label="Exercises">
         <h2 className="type-label text-text-mid">EXERCISES</h2>
         {edit.exercises.length === 0 ? <p className="type-body-m text-text-mid">No exercises yet.</p> : null}
-        <ul>
+        <ul ref={listRef}>
           {edit.exercises.map((e, i) => {
             const exercise = nameOf(e.exerciseId)
             const name = exercise?.name ?? 'Exercise'
             const setTo = (sets: number) => change({ ...edit, exercises: edit.exercises.map((x, j) => (j === i ? { ...x, targetSets: Math.min(SETS_MAX, Math.max(SETS_MIN, sets)) } : x)) })
             return (
-              <li key={e.exerciseId} className="flex flex-col gap-1 border-b border-line py-2">
+              <li key={e.exerciseId} data-row data-row-id={e.exerciseId} className="flex items-center gap-2 rounded-m border-b border-line py-2">
+                <span
+                  data-grip
+                  data-sheet-drag-ignore
+                  aria-hidden="true"
+                  className="grid size-12 shrink-0 cursor-grab touch-none place-items-center text-text-low active:cursor-grabbing fine-pointer:hover:text-text-mid"
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                    <path d={ICON.grip} />
+                  </svg>
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="type-title-s min-w-0 truncate text-text-hi">{name}</span>
                   <Button variant="ghost" size="icon" aria-label={`Remove ${name}`} icon={<Icon path={ICON.close} />} onClick={() => change({ ...edit, exercises: edit.exercises.filter((_, j) => j !== i) })} />
@@ -190,14 +239,18 @@ export function RoutineEditorSheet({ params }: { tab: TabId; params: Record<stri
                     </Button>
                   </div>
                   <div className="flex">
-                    <Button variant="ghost" size="icon" aria-label={`Move ${name} up`} icon={<Icon path={ICON.up} />} disabled={i === 0} onClick={() => change({ ...edit, exercises: moveItem(edit.exercises, i, i - 1) })} />
-                    <Button variant="ghost" size="icon" aria-label={`Move ${name} down`} icon={<Icon path={ICON.down} />} disabled={i === edit.exercises.length - 1} onClick={() => change({ ...edit, exercises: moveItem(edit.exercises, i, i + 1) })} />
+                    <Button variant="ghost" size="icon" aria-label={`Move ${name} up`} icon={<Icon path={ICON.up} />} disabled={i === 0} data-move onClick={() => moveTo(i, i - 1, true)} />
+                    <Button variant="ghost" size="icon" aria-label={`Move ${name} down`} icon={<Icon path={ICON.down} />} disabled={i === edit.exercises.length - 1} data-move onClick={() => moveTo(i, i + 1, true)} />
                   </div>
+                </div>
                 </div>
               </li>
             )
           })}
         </ul>
+        <span className="sr-only" role="status" aria-live="polite">
+          {moved}
+        </span>
         <div className="pt-2">
           <Button variant="secondary" size="m" disabled={edit.exercises.length >= MAX_EXERCISES} onClick={() => setPicking(true)}>
             + ADD EXERCISES

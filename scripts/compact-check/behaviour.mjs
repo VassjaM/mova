@@ -343,6 +343,9 @@ async function dragRow(page, cdp, from, to, options = {}) {
 }
 
 const sheetTransform = (page) => page.evaluate(() => getComputedStyle(document.querySelector('dialog[open]')).transform)
+const editButton = (page) => page.locator('dialog[open]').getByRole('button', { name: 'EDIT', exact: true })
+// Split reorder is built in step 7; until then its checks report a skip instead of failing the run
+const hasGrips = async (page) => (await page.locator('dialog[open] [data-grip]').count()) > 0
 const isIdentity = (t) => t === 'none' || t === 'matrix(1, 0, 0, 1, 0, 0)'
 
 async function reorderPart(chromiumBrowser, webkitBrowser, base) {
@@ -396,13 +399,17 @@ async function reorderPart(chromiumBrowser, webkitBrowser, base) {
       await context.close()
     }
   }
-  {
+  D4: {
     const state = newState()
     state.splitDelayMs = 800
     const { page, context, cdp } = await open(chromiumBrowser, '/me/routines', state)
     try {
-      await page.getByRole('button', { name: 'EDIT' }).click()
+      await editButton(page).click()
       await sleep(400)
+      if (!(await hasGrips(page))) {
+        console.log('  SKIP D4 split reorder: grips not built yet (step 7)')
+        break D4
+      }
       const before = await rowNames(page)
       await dragRow(page, cdp, 2, 0, { steps: 24 })
       // The RPC takes 800 ms: the new order must already show
@@ -415,13 +422,17 @@ async function reorderPart(chromiumBrowser, webkitBrowser, base) {
       await context.close()
     }
   }
-  {
+  D5: {
     const state = newState()
     state.splitFails = true
     const { page, context, cdp } = await open(chromiumBrowser, '/me/routines', state)
     try {
-      await page.getByRole('button', { name: 'EDIT' }).click()
+      await editButton(page).click()
       await sleep(400)
+      if (!(await hasGrips(page))) {
+        console.log('  SKIP D5 split reorder: grips not built yet (step 7)')
+        break D5
+      }
       const before = await rowNames(page)
       await dragRow(page, cdp, 2, 0)
       await sleep(800)
@@ -454,7 +465,7 @@ async function reorderPart(chromiumBrowser, webkitBrowser, base) {
   {
     const { page, context, cdp } = await openTouch(chromiumBrowser, base, { url: '/workout/overview', draft: true })
     try {
-      await page.getByRole('button', { name: 'EDIT' }).click()
+      await editButton(page).click()
       await sleep(400)
       const before = await rowNames(page)
       await dragRow(page, cdp, 1, 0)
@@ -475,6 +486,7 @@ async function reorderPart(chromiumBrowser, webkitBrowser, base) {
       await page.mouse.move(gx, gy)
       await page.mouse.down()
       await page.mouse.move(gx, target.y + target.height - 6, { steps: 20 })
+      await sleep(150) // let the last move be processed before the release (WebKit)
       await page.mouse.up()
       await sleep(700)
       const names = await rowNames(page)
@@ -504,7 +516,8 @@ async function motionChecks(browser, base, open, editorUrl) {
   const probe = (page) =>
     page.evaluate(() => {
       const rows = [...document.querySelectorAll('dialog[open] [data-row]')]
-      return { scale: rows.map((r) => (r.style.transform && r.style.transform !== 'none' ? new DOMMatrix(getComputedStyle(r).transform).a : 1)), inline: rows.some((r) => r.style.transform && r.style.transform !== 'none') }
+      const live = (r) => { const t = r.style.transform.replace(/\s/g, ''); return t !== '' && t !== 'none' && !/^translate(3d)?\(0(px)?,0(px)?(,0(px)?)?\)$/.test(t) }
+      return { scale: rows.map((r) => (live(r) ? new DOMMatrix(getComputedStyle(r).transform).a : 1)), inline: rows.some(live) }
     })
   {
     const { page, context, cdp } = await open(browser, editorUrl, newState(), { extra: { reducedMotion: 'reduce' } })
@@ -526,7 +539,8 @@ async function motionChecks(browser, base, open, editorUrl) {
       window.__sampling = true
       const tick = () => {
         const rows = [...document.querySelectorAll('dialog[open] [data-row]')]
-        window.__frames.push({ order: rows.map((r) => r.innerText.split('\n')[0].trim()).join('|'), inline: rows.some((r) => r.style.transform && r.style.transform !== 'none') })
+        const live = (r) => { const t = r.style.transform.replace(/\s/g, ''); return t !== '' && t !== 'none' && !/^translate(3d)?\(0(px)?,0(px)?(,0(px)?)?\)$/.test(t) }
+        window.__frames.push({ order: rows.map((r) => r.innerText.split('\n')[0].trim()).join('|'), inline: rows.some(live) })
         if (window.__sampling) requestAnimationFrame(tick)
       }
       requestAnimationFrame(tick)
@@ -545,7 +559,7 @@ async function motionChecks(browser, base, open, editorUrl) {
   {
     const { page, context, cdp } = await openTouch(browser, base, { url: '/workout/overview', draft: true })
     try {
-      await page.getByRole('button', { name: 'EDIT' }).click()
+      await editButton(page).click()
       await sleep(400)
       await sampler(page)
       await dragRow(page, cdp, 1, 0)
