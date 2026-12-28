@@ -34,7 +34,7 @@ Released to production (https://mova-vm.vercel.app):
 
 Releases: semantic versions with git tags (`v1.0.0` … `v1.6.0`). Rule in `CLAUDE.md`.
 
-Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261222001000_exercise_favourites` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
+Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261223001100_exercise_progress_bw_once` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
 
 All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
@@ -45,8 +45,8 @@ MOVA **1.6.0** is live (2026-12-23) = desktop / large screens (spec 15).
 ### In progress (resume here, state of 2026-12-23)
 **1.6.1 = spec 17 review fixes**, branch `feature/review-fixes` (all coded, reviewed, pushed; not yet on staging):
 1. [x] Phone check (local, 2026-12-28): 0 differing pixels; the two markup differences (login live region, "@hana-h") are intended and accepted by the user. GitHub Actions workflow removed.
-2. [ ] User runs in the Supabase SQL Editor: smoke test (`supabase/snippets/smoke_test_all_in_one.sql`, UUIDs only in the editor, `<MONDAY>` = Monday of the current week, "Run without RLS") → migration `supabase/migrations/20261223001100_exercise_progress_bw_once.sql` → smoke test again. All PASS (incl. EP1–EP3). Independent of the phone check.
-3. [ ] Merge into `staging` (`--no-ff`), push; send the user the iPhone/desktop checklist (`docs/reviews/17-review-fixes-review.md`, spec 17 §4).
+2. [x] Supabase (2026-12-28): smoke test → migration `20261223001100_exercise_progress_bw_once.sql` → smoke test, all 62 PASS both times (W3 and EP2 fixed in the smoke test itself).
+3. [x] Merge into `staging` (`--no-ff`), push; send the user the iPhone/desktop checklist (`docs/reviews/17-review-fixes-review.md`, spec 17 §4).
 4. [ ] After the user's OK: release **1.6.1** (per `CLAUDE.md`), update this file and `docs/decisions.md`, delete the branch if the user wants.
 
 **1.7.0 = spec 18 Me → EXERCISES (bento tiles + manage own exercises)**: spec and mockup **approved by the user** (2026-12-23; Q1–Q4 as recommended, Q5 dropped). `docs/specs/18-me-exercises.md` and `docs/design/18-me-exercises-mock.html` are still **untracked** on this PC: commit them first thing on the new branch.
