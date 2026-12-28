@@ -8,6 +8,7 @@ import {
   type CatalogCache,
   type LastSetsCache,
 } from './catalog'
+import { withAppended } from './yours'
 
 export type CatalogStatus = 'loading' | 'ready' | 'offline'
 
@@ -57,6 +58,6 @@ export function useCatalog(userId: string) {
     },
     /** Adds a freshly created exercise without waiting for the network. */
     addLocal: (exercise: NonNullable<typeof catalog>['rows'][number]) =>
-      setCatalog((c) => (c ? { ...c, rows: [...c.rows, exercise] } : c)),
+      setCatalog((c) => (c ? { ...c, rows: withAppended(c.rows, exercise) } : c)),
   }
 }
