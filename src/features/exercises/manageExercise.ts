@@ -5,10 +5,11 @@
 import { writeJson } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import { loadRoutines, routinesStore } from '../routines/useRoutines'
-import { CATALOG_KEY, readCatalogCache } from './catalog'
+import { CATALOG_KEY, editArchivedCache, readCatalogCache } from './catalog'
 import { manageErrorOf, type ManageError } from './exerciseFormLogic'
 import { forgetFavourite } from './favourites'
 import { forgetExerciseInMemories } from './pickerMemory'
+import { withoutExercise } from './yours'
 
 /** Calls `delete_own_exercise` (never queued: a queued delete could hit an exercise that gets logged meanwhile). */
 export async function deleteOwnExercise(userId: string, id: string): Promise<{ ok: true } | { error: ManageError }> {
@@ -18,6 +19,7 @@ export async function deleteOwnExercise(userId: string, id: string): Promise<{ o
 
   const catalog = readCatalogCache(userId)
   if (catalog) writeJson(CATALOG_KEY, { ...catalog, rows: catalog.rows.filter((r) => r.id !== id) })
+  editArchivedCache(userId, (rows) => withoutExercise(rows, id))
   forgetFavourite(userId, id)
   forgetExerciseInMemories(id)
   // The server removed it from every routine; mirror that at once and read the truth in the background

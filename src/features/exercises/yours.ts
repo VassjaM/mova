@@ -34,3 +34,9 @@ export function yoursMeta(exercise: CatalogExercise, groups: readonly MuscleGrou
   if (archived) parts.push('archived')
   return parts.join(' · ')
 }
+
+/** Local edits of the archived list (cache `mova.archivedExercises`, spec 18 §11), kept A-Z. */
+export const withArchived = (list: readonly CatalogExercise[], exercise: CatalogExercise): CatalogExercise[] => [...list.filter((e) => e.id !== exercise.id), exercise].sort(byName)
+export const withoutExercise = (list: readonly CatalogExercise[], id: string): CatalogExercise[] => list.filter((e) => e.id !== id)
+/** Same list with one exercise replaced (a rename); a list without it stays as it is. */
+export const withReplaced = (list: readonly CatalogExercise[], exercise: CatalogExercise): CatalogExercise[] => list.map((e) => (e.id === exercise.id ? exercise : e)).sort(byName)

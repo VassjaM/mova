@@ -13,7 +13,7 @@ import { routinesStore } from '../routines/useRoutines'
 import { useRecords } from '../progress/useRecords'
 import { useDraft } from '../workouts/draft'
 import { useOutbox } from '../workouts/outbox'
-import { fetchArchivedExercises, fetchExercise, setExerciseArchived } from './catalog'
+import { archivedStore, fetchArchivedExercises, fetchExercise, setExerciseArchived } from './catalog'
 import { ExerciseForm } from './ExerciseForm'
 import { MANAGE_ERROR_TEXT, deleteArmedLabel, deleteNote, exerciseUsage, routinesUsing, usedInLocalWork, type Usage } from './exerciseFormLogic'
 import { deleteOwnExercise } from './manageExercise'
@@ -40,15 +40,14 @@ function useOnline(): boolean {
   return online
 }
 
+const NONE: CatalogExercise[] = []
+
 /** Own archived exercises, read once when online; the name clash check and RESTORE IT need them (spec 18 M8). */
-function useArchivedOwn(): [CatalogExercise[], () => void] {
-  const [archived, setArchived] = useState<CatalogExercise[]>([])
+function useArchivedOwn(userId: string): [CatalogExercise[], () => void] {
+  const archived = useCacheValue(archivedStore, userId)?.rows ?? NONE
   const reload = useCallback(() => {
-    if (!navigator.onLine) return
-    void fetchArchivedExercises().then((rows) => {
-      if (rows) setArchived(rows)
-    })
-  }, [])
+    if (navigator.onLine) void fetchArchivedExercises(userId)
+  }, [userId])
   useEffect(reload, [reload])
   return [archived, reload]
 }
@@ -100,7 +99,7 @@ export function ExerciseNewSheet(_props: SheetProps) {
   const origin = useSheetOrigin()
   const leave = useLeave()
   const catalog = useCatalog(userId)
-  const [archivedOwn] = useArchivedOwn()
+  const [archivedOwn] = useArchivedOwn(userId)
   const [restoreError, setRestoreError] = useState<string>()
   const restoreIt = useRestoreIt(userId, setRestoreError)
   const search = useLocation().search
@@ -153,7 +152,7 @@ export function ExerciseEditSheet({ params }: SheetProps) {
   const leave = useLeave({ sheet: 'exercise', param: id })
   const online = useOnline()
   const catalog = useCatalog(userId)
-  const [archivedOwn] = useArchivedOwn()
+  const [archivedOwn] = useArchivedOwn(userId)
   const [restoreError, setRestoreError] = useState<string>()
   const restoreIt = useRestoreIt(userId, setRestoreError)
   const { byExercise, refresh } = useRecords(userId)

@@ -2,10 +2,12 @@
  * Exercise catalog, last values and the "repeat last" source (spec 06 §9.1, §10.5).
  * Every read has a synchronous cache twin, so the start sheet and a restored workout never wait.
  */
+import { CACHE_KEYS, createCacheStore } from '../../lib/cacheStore'
 import { readUserCache, writeJson } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import { manageErrorOf, type ExerciseUpdate, type ManageError } from './exerciseFormLogic'
 import { toKind } from './kind'
+import { withArchived, withReplaced, withoutExercise } from './yours'
 import type { CardioMetric, CatalogExercise, ExerciseKind, IndoorOption, LastSets, MuscleGroup, SetValues } from './types'
 
 export const CATALOG_KEY = 'mova.exercises'
@@ -237,11 +239,32 @@ export async function fetchExercise(id: string): Promise<{ exercise: CatalogExer
   return data ? { exercise: toCatalogExercise(data), archived: data.archived_at !== null } : null
 }
 
-/** Own archived exercises (SHOW ALL on Me). Globals are never archived. */
-export async function fetchArchivedExercises(): Promise<CatalogExercise[] | null> {
+/** Own archived exercises, cached so the YOURS lines never flash "Made by you" before "n archived" (spec 18 §11). */
+export const archivedStore = createCacheStore<{ rows: CatalogExercise[] }>(CACHE_KEYS.archivedExercises)
+
+/** Own archived exercises; the answer also fills `archivedStore`. Globals are never archived. */
+export async function fetchArchivedExercises(userId: string): Promise<CatalogExercise[] | null> {
   if (!supabase) return null
   const { data, error } = await supabase.from('exercises').select(EXERCISE_COLUMNS).not('archived_at', 'is', null).order('name')
-  return error ? null : data.map(toCatalogExercise)
+  if (error) return null
+  const rows = data.map(toCatalogExercise)
+  archivedStore.set(userId, { rows })
+  return rows
+}
+
+let archivedReadFor: string | null = null
+
+/** Me reads the archived list once per app session and member (like the records); never blocks. */
+export function refreshArchivedOnce(userId: string): void {
+  if (archivedReadFor === userId || !navigator.onLine) return
+  archivedReadFor = userId
+  void fetchArchivedExercises(userId)
+}
+
+/** Edits the cached archived list after a local change; without a cache there is nothing to keep in step. */
+export function editArchivedCache(userId: string, edit: (rows: CatalogExercise[]) => CatalogExercise[]): void {
+  const cache = archivedStore.get(userId)
+  if (cache) archivedStore.set(userId, { rows: edit(cache.rows) })
 }
 
 export type ManageResult = { exercise: CatalogExercise } | { error: ManageError }
@@ -261,6 +284,7 @@ export async function updateExercise(userId: string, id: string, input: Exercise
   const exercise = toCatalogExercise(data)
   const cache = readCatalogCache(userId)
   if (cache) writeJson(CATALOG_KEY, { ...cache, rows: cache.rows.map((r) => (r.id === id ? exercise : r)) })
+  editArchivedCache(userId, (rows) => withReplaced(rows, exercise))
   return { exercise }
 }
 
@@ -277,5 +301,6 @@ export async function setExerciseArchived(userId: string, exercise: CatalogExerc
     const rows = archived ? cache.rows.filter((r) => r.id !== exercise.id) : [...cache.rows.filter((r) => r.id !== exercise.id), exercise]
     writeJson(CATALOG_KEY, { ...cache, rows })
   }
+  editArchivedCache(userId, (rows) => (archived ? withArchived(rows, exercise) : withoutExercise(rows, exercise.id)))
   return true
 }

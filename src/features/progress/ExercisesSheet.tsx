@@ -14,7 +14,7 @@ import { GroupHeader } from '../exercises/browse/GroupHeader'
 import { SearchIcon } from '../exercises/browse/SearchIcon'
 import { StarButton } from '../exercises/browse/StarButton'
 import { viewFromKey, viewKeyOf, useBrowseView } from '../exercises/browse/useBrowseView'
-import { fetchArchivedExercises } from '../exercises/catalog'
+import { archivedStore, fetchArchivedExercises } from '../exercises/catalog'
 import { ownRows, yoursLine, yoursMeta } from '../exercises/yours'
 import { refreshFavouritesOnce, toggleFavourite, useFavourites } from '../exercises/favourites'
 import type { CatalogExercise } from '../exercises/types'
@@ -24,6 +24,8 @@ import { relativeDate } from '../workouts/week'
 import { useToday } from '../workouts/useToday'
 import { exerciseMeta } from './exerciseMeta'
 import { loadRecords, recordsStore } from './useRecords'
+
+const NONE: CatalogExercise[] = []
 
 // NFD makes the search accent-insensitive (same rule as the picker)
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -37,7 +39,8 @@ export function ExercisesSheet(_props: { tab: TabId; params: Record<string, stri
   const bests = useCacheValue(recordsStore, userId)?.byExercise ?? null
   const favourites = useFavourites(userId)
   const [query, setQuery] = useState('')
-  const [archived, setArchived] = useState<CatalogExercise[]>([])
+  // Cached by Me and by every change, so the YOURS box says "n archived" from the first frame (spec 18 §11)
+  const archived = useCacheValue(archivedStore, userId)?.rows ?? NONE
   const reduced = useReducedMotion()
   const arrivedRef = useRef<HTMLLIElement>(null)
 
@@ -74,13 +77,7 @@ export function ExercisesSheet(_props: { tab: TabId; params: Record<string, stri
   useEffect(() => {
     void loadRecords(userId)
     refreshFavouritesOnce(userId)
-    let alive = true
-    void fetchArchivedExercises().then((rows) => {
-      if (alive && rows) setArchived(rows)
-    })
-    return () => {
-      alive = false
-    }
+    void fetchArchivedExercises(userId)
   }, [userId])
 
   const { rows, groups } = catalog
