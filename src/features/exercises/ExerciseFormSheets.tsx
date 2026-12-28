@@ -5,6 +5,7 @@ import type { TabId } from '../../app/tabs'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
 import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
+import { openOrigin } from '../../components/sheetOrigin'
 import { announce } from '../../lib/announce'
 import { useCacheValue } from '../../lib/cacheStore'
 import { useSignedIn } from '../auth/useAuth'
@@ -57,7 +58,7 @@ function useLeave(fallback?: { sheet: 'exercise'; param: string }) {
   const { openSheet, closeSheet } = useShell()
   const origin = useSheetOrigin()
   return useCallback(() => {
-    if (origin) openSheet(origin.sheet, origin.param, { search: origin.search })
+    if (origin) openOrigin(openSheet, origin)
     else if (fallback) openSheet(fallback.sheet, fallback.param)
     else closeSheet()
   }, [origin, openSheet, closeSheet, fallback])

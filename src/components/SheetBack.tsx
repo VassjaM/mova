@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router'
 import { useShell, type SheetOrigin } from '../app/ShellContext'
 import { Button } from './Button'
+import { openOrigin } from './sheetOrigin'
 
 const LABELS: Record<string, string> = {
   workout: 'WORKOUT',
@@ -23,7 +24,7 @@ export function SheetBack({ origin, label }: { origin: SheetOrigin | null; label
   if (!origin) return null
   return (
     <div className="-mt-2">
-      <Button variant="ghost" size="s" onClick={() => openSheet(origin.sheet, origin.param, { search: origin.search })}>
+      <Button variant="ghost" size="s" onClick={() => openOrigin(openSheet, origin)}>
         ‹ {label ?? LABELS[origin.sheet] ?? 'BACK'}
       </Button>
     </div>
