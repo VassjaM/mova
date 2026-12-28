@@ -4,6 +4,7 @@
  */
 import { readUserCache, writeJson } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
+import { manageErrorOf, type ExerciseUpdate, type ManageError } from './exerciseFormLogic'
 import { toKind } from './kind'
 import type { CardioMetric, CatalogExercise, ExerciseKind, IndoorOption, LastSets, MuscleGroup, SetValues } from './types'
 
@@ -243,13 +244,20 @@ export async function fetchArchivedExercises(): Promise<CatalogExercise[] | null
   return error ? null : data.map(toCatalogExercise)
 }
 
-export type ManageResult = { exercise: CatalogExercise } | { error: 'duplicate' | 'failed' }
+export type ManageResult = { exercise: CatalogExercise } | { error: ManageError }
 
-/** Renames an own exercise and/or changes its muscle group; keeps the cached catalog in step. */
-export async function updateExercise(userId: string, id: string, input: { name: string; muscleGroup: string | null }): Promise<ManageResult> {
+/** Updates an own exercise (spec 18 §9.4); keeps the cached catalog in step. Type columns are only sent when they changed. */
+export async function updateExercise(userId: string, id: string, input: ExerciseUpdate): Promise<ManageResult> {
   if (!supabase) return { error: 'failed' }
-  const { data, error } = await supabase.from('exercises').update({ name: input.name, muscle_group: input.muscleGroup }).eq('id', id).select(EXERCISE_COLUMNS).single()
-  if (error) return { error: error.code === '23505' ? 'duplicate' : 'failed' }
+  const columns = {
+    name: input.name,
+    muscle_group: input.muscleGroup,
+    ...(input.kind !== undefined ? { kind: input.kind } : {}),
+    ...(input.allowsAddedWeight !== undefined ? { allows_added_weight: input.allowsAddedWeight } : {}),
+    ...(input.cardioMetric !== undefined ? { cardio_metric: input.cardioMetric } : {}),
+  }
+  const { data, error } = await supabase.from('exercises').update(columns).eq('id', id).select(EXERCISE_COLUMNS).single()
+  if (error) return { error: manageErrorOf(error) }
   const exercise = toCatalogExercise(data)
   const cache = readCatalogCache(userId)
   if (cache) writeJson(CATALOG_KEY, { ...cache, rows: cache.rows.map((r) => (r.id === id ? exercise : r)) })
