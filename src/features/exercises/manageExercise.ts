@@ -2,10 +2,9 @@
  * Deleting an own exercise (spec 18 §9.3, §9.4). Lives next to the catalog, not in it, because the clean-up
  * touches the routines and favourites caches (routines import the outbox, which imports the catalog).
  */
-import { writeJson } from '../../lib/storage'
 import { supabase } from '../../lib/supabase'
 import { loadRoutines, routinesStore } from '../routines/useRoutines'
-import { CATALOG_KEY, editArchivedCache, readCatalogCache } from './catalog'
+import { editArchivedCache, readCatalogCache, writeCatalogCache } from './catalog'
 import { manageErrorOf, type ManageError } from './exerciseFormLogic'
 import { forgetFavourite } from './favourites'
 import { forgetExerciseInMemories } from './pickerMemory'
@@ -18,7 +17,7 @@ export async function deleteOwnExercise(userId: string, id: string): Promise<{ o
   if (error) return { error: manageErrorOf(error) }
 
   const catalog = readCatalogCache(userId)
-  if (catalog) writeJson(CATALOG_KEY, { ...catalog, rows: catalog.rows.filter((r) => r.id !== id) })
+  if (catalog) writeCatalogCache({ ...catalog, rows: catalog.rows.filter((r) => r.id !== id) })
   editArchivedCache(userId, (rows) => withoutExercise(rows, id))
   forgetFavourite(userId, id)
   forgetExerciseInMemories(id)

@@ -4,6 +4,7 @@ import {
   fetchLastSets,
   readCatalogCache,
   readLastSetsCache,
+  subscribeCatalog,
   type CatalogCache,
   type LastSetsCache,
 } from './catalog'
@@ -31,6 +32,16 @@ export function useCatalog(userId: string) {
   useEffect(() => {
     void refresh()
   }, [refresh])
+
+  // A create / rename / archive / delete in a sheet shows on screens that stay open behind it (Me)
+  useEffect(
+    () =>
+      subscribeCatalog(() => {
+        const next = readCatalogCache(userId)
+        if (next) setCatalog(next)
+      }),
+    [userId],
+  )
 
   const status: CatalogStatus = catalog ? 'ready' : failed && !retrying ? 'offline' : 'loading'
 

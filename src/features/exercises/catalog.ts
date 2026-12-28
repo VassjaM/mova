@@ -68,6 +68,22 @@ export const toCatalogExercise = (row: ExerciseRow): CatalogExercise => ({
 
 export const readCatalogCache = (userId: string): CatalogCache | null => readUserCache<CatalogCache>(CATALOG_KEY, userId)
 
+const catalogListeners = new Set<() => void>()
+
+/** Screens that show the catalog (Me) re-read it after a local change: create, rename, archive, delete. */
+export function subscribeCatalog(listener: () => void): () => void {
+  catalogListeners.add(listener)
+  return () => {
+    catalogListeners.delete(listener)
+  }
+}
+
+/** Writes a locally changed catalog and tells the screens that show it. */
+export function writeCatalogCache(cache: CatalogCache): void {
+  writeJson(CATALOG_KEY, cache)
+  catalogListeners.forEach((l) => l())
+}
+
 export async function fetchCatalog(userId: string): Promise<CatalogCache | null> {
   if (!supabase) return null
   const [exercises, groups] = await Promise.all([
@@ -105,7 +121,7 @@ export async function createExercise(
   if (error) return { error: error.code === '23505' ? 'duplicate' : 'failed' }
   const exercise = toCatalogExercise(data)
   const cache = readCatalogCache(userId)
-  if (cache) writeJson(CATALOG_KEY, { ...cache, rows: [...cache.rows, exercise] })
+  if (cache) writeCatalogCache({ ...cache, rows: [...cache.rows, exercise] })
   return { exercise }
 }
 
@@ -283,7 +299,7 @@ export async function updateExercise(userId: string, id: string, input: Exercise
   if (error) return { error: manageErrorOf(error) }
   const exercise = toCatalogExercise(data)
   const cache = readCatalogCache(userId)
-  if (cache) writeJson(CATALOG_KEY, { ...cache, rows: cache.rows.map((r) => (r.id === id ? exercise : r)) })
+  if (cache) writeCatalogCache({ ...cache, rows: cache.rows.map((r) => (r.id === id ? exercise : r)) })
   editArchivedCache(userId, (rows) => withReplaced(rows, exercise))
   return { exercise }
 }
@@ -299,7 +315,7 @@ export async function setExerciseArchived(userId: string, exercise: CatalogExerc
   const cache = readCatalogCache(userId)
   if (cache) {
     const rows = archived ? cache.rows.filter((r) => r.id !== exercise.id) : [...cache.rows.filter((r) => r.id !== exercise.id), exercise]
-    writeJson(CATALOG_KEY, { ...cache, rows })
+    writeCatalogCache({ ...cache, rows })
   }
   editArchivedCache(userId, (rows) => (archived ? withArchived(rows, exercise) : withoutExercise(rows, exercise.id)))
   return true

@@ -30,7 +30,7 @@ const wideOnly = (i: number) => (i >= LATEST_COMPACT ? 'hidden @min-[40rem]:bloc
 
 function Heading({ onNew }: { onNew?: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex w-full items-center justify-between gap-3">
       <h2 className="type-display-s text-text-hi">EXERCISES</h2>
       <Button variant="ghost" size="s" aria-label="New exercise" onClick={onNew}>
         + NEW
@@ -126,12 +126,7 @@ export function ExerciseList({ userId }: { userId: string }) {
   if (catalog.status === 'offline') {
     return (
       <section className="flex flex-col items-start gap-3" aria-label="Exercises">
-        <div className="flex w-full items-center justify-between gap-3">
-          <h2 className="type-display-s text-text-hi">EXERCISES</h2>
-          <Button variant="ghost" size="s" aria-label="New exercise" onClick={openNew}>
-            + NEW
-          </Button>
-        </div>
+        <Heading onNew={openNew} />
         <p className="type-body-m text-text-mid">Can't load exercises. Check your connection.</p>
         <Button variant="secondary" size="m" onClick={catalog.reload}>
           TRY AGAIN
