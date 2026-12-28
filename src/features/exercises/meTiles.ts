@@ -27,7 +27,9 @@ export function favouritesLine(favourites: readonly CatalogExercise[]): string {
 export const favouritesLabel = (favourites: readonly CatalogExercise[]): string =>
   favourites.length === 0 ? 'Favourites, 0' : `Favourites, ${favourites.length}: ${favourites.slice(0, 2).map((e) => e.name).join(', ')}`
 
-export const yoursLabel = (count: number, archived: number): string => `Your exercises, ${count}${archived > 0 ? `, ${archived} archived` : ''}`
+/** Starts with the visible word YOURS so Voice Control users can say what they see (WCAG 2.5.3, spec 18 §6.1). */
+export const yoursLabel = (count: number, archived: number): string =>
+  `Yours, ${count} ${count === 1 ? 'exercise' : 'exercises'}${archived > 0 ? `, ${archived} archived` : ''}`
 
 export const allLine = (trained: number): string => (trained > 0 ? `${trained} trained · by muscle group` : 'Browse by muscle group')
 

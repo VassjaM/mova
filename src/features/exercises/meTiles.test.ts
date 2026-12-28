@@ -31,8 +31,8 @@ test('favouritesLine: invitation at 0, two names, +n for the rest', () => {
 test('tile labels name count and context', () => {
   assert.equal(favouritesLabel([]), 'Favourites, 0')
   assert.equal(favouritesLabel([ex('Bench press'), ex('Running'), ex('Squat')]), 'Favourites, 3: Bench press, Running')
-  assert.equal(yoursLabel(4, 1), 'Your exercises, 4, 1 archived')
-  assert.equal(yoursLabel(0, 0), 'Your exercises, 0')
+  assert.equal(yoursLabel(4, 1), 'Yours, 4 exercises, 1 archived')
+  assert.equal(yoursLabel(0, 0), 'Yours, 0 exercises')
   assert.equal(allLabel(64, 23), 'All exercises, 64, 23 trained')
   assert.equal(allLabel(60, 0), 'All exercises, 60')
 })

@@ -198,7 +198,7 @@ Only tokens, `type-*` utilities and existing components (`Button`, `ArmedButton`
 | FAVOURITES tile | Count = favourites among active exercises. Line: first two favourites A–Z joined " · " ("Bench press · Running"), "+n" if more do not fit. At 0: count "0" `--text-low`, line "Star the ones you use most". Tap → Exercises sheet `?view=favourites` (≥ 1) or home (0, where the star hint is) |
 | YOURS tile | Count = active own exercises. Line: "n archived" (≥ 1 archived), else "Made by you" (≥ 1 own), else "Create your own" (0). Tap → Exercises sheet `?view=yours` |
 | ALL EXERCISES tile | Full width (`col-span-full`), min-h 72. Count = all active exercises. Line: "23 trained · by muscle group" (0 trained: "Browse by muscle group"). Chevron `›` `--text-low` under the count. Tap → Exercises sheet home |
-| aria | Tiles: `aria-label="Favourites, 3: Bench press, Running"`, `"Your exercises, 4, 1 archived"`, `"All exercises, 64, 23 trained"` |
+| aria | Tiles: `aria-label="Favourites, 3: Bench press, Running"`, `"Yours, 4 exercises, 1 archived"` (amended 2026-12-28, review 18 S8: the name starts with the visible word), `"All exercises, 64, 23 trained"` |
 | Loading | Same boxes as grey placeholders (card with 3 × 56 px bars, 2 tiles, 1 wide tile), `aria-busy`. No layout shift when data arrive |
 | Offline, no cache | As today: message + TRY AGAIN instead of card and tiles; + NEW stays (the sheet explains offline) |
 | Archived count | From the archived list (`fetchArchivedExercises`) cached as `mova.archivedExercises` (§11); until known the line reads "Made by you" |

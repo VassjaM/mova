@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { RollingNumber } from '../../../components/RollingNumber'
 import type { Tile } from '../browse'
+import { yoursLabel } from '../meTiles'
 
 interface Props {
   tiles: Tile[]
@@ -63,7 +64,7 @@ export function GroupGrid({ tiles, mode, cardioPreview, onOpen, yours }: Props) 
             <button
               type="button"
               data-browse-id="yours"
-              aria-label={`Your exercises, ${yours.count}${yours.archived > 0 ? `, ${yours.archived} archived` : ''}`}
+              aria-label={yoursLabel(yours.count, yours.archived)}
               onClick={yours.onOpen}
               style={{ '--press-scale': 0.98 } as CSSProperties}
               className="pressable flex min-h-18 w-full items-center justify-between gap-3 rounded-l bg-surface-2 px-(--card-pad-compact) py-3 text-left hover:bg-surface-3 active:bg-surface-3"
