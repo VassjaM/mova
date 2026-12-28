@@ -109,6 +109,8 @@ export function useRecentWorkouts(userId: string) {
   }, [userId])
 
   useEffect(() => {
+    // Loads from the network (or a lazy chunk) and sets state from the answer: the effect syncs with an external system.
+    // oxlint-disable-next-line react/set-state-in-effect
     void loadFirst(false)
     return onWorkoutSaved(() => void loadFirst(true))
   }, [loadFirst])

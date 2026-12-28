@@ -116,7 +116,7 @@ export function CrewSection() {
   const [tagOverride, setTagOverride] = useState<CrewTag | null>(null)
 
   const sorted = useMemo(() => sortMembers(rows, TODAY, WEEK), [rows])
-  const results = useMemo(checks, [])
+  const results = useMemo(() => checks(), [])
   const totals = useMemo(() => crewTotals(rows), [rows])
 
   // Record the current positions, apply the change, and let the layout effect below play it (one Flip per change)

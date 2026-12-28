@@ -50,6 +50,8 @@ export function useExerciseProgress(userId: string, exerciseId: string) {
   }, [userId, exerciseId])
 
   useEffect(() => {
+    // Loads from the network (or a lazy chunk) and sets state from the answer: the effect syncs with an external system.
+    // oxlint-disable-next-line react/set-state-in-effect
     void load()
   }, [load])
 

@@ -140,6 +140,8 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
   }
 
   // BL3: press. Pose to wow at once; the squash only with motion (reduced and "off" change the pose only)
+  // contextSafe only wraps this handler; the refs are read when the event fires, not during render.
+  // oxlint-disable-next-line react/refs
   const onPointerDown = contextSafe((event: PointerEvent) => {
     if (!event.isPrimary || event.button !== 0) return
     const t = tap.current
@@ -159,6 +161,8 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
   })
 
   // BL3c: the finger travelled (a swipe starts), or the browser took the touch over
+  // contextSafe only wraps this handler; the refs are read when the event fires, not during render.
+  // oxlint-disable-next-line react/refs
   const cancelPress = contextSafe(() => {
     const t = tap.current
     if (!t.down) return
@@ -179,6 +183,8 @@ export function LivingBlob({ username, size, mood = 'idle', label, panel, own = 
   }
 
   // BL4 / BL5 / BL6: the tap itself (a pointer click or Enter / Space)
+  // contextSafe only wraps this handler; the refs are read when the event fires, not during render.
+  // oxlint-disable-next-line react/refs
   const onClick = contextSafe((event: { detail: number; timeStamp: number }) => {
     const t = tap.current
     t.down = null

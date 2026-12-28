@@ -1,16 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import {
-  AXIS_LOCK_PX,
-  AXIS_MAX_ANGLE_DEG,
-  CLICK_SUPPRESS_MS,
-  COMMIT_RATIO,
-  EDGE_ZONE,
-  FLICK_VELOCITY,
-  clamp,
-  createVelocityTracker,
-  rubberBand,
-  settleDuration,
-} from '../animations/gesture'
+import { CLICK_SUPPRESS_MS, COMMIT_RATIO, FLICK_VELOCITY, clamp, rubberBand, settleDuration } from '../animations/gesture'
+import { createHorizontalSwipe, type SwipeEnd } from '../animations/horizontalSwipe'
 import { useReducedMotion } from '../animations/useReducedMotion'
 import { gsap } from '../lib/gsap'
 import { useLayoutTier } from '../lib/layout'
@@ -20,8 +10,6 @@ import { getSaved, setActiveTab, setSaved, snapshotActive } from './scrollMemory
 import { useShellInternals, type NavSource } from './ShellContext'
 import { TABS, type TabId } from './tabs'
 
-// The swipe state machine here has a twin in src/animations/useHorizontalSwipe.ts (used by the focus
-// screen): when you change a gesture constant or rule, change both until the Pager moves onto the hook.
 interface PagerProps {
   panels: Record<TabId, ReactNode>
   /** True while a sheet is open: gestures are ignored (spec 02 §6.8). */
@@ -29,9 +17,7 @@ interface PagerProps {
 }
 
 type PagerMode = 'swipe' | 'static'
-type Phase = 'idle' | 'pending' | 'dragging' | 'ignored'
 
-const AXIS_TAN = Math.tan((AXIS_MAX_ANGLE_DEG * Math.PI) / 180)
 const LAST_INDEX = TABS.length - 1
 // Text editing and nested horizontal scrollers keep their own gestures (spec 02 §4.2)
 const IGNORE_TARGET_SELECTOR = '[data-pager-ignore], input, textarea, select, [contenteditable]'
@@ -53,8 +39,9 @@ interface PagerControls {
 }
 
 /**
- * Three panels side by side on one track. Horizontal swipes use raw pointer events
- * (spec 02 §4.1 allows this; the behaviour is the contract, not the library).
+ * Three panels side by side on one track. Horizontal swipes use raw pointer events through the
+ * shared recognizer in animations/horizontalSwipe.ts (spec 02 §4.1 allows this; the behaviour is
+ * the contract, not the library).
  */
 export function Pager({ panels, locked }: PagerProps) {
   const { index, goToTab, navSourceRef } = useShellInternals()
@@ -114,14 +101,10 @@ export function Pager({ panels, locked }: PagerProps) {
       })
     }
 
-    // Gesture state
-    let phase: Phase = 'idle'
-    let pointerId = -1
-    let startX = 0
-    let startY = 0
+    // Gesture state (the pointer state machine lives in the shared swipe core)
     let startP = 0
     let lastRawP = 0
-    const tracker = createVelocityTracker()
+    let lockDx = 0
 
     // A touch that does not become a horizontal drag must not leave the track between two panels
     const resumeSettle = () => {
@@ -162,13 +145,11 @@ export function Pager({ panels, locked }: PagerProps) {
 
     const endDrag = () => {
       delete viewport.dataset.dragging
-      phase = 'idle'
     }
 
-    const release = (cancelled: boolean, releaseX: number, releaseTime: number) => {
+    const release = ({ velocity, cancelled }: SwipeEnd) => {
       // Finger velocity -> panel direction (positive = towards the next panel). Cancel: distance rule only
-      tracker.add(releaseX, releaseTime)
-      const v = cancelled ? 0 : -tracker.velocity(releaseTime)
+      const v = cancelled ? 0 : -velocity
       const s = Math.round(startP)
       const p = lastRawP
       let target: number
@@ -190,87 +171,58 @@ export function Pager({ panels, locked }: PagerProps) {
       settleTo(target, v)
     }
 
+    const core = createHorizontalSwipe({
+      // Wide tiers: the side nav is the one model
+      enabled: () => latest.current.mode === 'swipe' && !latest.current.locked,
+      ignoreSelector: IGNORE_TARGET_SELECTOR,
+      onPress() {
+        // A running settle only pauses: it resumes if this touch turns into a scroll or a tap,
+        // and is killed at the axis lock if it becomes a swipe
+        tween?.pause()
+        startP = currentP()
+        lastRawP = startP
+      },
+      onStart(dx) {
+        killTween()
+        startP = currentP()
+        lockDx = dx // the track starts exactly under the finger (no jump at the lock)
+        viewport.dataset.dragging = ''
+        // The user may have scrolled since the last swap: show the neighbours at their own spots
+        snapshotActive()
+        applyOffsets(latest.current.index)
+      },
+      onMove(dx) {
+        const w = width()
+        const rawP = startP - (dx - lockDx) / w
+        lastRawP = rawP
+        // Past either end the overshoot is damped, never a hard wall
+        const shown = dampPosition(rawP, w)
+        setTrackX(-shown * w)
+        setProgress(shown)
+      },
+      onEnd: release,
+      onAbandon: resumeSettle,
+    })
+
     const onPointerDown = (event: PointerEvent) => {
-      // A new primary touch is a new gesture: recovers from a lost pointerup/pointercancel
-      if (event.isPrimary && phase !== 'idle') endDrag()
-      if (phase !== 'idle') {
-        // A second finger: abort an undecided gesture, ignore it during a drag
-        if (event.pointerId !== pointerId && phase === 'pending') phase = 'ignored'
-        return
-      }
-      if (event.pointerType === 'mouse') return // desktop uses the bar and keys
-      if (latest.current.mode === 'static') return // wide tiers: the side nav is the one model
-      if (latest.current.locked) return
-      pointerId = event.pointerId
-      const target = event.target instanceof Element ? event.target : null
-      const inEdge = event.clientX < EDGE_ZONE || event.clientX > window.innerWidth - EDGE_ZONE
-      if (inEdge || target?.closest(IGNORE_TARGET_SELECTOR)) {
-        phase = 'ignored'
-        return
-      }
-      // A running settle only pauses: it resumes if this touch turns into a scroll or a tap,
-      // and is killed at the axis lock if it becomes a swipe
-      tween?.pause()
-      startP = currentP()
-      lastRawP = startP
-      startX = event.clientX
-      startY = event.clientY
-      tracker.reset()
-      tracker.add(event.clientX, event.timeStamp)
-      phase = 'pending'
+      // A new primary touch resets a drag whose pointerup was lost
+      if (event.isPrimary && core.dragging) endDrag()
+      core.pointerDown(event)
     }
-
-    const onPointerMove = (event: PointerEvent) => {
-      if (event.pointerId !== pointerId) return
-      if (phase === 'pending') {
-        const dx = event.clientX - startX
-        const dy = event.clientY - startY
-        if (Math.hypot(dx, dy) < AXIS_LOCK_PX) return
-        if (Math.abs(dy) <= Math.abs(dx) * AXIS_TAN) {
-          phase = 'dragging'
-          killTween()
-          startP = currentP()
-          viewport.dataset.dragging = ''
-          // Rebase so the track starts exactly under the finger (no jump at the lock)
-          startX = event.clientX
-          // The user may have scrolled since the last swap: show the neighbours at their own spots
-          snapshotActive()
-          applyOffsets(latest.current.index)
-        } else {
-          phase = 'ignored' // the browser scrolls vertically; the axis never changes mid-gesture
-          resumeSettle()
-          return
-        }
-      }
-      if (phase !== 'dragging') return
-      tracker.add(event.clientX, event.timeStamp)
-      const w = width()
-      const rawP = startP - (event.clientX - startX) / w
-      lastRawP = rawP
-      // Past either end the overshoot is damped, never a hard wall
-      const shown = dampPosition(rawP, w)
-      setTrackX(-shown * w)
-      setProgress(shown)
-    }
-
-    const onPointerEnd = (event: PointerEvent) => {
-      if (event.pointerId !== pointerId) return
-      if (phase === 'dragging') release(event.type === 'pointercancel', event.clientX, event.timeStamp)
-      else {
-        phase = 'idle'
-        resumeSettle()
-      }
-    }
+    const onPointerMove = (event: PointerEvent) => core.pointerMove(event)
+    const onPointerUp = (event: PointerEvent) => core.pointerUp(event)
+    const onPointerCancel = (event: PointerEvent) => core.pointerCancel(event)
 
     // WebKit may still pan the panel vertically during a locked horizontal drag: stop that
     // (only while dragging; in `pending` native vertical scroll must win)
     const onTouchMove = (event: TouchEvent) => {
-      if (phase === 'dragging' && event.cancelable) event.preventDefault()
+      if (core.dragging && event.cancelable) event.preventDefault()
     }
 
     const onVisibility = () => {
-      if (document.hidden && phase === 'dragging') {
+      if (document.hidden && core.dragging) {
         endDrag()
+        core.cancel()
         settleTo(Math.round(startP), 0)
       }
     }
@@ -281,10 +233,8 @@ export function Pager({ panels, locked }: PagerProps) {
       if (latest.current.mode === 'static' || width() === lastWidth) return
       lastWidth = width()
       // Rotation mid-swipe: the gesture ends as ignored, its start position is stale
-      if (phase === 'dragging' || phase === 'pending') {
-        phase = 'ignored'
-        delete viewport.dataset.dragging
-      }
+      core.cancel()
+      delete viewport.dataset.dragging
       killTween()
       setTrackX(-latest.current.index * width())
       emit()
@@ -295,10 +245,8 @@ export function Pager({ panels, locked }: PagerProps) {
     controlsRef.current = {
       setMode(next) {
         // A tier change never animates; a swipe in progress ends as ignored (spec 03 §12)
-        if (phase === 'dragging' || phase === 'pending') {
-          phase = 'ignored'
-          delete viewport.dataset.dragging
-        }
+        core.cancel()
+        delete viewport.dataset.dragging
         killTween()
         if (next === 'static') {
           gsap.set(track, { clearProps: 'transform' })
@@ -323,7 +271,7 @@ export function Pager({ panels, locked }: PagerProps) {
       },
       goTo(target, source) {
         // The swipe already runs its own settle; a tab change mid-drag waits for the release
-        if (source === 'swipe' || phase === 'dragging') return
+        if (source === 'swipe' || core.dragging) return
         killTween()
         if (latest.current.mode === 'static') {
           // One area at a time: the swap already put the incoming one at its own scroll position
@@ -359,8 +307,8 @@ export function Pager({ panels, locked }: PagerProps) {
 
     viewport.addEventListener('pointerdown', onPointerDown)
     viewport.addEventListener('pointermove', onPointerMove)
-    viewport.addEventListener('pointerup', onPointerEnd)
-    viewport.addEventListener('pointercancel', onPointerEnd)
+    viewport.addEventListener('pointerup', onPointerUp)
+    viewport.addEventListener('pointercancel', onPointerCancel)
     viewport.addEventListener('touchmove', onTouchMove, { passive: false })
     document.addEventListener('visibilitychange', onVisibility)
     resizeObserver.observe(viewport)
@@ -368,8 +316,8 @@ export function Pager({ panels, locked }: PagerProps) {
     return () => {
       viewport.removeEventListener('pointerdown', onPointerDown)
       viewport.removeEventListener('pointermove', onPointerMove)
-      viewport.removeEventListener('pointerup', onPointerEnd)
-      viewport.removeEventListener('pointercancel', onPointerEnd)
+      viewport.removeEventListener('pointerup', onPointerUp)
+      viewport.removeEventListener('pointercancel', onPointerCancel)
       viewport.removeEventListener('touchmove', onTouchMove)
       document.removeEventListener('visibilitychange', onVisibility)
       resizeObserver.disconnect()

@@ -2,17 +2,15 @@ import { useRef, useState, type ReactNode } from 'react'
 import { useReducedMotion } from '../../animations/useReducedMotion'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
-import { Draggable } from 'gsap/Draggable'
-import { Flip, gsap, useGSAP } from '../../lib/gsap'
-import { duration, ease, sequence } from '../../lib/motion'
+import { useDragReorder } from '../../animations/useDragReorder'
+import { Flip, useGSAP } from '../../lib/gsap'
+import { duration, ease } from '../../lib/motion'
 import { bodyWeightAt, useBodyWeightLog } from '../profile/bodyWeight'
 import { useToday } from './useToday'
 import { MAX_SETS_PER_EXERCISE, moveExercise, removeExercise, setTargetSets, totalSets, updateDraft, type WorkoutDraft } from './draft'
 import { cardioContext, formatLastTime } from './suggest'
 import { formatVolume, hasCardio, strengthSetCount, workoutVolume } from './summary'
 
-// Only the overview needs Draggable: registered here, not in lib/gsap (spec 10 §3.3)
-gsap.registerPlugin(Draggable)
 
 interface Props {
   draft: WorkoutDraft
@@ -49,6 +47,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
   const [moved, setMoved] = useState('')
   const listRef = useRef<HTMLUListElement>(null)
   const flipState = useRef<Flip.FlipState | null>(null)
+  const focusRow = useRef<string | null>(null)
 
   // a cardio entry is not a set (spec 12 Q8)
   const sets = strengthSetCount(draft)
@@ -65,85 +64,36 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
     () => {
       const state = flipState.current
       flipState.current = null
-      if (!state) return
-      Flip.from(state, { duration: duration.base, ease: ease.soft, targets: listRef.current?.querySelectorAll('[data-row]') })
+      if (state) Flip.from(state, { duration: duration.base, ease: ease.soft, targets: listRef.current?.querySelectorAll('[data-row]') })
+      const id = focusRow.current
+      focusRow.current = null
+      if (!id) return
+      const row = listRef.current?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)
+      const open = [...(row?.querySelectorAll<HTMLButtonElement>('[data-move]') ?? [])].find((b) => b.getAttribute('aria-disabled') !== 'true')
+      open?.focus({ preventScroll: true })
     },
     { dependencies: [draft.exercises.map((e) => e.exerciseId).join()], revertOnUpdate: false },
   )
 
   const move = (from: number, to: number) => {
+    // a pressed arrow that ends up disabled would leave focus on a dimmed button: the other arrow takes it
+    if (to === 0 || to === draft.exercises.length - 1) focusRow.current = draft.exercises[from].exerciseId
     withFlip(() => updateDraft((d) => moveExercise(d, from, to)))
     if (to >= 0 && to < draft.exercises.length) setMoved(`${draft.exercises[from].name} moved to position ${to + 1}`)
   }
 
   // Drag to reorder with the grip handle (the ↑ / ↓ buttons are the alternative)
-  useGSAP(
-    () => {
-      const list = listRef.current
-      if (!list || !editMode) return
-      const rows = [...list.querySelectorAll<HTMLElement>('[data-row]')]
-      rows.forEach((row, from) => {
-        const grip = row.querySelector<HTMLElement>('[data-grip]')
-        if (!grip) return
-        let slots: { top: number; height: number }[] = []
-        let target = from
-        Draggable.create(row, {
-          type: 'y',
-          trigger: grip,
-          bounds: list,
-          autoScroll: 1,
-          onPress() {
-            slots = rows.map((r) => ({ top: r.offsetTop, height: r.offsetHeight }))
-            target = from
-            // F15: the dragged row lifts a little (no scale with reduced motion)
-            gsap.to(row, { scale: reduced ? 1 : sequence.focus.rowLift, backgroundColor: 'var(--surface-3)', duration: duration.press, ease: ease.snappy })
-            gsap.set(row, { zIndex: 1 })
-          },
-          onDrag() {
-            // Compare the dragged row's leading edge (not its center) with each neighbour's middle:
-            // the center can never pass the last row's middle inside the list bounds, so the
-            // last slot was unreachable (e.g. two exercises could not swap).
-            const top = slots[from].top + this.y
-            const bottom = top + slots[from].height
-            let next = from
-            slots.forEach((slot, i) => {
-              if (i === from) return
-              const mid = slot.top + slot.height / 2
-              if (i < from && top < mid) next = Math.min(next, i)
-              if (i > from && bottom > mid) next = Math.max(next, i)
-            })
-            if (next === target) return
-            target = next
-            rows.forEach((other, i) => {
-              if (i === from) return
-              const shift = i >= target && i < from ? slots[from].height : i <= target && i > from ? -slots[from].height : 0
-              gsap.to(other, { y: shift, duration: reduced ? 0 : duration.base, ease: ease.soft })
-            })
-          },
-          onRelease() {
-            gsap.to(row, { scale: 1, backgroundColor: 'transparent', duration: duration.fast, ease: ease.snappy })
-            // Settle into the slot, then commit the order and clear every transform
-            const slotY = target === from ? 0 : slots[target].top - slots[from].top + (target > from ? slots[target].height - slots[from].height : 0)
-            gsap.to(row, {
-              y: slotY,
-              duration: reduced ? 0 : duration.fast,
-              ease: ease.snappy,
-              onComplete: () => {
-                gsap.set(rows, { clearProps: 'transform,zIndex,backgroundColor' })
-                if (target !== from) {
-                  updateDraft((d) => moveExercise(d, from, target))
-                  setMoved(`${draft.exercises[from].name} moved to position ${target + 1}`)
-                }
-              },
-            })
-          },
-        })
-      })
+  useDragReorder({
+    listRef,
+    enabled: editMode,
+    orderKey: draft.exercises.map((e) => e.exerciseId).join(),
+    reduced,
+    onDrop: (from, to) => {
+      updateDraft((d) => moveExercise(d, from, to))
+      setMoved(`${draft.exercises[from].name} moved to position ${to + 1}`)
     },
-    { dependencies: [editMode, draft.exercises.map((e) => e.exerciseId).join(), reduced], scope: listRef, revertOnUpdate: true },
-  )
+  })
 
-  // revertOnUpdate (above) kills the previous Draggables on every reorder, so no stale closure survives
   return (
     <div className="flex min-w-0 flex-col gap-4 pb-2">
       <p className="type-body-m text-text-mid">
@@ -172,7 +122,7 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
                 ? formatLastTime(lastSet, e.kind, cardio)
                 : `${e.sets.length} of ${e.targetSets} sets${lastSet ? ` · ${formatLastTime(lastSet, e.kind)}` : ''}`
           return (
-            <li key={e.exerciseId} data-row className="min-w-0 rounded-m border-b border-line">
+            <li key={e.exerciseId} data-row data-row-id={e.exerciseId} className="min-w-0 rounded-m border-b border-line">
               <div className="flex min-h-16 items-center gap-2">
                 {editMode ? (
                   <span
@@ -211,8 +161,8 @@ export function OverviewSheet({ draft, userId, onJump, onAdd, onFinish, onDiscar
                 </button>
                 {editMode ? (
                   <>
-                    <Button variant="ghost" size="icon" aria-label={`Move ${e.name} up`} icon={<Icon path={ICON.up} />} disabled={i === 0} onClick={() => move(i, i - 1)} />
-                    <Button variant="ghost" size="icon" aria-label={`Move ${e.name} down`} icon={<Icon path={ICON.down} />} disabled={i === draft.exercises.length - 1} onClick={() => move(i, i + 1)} />
+                    <Button variant="ghost" size="icon" aria-label={`Move ${e.name} up`} icon={<Icon path={ICON.up} />} disabled={i === 0} data-move onClick={() => move(i, i - 1)} />
+                    <Button variant="ghost" size="icon" aria-label={`Move ${e.name} down`} icon={<Icon path={ICON.down} />} disabled={i === draft.exercises.length - 1} data-move onClick={() => move(i, i + 1)} />
                   </>
                 ) : null}
               </div>
