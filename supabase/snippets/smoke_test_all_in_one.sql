@@ -21,7 +21,7 @@ declare
   a uuid := '<ADMIN_UUID>';  -- admin, shares (A)
   b uuid := '<B_UUID>';  -- B: a sharing member with at least 1 workout this week
   c uuid := '<C_UUID>';  -- C: a member with show_on_dashboard = false and 1 workout
-  d uuid := '<D_UUID>';  -- D: a third sharing member (with a workout this year: W3 checks rounded totals, without: null)
+  d uuid := '<D_UUID>';  -- D: a third sharing member (W3 counts who trained this year: 3+ = rounded totals, fewer = null)
   noprof uuid := '00000000-0000-4000-8000-000000000000';
   mon date := '<MONDAY>';  -- current Monday, 'YYYY-MM-DD'
   ub text; uc text;
@@ -29,7 +29,6 @@ declare
   res text[] := '{}';
   t text; ok boolean; detail text;
   n bigint; n2 bigint; x numeric; y numeric; j jsonb; j2 jsonb; j3 jsonb;
-  d_trained boolean;
   td date := (now() at time zone 'UTC')::date;
   ex_run uuid; ex_ell uuid; ex_hike uuid; ex_plank uuid; ex2 uuid;
   s text; k int;
@@ -41,7 +40,6 @@ begin
   select id into ex_ell from public.exercises where slug = 'elliptical';
   select id into ex_hike from public.exercises where slug = 'hiking';
   select id into ex_plank from public.exercises where slug = 'plank';
-  select exists (select 1 from public.workouts where user_id = d and workout_date between '2026-01-01' and '2026-12-31') into d_trained;
 
   -- Each check: body sets t/ok/detail, then raises P0099 so everything inside is undone.
   -- Checks that expect an error land in "when others".
@@ -310,16 +308,21 @@ begin
 
   t := 'W3 crew totals (3 sharing members trained?)';
   begin
+    -- Counted from the data, not assumed: A, B or D may have no 2026 workout
+    select count(distinct w.user_id) into n
+    from public.workouts w join public.profiles p on p.id = w.user_id and p.show_on_dashboard
+    where w.workout_date between '2026-01-01' and '2026-12-31';
     set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
     j := public.wrapped_crew_stats(2026);
-    if d_trained then
+    if n >= 3 then
       ok := j is not null
         and (select array_agg(jk.key order by jk.key) from jsonb_object_keys(j) as jk(key)) = array['liftedKg', 'members', 'workouts']
+        and (j ->> 'members')::int = n
         and (j ->> 'workouts')::numeric % 10 = 0 and (j ->> 'liftedKg')::numeric % 1000 = 0;
-      detail := 'test1 trained, expect rounded totals: ' || coalesce(j::text, 'null');
+      detail := format('%s sharing members trained in 2026, expect rounded totals: %s', n, coalesce(j::text, 'null'));
     else
       ok := j is null;
-      detail := 'test1 has no 2026 workout, so only 2 sharing members trained: expect null, got ' || coalesce(j::text, 'null');
+      detail := format('only %s sharing members trained in 2026, expect null: %s', n, coalesce(j::text, 'null'));
     end if;
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
@@ -911,9 +914,12 @@ begin
     insert into public.body_weight_log (user_id, measured_on, body_weight_kg) values (b, td - 30, 70.0), (b, td, 80.0);
     select id into ex2 from public.exercises where user_id is null and kind = 'bodyweight' order by name limit 1;
     perform public.save_workout(pg_temp.cw('c0ffee00-0000-4000-8000-000000001701', ex2, '{"reps": 10}'));
-    -- dated td - 10: only the 70 kg entry (td - 30) is on or before it, so "of the date" differs from "latest"
-    perform public.save_workout(jsonb_set(pg_temp.cw('c0ffee00-0000-4000-8000-000000001702', ex2, '{"reps": 5}'),
-                                          '{workout_date}', to_jsonb(td - 10)));
+    -- dated td - 10: only the 70 kg entry (td - 30) is on or before it, so "of the date" differs from "latest".
+    -- Inserted directly (editor role): save_workout refuses a past week for good (week_locked / set_outside_week).
+    insert into public.workouts (id, user_id, workout_date, time_zone)
+    values ('c0ffee00-0000-4000-8000-000000001702', b, td - 10, 'UTC');
+    insert into public.workout_sets (workout_id, user_id, exercise_id, position, set_number, reps, logged_at)
+    values ('c0ffee00-0000-4000-8000-000000001702', b, ex2, 0, 1, 5, (td - 10) + time '12:00' at time zone 'UTC');
     select count(*) filter (where workout_id = 'c0ffee00-0000-4000-8000-000000001701' and volume_kg = 800),
            count(*) filter (where workout_id = 'c0ffee00-0000-4000-8000-000000001702' and volume_kg = 350)
       into n, n2 from public.exercise_progress(ex2);
