@@ -52,6 +52,9 @@ const MEMBERS: readonly Member[] = [
 /** Crew rows (M4) in the shape of the crew_overview function, so an app type change breaks the build here. */
 export function crewRows(today: string): CrewRow[] {
   const weekStart = weekStartOf(today)
+  // At most one workout a day: early in the week the counts are smaller than the made-up ones
+  let daysSoFar = 1
+  while (addDays(weekStart, daysSoFar - 1) < today) daysSoFar++
   return MEMBERS.map((m) => {
     const last = addDays(today, -m.lastAgo)
     return {
@@ -61,7 +64,7 @@ export function crewRows(today: string): CrewRow[] {
       joined_on: addDays(today, -m.joinedDaysAgo),
       is_me: false,
       shares: true,
-      week_counts: m.counts,
+      week_counts: m.counts.map((n, week) => (week === 0 ? Math.min(n, daysSoFar) : n)),
       week_goals: m.counts.map(() => m.goal),
       week_sets: m.sets,
       week_lifted_kg: m.liftedKg,
@@ -91,7 +94,10 @@ const EMPTY_PROGRESS: Omit<ProgressRow, 'workout_id' | 'workout_date' | 'set_cou
   pr_distance: false,
 }
 
-/** Top weight per week, oldest first; the last one (last week) is the record of the dashboard persona (D10). */
+/**
+ * Top weight per week, oldest first; the last one (last week) is the record of the dashboard persona (D10).
+ * Only the records are shared with the dashboard: its other weeks are generated and do not mirror these sessions.
+ */
 const SQUAT_KG = [95, 97.5, 100, 100, 105, 107.5, 105, 110, 112.5, 115, 117.5, 120]
 const SQUAT_REPS = 5
 
