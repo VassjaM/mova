@@ -17,7 +17,7 @@ export const CHAPTERS: readonly ChapterInfo[] = [
     title: 'Log a set',
     heading: 'One hold. Done.',
     text: 'Hold the disc to log a set, or turn on Tap to log. A quick tap only shows a hint, so you never log by accident.',
-    builtWith: ['GSAP timeline', 'DrawSVG', 'haptics'],
+    builtWith: ['GSAP timeline', 'MorphSVG', 'haptics (Android)'],
     layout: 'split',
   },
   {
