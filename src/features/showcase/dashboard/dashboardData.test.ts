@@ -58,6 +58,9 @@ test('all views agree with the generated days, on any date', () => {
       assert.ok(cells.every((c) => c.state === 'day' || c.count === 0), where)
       assert.equal(cells.filter((c) => c.state === 'day').length, data.totalDays, where)
       assert.equal(cells.filter((c) => c.count > 0).length, data.trainedDays, where)
+      // Gold cells, the summary and the table count the same days
+      assert.equal(cells.filter((c) => c.count >= 2).length, data.doubleDays, where)
+      assert.equal(data.periodDoubleDays.reduce((n, x) => n + x, 0), data.doubleDays, where)
       assert.equal(data.columns.filter((c) => c.cells.reduce((n, x) => n + x.count, 0) >= WEEKLY_GOAL).length, data.metWeeks, where)
       assert.equal(data.columns.at(-1)!.from, weekStartOf(today), where)
       if (range === '12w') assert.equal(data.columns.length, 12, where)

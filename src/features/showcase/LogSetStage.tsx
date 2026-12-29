@@ -73,6 +73,7 @@ export function LogSetStage() {
         <p className="type-body-s mt-2 text-text-low">
           Last time {short(lastTime)} · Best {short(best)}
         </p>
+        <p className="type-body-s text-text-low">Go above {formatNumber(best.weightKg)} kg for a record.</p>
       </div>
       {/* One row each: two large steppers side by side do not fit a phone */}
       <div className="flex flex-col gap-3">

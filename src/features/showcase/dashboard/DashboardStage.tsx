@@ -256,6 +256,7 @@ export function DashboardStage() {
               <div data-wipe>
                 <ConsistencyHeatmap columns={faded.columns} selection={columnsOf(faded, fadedPeriod)} direct={selection.direct} label={summaryLine(faded)} />
               </div>
+              <p className="type-body-s text-text-low">Gold: 2 or more workouts. Line below: weekly goal met.</p>
               <p className="type-body-s text-text-mid">{summaryLine(faded)}</p>
             </div>
           </div>

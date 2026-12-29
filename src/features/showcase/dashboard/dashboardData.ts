@@ -72,6 +72,9 @@ export interface RangeData {
   trainedDays: number
   totalDays: number
   metWeeks: number
+  /** Days with 2 or more workouts (gold in the heatmap): in the range, and per period. */
+  doubleDays: number
+  periodDoubleDays: number[]
   muscles: { muscle: Muscle; sets: number }[]
   /** Newest first. */
   records: DashboardRecord[]
@@ -278,6 +281,8 @@ export function recordsIn(today: string, from: string, to: string): DashboardRec
     .sort((a, b) => b.date.localeCompare(a.date))
 }
 
+const doubleDaysIn = (days: readonly Day[], from: string, to: string): number => inSpan(days, from, to).filter((day) => day.workouts.length >= 2).length
+
 export function rangeData(days: readonly Day[], today: string, range: Range): RangeData {
   const list = periods(days, today, range)
   const from = list[0]!.from
@@ -294,6 +299,8 @@ export function rangeData(days: readonly Day[], today: string, range: Range): Ra
     trainedDays: inRange.filter((day) => day.workouts.length > 0).length,
     totalDays: inRange.length,
     metWeeks: columns.filter((c) => c.goalMet).length,
+    doubleDays: doubleDaysIn(days, from, today),
+    periodDoubleDays: list.map((p) => doubleDaysIn(days, p.from, p.to)),
     muscles: muscleSets(days, from, today),
     records: recordsIn(today, from, today),
   }

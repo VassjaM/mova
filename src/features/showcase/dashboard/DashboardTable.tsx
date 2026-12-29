@@ -29,16 +29,18 @@ export function DashboardTable({ data }: { data: RangeData }) {
           <tr>
             <th scope="col" className={HEAD}>{unit === 'week' ? 'Week of' : 'Month'}</th>
             <th scope="col" className={NUMBER_HEAD}>Workouts</th>
+            <th scope="col" className={NUMBER_HEAD}>2+ days</th>
             <th scope="col" className={NUMBER_HEAD}>Volume kg</th>
             <th scope="col" className={NUMBER_HEAD}>Time h</th>
             <th scope="col" className={NUMBER_HEAD}>Cardio km</th>
           </tr>
         </thead>
         <tbody>
-          {[...data.periods].reverse().map((period) => (
+          {data.periods.map((period, i) => ({ ...period, doubleDays: data.periodDoubleDays[i]! })).reverse().map((period) => (
             <tr key={period.from}>
               <th scope="row" className={`${CELL} font-normal`}>{periodShort(data, period)}</th>
               <td className={NUMBER}>{period.workouts}</td>
+              <td className={NUMBER}>{period.doubleDays}</td>
               <td className={NUMBER}>{formatVolume(period.volumeKg)}</td>
               <td className={NUMBER}>{hours(period.seconds)}</td>
               <td className={NUMBER}>{distanceParts(period.cardioM, 'km_pace', 'total').value}</td>

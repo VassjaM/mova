@@ -44,4 +44,4 @@ export function rangeSpoken(data: RangeData): string {
 }
 
 export const summaryLine = (data: RangeData): string =>
-  `Trained on ${data.trainedDays} of ${data.totalDays} days · goal met in ${data.metWeeks} of ${data.columns.length} weeks.`
+  `Trained on ${data.trainedDays} of ${data.totalDays} days · goal met in ${data.metWeeks} of ${data.columns.length} weeks · 2 or more workouts on ${data.doubleDays} ${data.doubleDays === 1 ? 'day' : 'days'}.`
