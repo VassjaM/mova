@@ -13,6 +13,7 @@
     "desktop-shots": "node scripts/compact-check/desktop.mjs",
     "behaviour-check": "node scripts/compact-check/behaviour.mjs",
     "bundle-size": "node scripts/compact-check/bundle.mjs",
+    "showcase-shots": "node scripts/showcase-shots/run.mjs",
     "test:browsers": "node scripts/compact-check/install-browsers.mjs"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "gifenc": "^1.0.3",
     "oxlint": "^1.97.0",
     "playwright": "^1.66.1",
     "tailwindcss": "^4.3.5",
