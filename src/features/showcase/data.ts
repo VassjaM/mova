@@ -4,7 +4,7 @@
  */
 import type { CrewRow } from '../crew/crew'
 import type { ProgressRow } from '../progress/chartData'
-import { addDays, weekStartOf } from '../workouts/week'
+import { addDays, weekStartOf } from '../workouts/week.ts'
 
 /** A person on this page is never a real member: usernames cannot contain a hyphen (D4). */
 export const HERO_SEEDS = ['show-hero-1', 'show-hero-2', 'show-hero-3', 'show-hero-4', 'show-hero-5'] as const
@@ -31,6 +31,8 @@ interface Member {
   sets: number
   liftedKg: number
   cardioMin: number
+  /** New records this week. */
+  prs?: number
   /** Days ago of the newest workout; kept inside the current week. */
   lastAgo: number
   /** Days before this week of the workout before that. */
@@ -39,13 +41,14 @@ interface Member {
 }
 
 const MEMBERS: readonly Member[] = [
-  { seed: 'show-ada', name: 'Ada', counts: [3, 3, 3, 4], goal: 3, sets: 46, liftedKg: 2460, cardioMin: 42, lastAgo: 0, prevBeforeWeek: 2, joinedDaysAgo: 300 },
-  { seed: 'show-bo', name: 'Bo', counts: [1, 0, 0, 0], goal: 3, sets: 14, liftedKg: 1120, cardioMin: 0, lastAgo: 0, prevBeforeWeek: 20, joinedDaysAgo: 210 },
+  { seed: 'show-ada', name: 'Ada', prs: 1, counts: [3, 2, 3, 4], goal: 3, sets: 46, liftedKg: 2460, cardioMin: 42, lastAgo: 0, prevBeforeWeek: 2, joinedDaysAgo: 300 },
+  { seed: 'show-bo', name: 'Bo', counts: [1, 0, 0, 0], goal: 3, sets: 14, liftedKg: 1120, cardioMin: 0, lastAgo: 0, prevBeforeWeek: 5, joinedDaysAgo: 210 },
   { seed: 'show-cy', name: 'Cy', counts: [2, 3, 2, 4], goal: 4, sets: 31, liftedKg: 1980, cardioMin: 35, lastAgo: 1, prevBeforeWeek: 1, joinedDaysAgo: 250 },
   { seed: 'show-dot', name: 'Dot', counts: [2, 2, 1, 2], goal: 2, sets: 22, liftedKg: 640, cardioMin: 65, lastAgo: 2, prevBeforeWeek: 2, joinedDaysAgo: 180 },
   { seed: 'show-eli', name: 'Eli', counts: [1, 0, 0, 0], goal: 3, sets: 9, liftedKg: 640, cardioMin: 0, lastAgo: 3, prevBeforeWeek: 3, joinedDaysAgo: 6 },
 ]
 
+// Only short tags (PR, NEW): a longer one leaves no room for the name at 320 px
 /** Crew rows (M4) in the shape of the crew_overview function, so an app type change breaks the build here. */
 export function crewRows(today: string): CrewRow[] {
   const weekStart = weekStartOf(today)
@@ -62,7 +65,7 @@ export function crewRows(today: string): CrewRow[] {
       week_goals: m.counts.map(() => m.goal),
       week_sets: m.sets,
       week_lifted_kg: m.liftedKg,
-      week_prs: 0,
+      week_prs: m.prs ?? 0,
       last_workout_date: last < weekStart ? weekStart : last,
       prev_workout_date: addDays(weekStart, -m.prevBeforeWeek),
       week_cardio_sec: [m.cardioMin * 60, 0, 0, 0],
