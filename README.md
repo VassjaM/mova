@@ -138,7 +138,7 @@ creates a second workout.
   and markup with an earlier release; screens that should not change must match to the pixel.
 - **SQL smoke tests** for permissions and database functions: [supabase/snippets](supabase/snippets).
 - **Unit tests:** `npm test`.
-- **Bundle budgets:** `npm run bundle-size` compares the JavaScript of a cold start with an earlier release.
+- **Bundle size:** `npm run bundle-size` compares the JavaScript of a cold start with an earlier release.
 
 ## Run it locally
 
