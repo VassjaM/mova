@@ -7,12 +7,14 @@ import { ChapterRail } from './ChapterRail'
 import { CHAPTERS } from './chapters'
 import { Hero } from './Hero'
 import { LogSetStage } from './LogSetStage'
+import { ProgressStage } from './ProgressStage'
 import { ShowcaseHeader } from './ShowcaseHeader'
 import { useChapterReveal } from './showcaseMotion'
 
 /** The stage of each chapter that has one, and whether RESET applies to it. */
 const STAGES: Partial<Record<string, { stage: ReactNode; resettable?: boolean }>> = {
   log: { stage: <LogSetStage />, resettable: true },
+  progress: { stage: <ProgressStage /> },
 }
 
 /**
