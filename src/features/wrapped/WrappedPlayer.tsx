@@ -338,8 +338,9 @@ export function WrappedPlayer({
             className="pointer-events-none col-start-2 col-span-4 row-start-1 row-span-3 hidden rounded-xl border border-line bg-bg story-stage:block"
           />
         )}
-        {/* Progress: the "3 / 9" label is the accessible position */}
-        <div aria-hidden="true" {...windowProps} className="flex gap-1 short:col-span-3 medium:col-span-4 medium:col-start-2 story-stage:mx-5 story-stage:mt-4">
+        {/* Progress: the "3 / 9" label is the accessible position. On the story card the progress and the header need their
+            own rows, or the grid puts them below the card (as in the 2026 edition, which stays as released) */}
+        <div aria-hidden="true" className={`flex gap-1 short:col-span-3 medium:col-span-4 medium:col-start-2 story-stage:mx-5 story-stage:mt-4 ${chapter ? 'story-stage:row-start-1' : ''}`}>
           {story.slides.map((s, i) => (
             <span key={s.id} className="relative h-1 flex-1 overflow-hidden rounded-full bg-primary-20">
               <span
@@ -351,7 +352,7 @@ export function WrappedPlayer({
           ))}
         </div>
 
-        <div {...windowProps} className="mt-2 flex items-center gap-2 short:col-span-3 short:mt-1 medium:col-span-4 medium:col-start-2 story-stage:mx-5">
+        <div className={`mt-2 flex items-center gap-2 short:col-span-3 short:mt-1 medium:col-span-4 medium:col-start-2 story-stage:mx-5 ${chapter ? 'story-stage:row-start-2' : ''}`}>
           {headerStart}
           <span className="type-label-s text-text-low">MOVA · {story.year}</span>
           <span aria-hidden="true" className="type-label-s hidden text-text-mid short:inline">

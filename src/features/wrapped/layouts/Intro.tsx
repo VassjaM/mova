@@ -29,7 +29,8 @@ export function Intro(props: LayoutProps) {
         <p data-intro-label className="type-label text-text-mid">
           WRAPPED
         </p>
-        <h2 data-w="title" className="flex flex-col text-text-hi">
+        {/* Editions with chapters (2027 on) keep the two lines apart; 2026 stays as released */}
+        <h2 data-w="title" className="flex flex-col text-text-hi in-data-[chapter]:gap-3">
           {prefix ? (
             <span data-intro-chars className="type-display-m">
               {prefix}

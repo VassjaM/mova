@@ -34,5 +34,5 @@ export const SHAPES: Record<Chapter, Shape | null> = {
   // Black, so gold has the stage
   medal: null,
   // Two hills
-  crew: { fill: 'M-60 1000V610C-20 470 120 450 190 590C250 420 410 430 450 600V1000z' },
+  crew: { fill: 'M-60 1000V610C0 480 130 460 215 550C280 450 400 450 450 600V1000z' },
 }
