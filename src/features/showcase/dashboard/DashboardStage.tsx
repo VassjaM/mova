@@ -162,13 +162,14 @@ export function DashboardStage() {
     announceTimer.current = window.setTimeout(() => announce(periodSpoken(current, current.periods[index]!)), ANNOUNCE_DELAY_MS)
   }
 
-  const bars: Bar[] = current.periods.map((p, i) => ({ key: `p${i}`, value: p.volumeKg, current: i === selection.index }))
+  // Stable between renders, or BarChart would start its tweens again (e.g. on the table toggle)
+  const bars = useMemo<Bar[]>(() => current.periods.map((p, i) => ({ key: `p${i}`, value: p.volumeKg, current: i === selection.index })), [current, selection.index])
   const barMax = Math.max(1, ...current.periods.map((p) => p.volumeKg))
   const muscles = useMemo(() => current.muscles.map((m) => ({ key: m.muscle, label: m.muscle, value: m.sets, text: String(m.sets) })), [current])
   const muscleMax = Math.max(1, ...muscles.map((m) => m.value))
   const growKey = seen ? 'seen' : 'waiting'
   const reveal = seen && !playedBefore
-  const rolled = (value: number) => (seen || reduced ? value : 0)
+  const counted = seen || reduced
 
   const weeks = range === '12w' ? '12 weeks' : '12 months'
   const tiles = [
@@ -210,7 +211,8 @@ export function DashboardStage() {
             {tiles.map((tile) => (
               <div key={tile.label} className="min-w-0">
                 <p className="type-title-m tabular text-text-hi">
-                  <RollingNumber value={rolled(tile.value)} format={tile.format} className="whitespace-nowrap" />
+                  {/* Before the entrance: the final shape in zeros, because only digits that already exist can roll */}
+                  <RollingNumber value={counted ? tile.value : 0} format={counted ? tile.format : () => tile.format(tile.value).replace(/\d/g, '0')} className="whitespace-nowrap" />
                   {tile.unit ? <span className="type-label text-text-mid"> {tile.unit}</span> : null}
                 </p>
                 <p className="type-label-s text-text-mid">{tile.label}</p>

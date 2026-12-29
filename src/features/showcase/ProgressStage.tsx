@@ -31,7 +31,8 @@ export function ProgressStage() {
     <div className="flex flex-col gap-4">
       <SegmentedControl label="Exercise" value={exercise} options={EXERCISES} onChange={setExercise} />
       <RecordsTiles rows={rows} kind={kind} cardioMetric={cardioMetric} />
-      {/* The chart's height is reserved, so nothing moves when it arrives */}
+      {/* The chart's height is reserved, so nothing moves when it arrives. The values are what ExerciseChart
+          takes on each tier; a change there has to be repeated here */}
       <div ref={chartRef} className="min-h-103 medium:min-h-101">
         {/* The key also starts the chart's metric and range over for the other exercise */}
         {seen ? <ExerciseChart key={`${exercise}-${play}`} rows={rows} kind={kind} today={today} cardioMetric={cardioMetric} /> : null}

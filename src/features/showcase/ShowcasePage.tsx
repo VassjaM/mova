@@ -70,7 +70,8 @@ export default function ShowcasePage() {
   const first = CHAPTERS[0]!.id
 
   return (
-    <div className="expanded:grid expanded:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
+    // Two sizes used in more than one place: the stage column beside a chapter's text, and one row of the header
+    <div className="[--header-row:3rem] [--stage-col:27.5rem] expanded:grid expanded:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
       {/* First in the tab order, visible only while focused */}
       <a
         href={`#${headingId(first)}`}

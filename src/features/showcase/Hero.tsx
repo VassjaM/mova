@@ -36,7 +36,7 @@ export function Hero() {
     // One screen tall together with the header rows above it
     <div
       ref={rootRef}
-      className="flex min-h-[calc(100svh-6rem-max(env(safe-area-inset-top),var(--page-top)))] flex-col medium:min-h-[calc(100svh-3rem-max(env(safe-area-inset-top),var(--page-top)))] expanded:min-h-svh expanded:pt-safe"
+      className="flex min-h-[calc(100svh-2*var(--header-row)-max(env(safe-area-inset-top),var(--page-top)))] flex-col medium:min-h-[calc(100svh-var(--header-row)-max(env(safe-area-inset-top),var(--page-top)))] expanded:min-h-svh expanded:pt-safe"
     >
       {/* Five blobs fill 320 px exactly; wider screens give them air */}
       <div className="mt-4 flex max-w-[19.5rem] justify-between">

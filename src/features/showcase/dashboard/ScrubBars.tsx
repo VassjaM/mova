@@ -1,8 +1,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { AXIS_LOCK_PX, AXIS_MAX_ANGLE_DEG, EDGE_ZONE } from '../../../animations/gesture'
+import { CHART_H } from '../../../components/BarChart'
 
-/** Plot height of BarChart in px; the layer must not cover the labels under it. */
-const PLOT_H = 96
 const ANGLE_TAN = Math.tan((AXIS_MAX_ANGLE_DEG * Math.PI) / 180)
 
 interface ScrubBarsProps {
@@ -58,7 +57,9 @@ export function ScrubBars({ index, count, label, valueText, onSelect }: ScrubBar
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: count - 1 }[event.key]
+    // Shortcuts such as Alt + Left (back) stay with the browser
+    if (event.altKey || event.metaKey || event.ctrlKey) return
+    const next = { ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1, ArrowUp: index + 1, Home: 0, End: count - 1 }[event.key]
     if (next === undefined) return
     event.preventDefault()
     select(next, false)
@@ -79,7 +80,8 @@ export function ScrubBars({ index, count, label, valueText, onSelect }: ScrubBar
       onPointerCancel={onPointerEnd}
       onKeyDown={onKeyDown}
       className="absolute inset-x-0 top-0 cursor-ew-resize rounded-xs select-none"
-      style={{ height: PLOT_H, touchAction: 'pan-y' }}
+      // The plot only: the layer must not cover the labels under the chart
+      style={{ height: CHART_H, touchAction: 'pan-y' }}
     />
   )
 }

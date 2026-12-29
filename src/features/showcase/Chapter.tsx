@@ -38,7 +38,7 @@ export function Chapter({ chapter, index, onBackToList, resettable = false, bare
       <div
         className={
           split
-            ? 'flex flex-col gap-4 expanded:grid expanded:grid-cols-[minmax(0,1fr)_27.5rem] expanded:items-start expanded:gap-8'
+            ? 'flex flex-col gap-4 expanded:grid expanded:grid-cols-[minmax(0,1fr)_var(--stage-col)] expanded:items-start expanded:gap-8'
             : 'flex flex-col gap-4'
         }
       >
@@ -74,7 +74,7 @@ export function Chapter({ chapter, index, onBackToList, resettable = false, bare
         </div>
       </div>
       {/* On expanded the row sits under the stage column, not under the text */}
-      <div className={`flex items-center justify-between gap-3 ${split ? 'expanded:ml-auto expanded:w-[27.5rem]' : ''} ${resettable ? '' : 'expanded:hidden'}`}>
+      <div className={`flex items-center justify-between gap-3 ${split ? 'expanded:ml-auto expanded:w-(--stage-col)' : ''} ${resettable ? '' : 'expanded:hidden'}`}>
         {resettable ? (
           <Button variant="ghost" size="s" className="-ml-3" onClick={reset}>
             Reset
