@@ -9,9 +9,9 @@ const LOOP = [
   { name: 'My answers', text: 'I decide every open question and approve' },
   { name: 'Build', text: 'the coder builds it step by step on a branch' },
   { name: 'Review', text: 'the advisor checks the code against the spec, readability, accessibility, security and motion' },
-  { name: 'Phone check', text: 'an automated Playwright comparison on 4 phone sizes in 2 browser engines, 0 differing pixels allowed' },
+  { name: 'Phone check', text: 'an automated Playwright comparison on 4 phone sizes in 2 browser engines; screens that should not change must match to the pixel' },
   { name: 'iPhone test', text: 'I test it on my iPhone on staging' },
-  { name: 'Release', text: 'merged to production with a version number.' },
+  { name: 'Release', text: 'merged to production with a version number' },
 ]
 
 /** The files that show the process. */
@@ -61,9 +61,9 @@ export function BuiltStage() {
         ))}
       </ol>
       <p className={PARAGRAPH}>
-        My part: <strong className={STRONG}>product owner, designer, decision maker, reviewer and tester.</strong> I set the goals and the look, answered every
-        question in every spec, approved or rejected each one, reviewed the results and tested every release on my phone before it shipped. The specs, reviews and
-        agent instructions are all in the repository.
+        My part: <strong className={STRONG}>product owner, designer, decision maker, reviewer and tester.</strong> I set the goals and the look, answered the
+        questions in the specs, approved or rejected each one, reviewed the code and tested the releases on my phone. The specs, reviews and agent instructions are
+        all in the repository.
       </p>
       <ul aria-label="Proof in the repository" className="flex flex-wrap gap-x-4">
         {PROOF.map((file) => (

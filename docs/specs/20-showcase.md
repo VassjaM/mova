@@ -411,14 +411,16 @@ Why these five and not more: one range, one selection, four cards keep the phone
 ### 6.9 Under the hood (M7a)
 A bento of 6 static cards (`--surface-1`, title `title-s`, 2–3 lines `body-s --text-mid`).
 
+> **Amended 2026-12-29 (review 20 M2, N11; approved by the user):** the texts below are the current ones. The first wording claimed more than the repository shows.
+
 | Card | Text |
 |---|---|
 | OFFLINE-SAFE | "A workout is kept on the phone while you train and sent through an outbox. The save function is idempotent, so a retry never creates a second workout." |
-| SECURE BY DEFAULT | "Row-level security on every table. Workouts are written only through one security-definer function that also enforces the Monday–Sunday week lock." |
-| PRIVATE CREW | "Friends see aggregates only, from two database functions. If you don't share, you don't see others' numbers either." |
-| DATA-DRIVEN WRAPPED | "A year-in-review story whose slides, conditions and copy live in JSON; a seeded random makes every story different and stable on reload." *(text only, no Wrapped UI, D5)* |
-| MOTION SYSTEM | "One set of motion tokens, GSAP for choreography, transform and opacity only, and a reduced-motion version of every animation." |
-| TESTED LIKE A PRODUCT | "Every release is compared against the last one on 4 phone sizes in 2 browser engines: 0 differing pixels allowed. Plus SQL smoke tests and unit tests." |
+| SECURE BY DEFAULT | "Row-level security on every table. Workouts are saved only through one security-definer function that also enforces the Monday–Sunday week lock." |
+| PRIVATE CREW | "Friends can't read each other's workouts. They see weekly totals, muscle groups and records, served by a few database functions. If you don't share, you don't see others' numbers either." |
+| DATA-DRIVEN WRAPPED | "A year-in-review story whose slides, conditions and copy live in JSON; a seeded random gives each member their own story, the same on every reload." *(text only, no Wrapped UI, D5)* |
+| MOTION SYSTEM | "One set of motion tokens, GSAP for choreography, mostly transform and opacity, and a reduced-motion version of every animation." |
+| TESTED LIKE A PRODUCT | "Since version 1.6.0, every release is compared with the one before it on 4 phone sizes in 2 browser engines. A screen that was not meant to change must match to the pixel. Plus SQL smoke tests and unit tests." |
 
 ### 6.10 Design system strip (should, S-S2)
 Three swatches (BLACK "the rule", CHALK "the voice", GOLD "the reward"), a type specimen, three easing curves with PLAY (SC7). Values read from the tokens.
@@ -756,14 +758,16 @@ To add LinkedIn later: set `linkedin` in `author.ts` and add the link to the REA
 
 ### 11.5 How it was built: the exact wording (Q4, for the user's final read on staging)
 
+> **Amended 2026-12-29 (review 20 M2; approved by the user):** step 5 of the loop and paragraph 2 are reworded below.
+
 **Showcase, chapter 08, paragraph 1 (the team):**
 > "MOVA was built by one person working with AI. I used Claude Code with two agents: an **advisor** (Claude Opus) that researched, wrote every feature spec and reviewed the code against it, and a **coder** (Claude Sonnet) that implemented one build step at a time, each as its own commit."
 
 **The loop (ordered list, 7 steps):**
-> 1 SPEC – the advisor writes it, with open questions · 2 MY ANSWERS – I decide every open question and approve · 3 BUILD – the coder builds it step by step on a branch · 4 REVIEW – the advisor checks the code against the spec, readability, accessibility, security and motion · 5 PHONE CHECK – an automated Playwright comparison on 4 phone sizes in 2 browser engines, 0 differing pixels allowed · 6 IPHONE TEST – I test it on my iPhone on staging · 7 RELEASE – merged to production with a version number.
+> 1 SPEC – the advisor writes it, with open questions · 2 MY ANSWERS – I decide every open question and approve · 3 BUILD – the coder builds it step by step on a branch · 4 REVIEW – the advisor checks the code against the spec, readability, accessibility, security and motion · 5 PHONE CHECK – an automated Playwright comparison on 4 phone sizes in 2 browser engines; screens that should not change must match to the pixel · 6 IPHONE TEST – I test it on my iPhone on staging · 7 RELEASE – merged to production with a version number.
 
 **Paragraph 2 (my role):**
-> "My part: **product owner, designer, decision maker, reviewer and tester.** I set the goals and the look, answered every question in every spec, approved or rejected each one, reviewed the results and tested every release on my phone before it shipped. The specs, reviews and agent instructions are all in the repository."
+> "My part: **product owner, designer, decision maker, reviewer and tester.** I set the goals and the look, answered the questions in the specs, approved or rejected each one, reviewed the code and tested the releases on my phone. The specs, reviews and agent instructions are all in the repository."
 
 **README "How it was built":** the same three parts, plus links: `CLAUDE.md` (project rules for the agents), `.claude/agents/advisor.md`, `.claude/agents/coder.md`, `docs/specs/` ({facts.specs} specs), `docs/reviews/` ({facts.reviews} reviews), `docs/decisions.md`.
 

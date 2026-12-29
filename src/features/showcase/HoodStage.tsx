@@ -6,17 +6,20 @@ const CARDS = [
   },
   {
     title: 'Secure by default',
-    text: 'Row-level security on every table. Workouts are written only through one security-definer function that also enforces the Monday–Sunday week lock.',
+    text: 'Row-level security on every table. Workouts are saved only through one security-definer function that also enforces the Monday–Sunday week lock.',
   },
-  { title: 'Private crew', text: "Friends see aggregates only, from two database functions. If you don't share, you don't see others' numbers either." },
+  {
+    title: 'Private crew',
+    text: "Friends can't read each other's workouts. They see weekly totals, muscle groups and records, served by a few database functions. If you don't share, you don't see others' numbers either.",
+  },
   {
     title: 'Data-driven Wrapped',
-    text: 'A year-in-review story whose slides, conditions and copy live in JSON; a seeded random makes every story different and stable on reload.',
+    text: 'A year-in-review story whose slides, conditions and copy live in JSON; a seeded random gives each member their own story, the same on every reload.',
   },
-  { title: 'Motion system', text: 'One set of motion tokens, GSAP for choreography, transform and opacity only, and a reduced-motion version of every animation.' },
+  { title: 'Motion system', text: 'One set of motion tokens, GSAP for choreography, mostly transform and opacity, and a reduced-motion version of every animation.' },
   {
     title: 'Tested like a product',
-    text: 'Every release is compared against the last one on 4 phone sizes in 2 browser engines: 0 differing pixels allowed. Plus SQL smoke tests and unit tests.',
+    text: 'Since version 1.6.0, every release is compared with the one before it on 4 phone sizes in 2 browser engines. A screen that was not meant to change must match to the pixel. Plus SQL smoke tests and unit tests.',
   },
 ]
 
