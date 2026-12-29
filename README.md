@@ -61,7 +61,7 @@ A complete product for a small group of friends: idea, design, app, database and
 - **Accounts:** invite-only sign-up, with an admin screen for invites
 - **Wrapped:** a year-in-review story in December and January, built from your own training
 
-In numbers: 15 releases, 20 feature specs, 20 code reviews and 12 database migrations.
+In numbers: 15 releases, 21 feature specs, 20 code reviews and 13 database migrations.
 
 ## How it was built
 
@@ -83,7 +83,7 @@ reviews and agent instructions are all in the repository.
 
 - [CLAUDE.md](CLAUDE.md): the project rules for the agents
 - [.claude/agents/advisor.md](.claude/agents/advisor.md) and [.claude/agents/coder.md](.claude/agents/coder.md): the two agents
-- [docs/specs](docs/specs): 20 specs
+- [docs/specs](docs/specs): 21 specs
 - [docs/reviews](docs/reviews): 20 reviews
 - [docs/decisions.md](docs/decisions.md): the decision log
 
