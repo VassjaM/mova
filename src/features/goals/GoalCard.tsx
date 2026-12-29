@@ -25,7 +25,8 @@ interface Props {
   thisWeek: string
   /** The one-shot event of a workout that was just saved (summary SAVE or DONE), else null. */
   saveEvent: WorkoutSavedEvent | null
-  onOpen: () => void
+  /** Opens the goal editor. Without it the card is static: nothing to press and no SET GOAL. */
+  onOpen?: () => void
   /** Where the last-celebrated flag lives; /dev/ui passes a throwaway one so the real flag stays untouched. */
   flagStore?: { get(userId: string): CelebratedFlag | null; set(userId: string, flag: CelebratedFlag): void; clear(): void }
 }
@@ -202,11 +203,13 @@ export function GoalCard({ userId, count, goal, countSettled, change, thisWeek, 
                 {note}
               </p>
             ) : null}
-            <div className="mt-2">
-              <Button variant="secondary" size="s" onClick={onOpen}>
-                SET GOAL
-              </Button>
-            </div>
+            {onOpen ? (
+              <div className="mt-2">
+                <Button variant="secondary" size="s" onClick={onOpen}>
+                  SET GOAL
+                </Button>
+              </div>
+            ) : null}
           </div>
         </Card>
       </div>
@@ -218,53 +221,60 @@ export function GoalCard({ userId, count, goal, countSettled, change, thisWeek, 
   const before = goalCaption(Math.max(count - 1, 0), goal)
   const label = `Weekly goal: ${count} of ${goal} workouts this week. Change goal${change ? `. ${ringNote(change)?.replace(' · ', ', ')}` : ''}`
   const valueText = count > goal ? `${count} workouts this week, goal ${goal} reached` : `${count} of ${goal} workouts this week`
+  const content = (
+    <span className="flex items-center gap-5">
+      <span className="relative shrink-0">
+        <span ref={ringRef} className="block">
+          <ProgressRing size="m" value={count / goal} tone={gold ? 'accent' : 'primary'} valueText={valueText}>
+            <span ref={numberRef} className="type-display-m tabular flex items-baseline">
+              <RollingNumber value={count} />
+              <span aria-hidden="true">/</span>
+              <RollingNumber value={goal} />
+            </span>
+          </ProgressRing>
+        </span>
+        {played && !reduced ? (
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
+            <span data-halo className="col-start-1 row-start-1 size-full rounded-full border-2 border-accent opacity-0" />
+            {Array.from({ length: sequence.progress.goalSparkCount }, (_, i) => (
+              <span key={i} data-spark className="col-start-1 row-start-1 size-1.5 rounded-full bg-accent opacity-0" />
+            ))}
+          </span>
+        ) : null}
+      </span>
+      <span className="flex min-w-0 flex-col gap-1">
+        {/* After G3 the label row holds GOAL REACHED in the same cell; the ring sets the card height, so nothing shifts */}
+        <span className="grid">
+          <span className={`type-label col-start-1 row-start-1 text-text-mid ${played ? 'opacity-0' : ''}`}>THIS WEEK</span>
+          {played ? (
+            <span data-goal-reached aria-hidden="true" className="type-display-s col-start-1 row-start-1 text-accent">
+              GOAL REACHED
+            </span>
+          ) : null}
+        </span>
+        <span className="type-body-m text-text-hi">
+          <MorphLabel active={!waiting} idle={before} done={after} />
+        </span>
+        <span className="type-body-s text-text-low">Goal: {goal} a week</span>
+        {note ? (
+          <span ref={noteRef} className="type-body-s text-text-low">
+            {note}
+          </span>
+        ) : null}
+      </span>
+    </span>
+  )
 
   return (
     <div ref={rootRef}>
       {/* overflow-hidden: the burst never leaves the card, so it cannot widen the page at 375 px */}
-      <Card pressable onClick={onOpen} aria-label={label} className="relative overflow-hidden">
-        <span className="flex items-center gap-5">
-          <span className="relative shrink-0">
-            <span ref={ringRef} className="block">
-              <ProgressRing size="m" value={count / goal} tone={gold ? 'accent' : 'primary'} valueText={valueText}>
-                <span ref={numberRef} className="type-display-m tabular flex items-baseline">
-                  <RollingNumber value={count} />
-                  <span aria-hidden="true">/</span>
-                  <RollingNumber value={goal} />
-                </span>
-              </ProgressRing>
-            </span>
-            {played && !reduced ? (
-              <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
-                <span data-halo className="col-start-1 row-start-1 size-full rounded-full border-2 border-accent opacity-0" />
-                {Array.from({ length: sequence.progress.goalSparkCount }, (_, i) => (
-                  <span key={i} data-spark className="col-start-1 row-start-1 size-1.5 rounded-full bg-accent opacity-0" />
-                ))}
-              </span>
-            ) : null}
-          </span>
-          <span className="flex min-w-0 flex-col gap-1">
-            {/* After G3 the label row holds GOAL REACHED in the same cell; the ring sets the card height, so nothing shifts */}
-            <span className="grid">
-              <span className={`type-label col-start-1 row-start-1 text-text-mid ${played ? 'opacity-0' : ''}`}>THIS WEEK</span>
-              {played ? (
-                <span data-goal-reached aria-hidden="true" className="type-display-s col-start-1 row-start-1 text-accent">
-                  GOAL REACHED
-                </span>
-              ) : null}
-            </span>
-            <span className="type-body-m text-text-hi">
-              <MorphLabel active={!waiting} idle={before} done={after} />
-            </span>
-            <span className="type-body-s text-text-low">Goal: {goal} a week</span>
-            {note ? (
-              <span ref={noteRef} className="type-body-s text-text-low">
-                {note}
-              </span>
-            ) : null}
-          </span>
-        </span>
-      </Card>
+      {onOpen ? (
+        <Card pressable onClick={onOpen} aria-label={label} className="relative overflow-hidden">
+          {content}
+        </Card>
+      ) : (
+        <Card className="relative overflow-hidden">{content}</Card>
+      )}
       <span className="sr-only" role="status" aria-live="polite">
         {announce}
       </span>

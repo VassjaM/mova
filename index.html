@@ -6,6 +6,16 @@
     <meta name="color-scheme" content="dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>MOVA</title>
+    <!-- Link preview and search (spec 20 §6.14). One set for the whole site: crawlers read this file without JavaScript -->
+    <meta name="description" content="MOVA is a workout tracker for friends: hold to log a set, hit your weekly goal, see your crew. See the showcase." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="MOVA · A workout tracker for friends" />
+    <meta property="og:description" content="MOVA is a workout tracker for friends: hold to log a set, hit your weekly goal, see your crew. See the showcase." />
+    <meta property="og:image" content="https://mova-vm.vercel.app/og.png" />
+    <meta property="og:image:alt" content="MOVA, a workout tracker for friends: training statistics on a desktop and the Today screen on a phone" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- #0f0e0c = --bg (mirrored literal, like the splash below) -->
+    <meta name="theme-color" content="#0f0e0c" />
     <!-- Launch splash (spec 04). Plain HTML/CSS, so it paints with the first frame.
          tokens.css is not loaded yet, so every value below is a mirrored literal of a token.
          If a CSP is added later, this inline <style> and the inline <script> need hashes. -->

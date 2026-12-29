@@ -113,6 +113,10 @@ export default function LandingPage() {
             WHAT&apos;S INSIDE
           </h2>
           <LandingMoments ringValue={ringValue} ringSnap={instant} holdRevealed={holdRevealed} instant={instant} />
+          {/* For visitors without an invite: the app with made-up data (spec 20 §6.13) */}
+          <ButtonLink to="/showcase" variant="secondary" className="mt-6 w-full medium:max-w-(--action-max)">
+            SEE IT IN ACTION
+          </ButtonLink>
         </section>
 
         <section

@@ -1,18 +1,19 @@
 {
   "name": "mova",
   "private": true,
-  "version": "1.8.0",
+  "version": "1.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "tsc -p tsconfig.test.json && node --test src/features/cardio/cardio.test.ts src/features/exercises/browse.test.ts src/features/exercises/exerciseForm.test.ts src/features/exercises/meTiles.test.ts src/features/blob/mood.test.ts src/features/blob/running.test.ts src/features/blob/crewPlay.test.ts src/animations/horizontalSwipe.test.ts src/features/blob/moment.test.ts src/features/blob/remeasure.test.ts src/features/progress/chartData.test.ts",
+    "test": "tsc -p tsconfig.test.json && node --test src/features/cardio/cardio.test.ts src/features/exercises/browse.test.ts src/features/exercises/exerciseForm.test.ts src/features/exercises/meTiles.test.ts src/features/blob/mood.test.ts src/features/blob/running.test.ts src/features/blob/crewPlay.test.ts src/animations/horizontalSwipe.test.ts src/features/blob/moment.test.ts src/features/blob/remeasure.test.ts src/features/progress/chartData.test.ts src/features/showcase/showcase.guard.test.ts src/features/showcase/facts.test.ts src/features/showcase/data.test.ts src/features/showcase/author.test.ts src/features/showcase/dashboard/dashboardData.test.ts",
     "preview": "vite preview",
     "compact-check": "node scripts/compact-check/run.mjs",
     "desktop-shots": "node scripts/compact-check/desktop.mjs",
     "behaviour-check": "node scripts/compact-check/behaviour.mjs",
     "bundle-size": "node scripts/compact-check/bundle.mjs",
+    "showcase-shots": "node scripts/showcase-shots/run.mjs",
     "test:browsers": "node scripts/compact-check/install-browsers.mjs"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "gifenc": "^1.0.3",
     "oxlint": "^1.97.0",
     "playwright": "^1.66.1",
     "tailwindcss": "^4.3.5",

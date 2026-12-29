@@ -906,8 +906,9 @@ Staging und Produktion nutzen **dieselbe** Datenbank. Test-Konten sind also echt
 Ohne eigenen Mailserver gibt es keinen "Passwort vergessen"-Link. So setzt du ein vorläufiges Passwort:
 1. **SQL Editor** → **New query** → E-Mail und vorläufiges Passwort einsetzen → **Run**:
    ```sql
+   -- Set a fresh random password each time; never commit it.
    update auth.users
-   set encrypted_password = extensions.crypt('Vorlaeufig-2026!', extensions.gen_salt('bf'))
+   set encrypted_password = extensions.crypt('<temporary password>', extensions.gen_salt('bf'))
    where email = 'freund@example.com';
    ```
    Erwartet: **1 row affected**.
