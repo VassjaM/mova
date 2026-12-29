@@ -52,11 +52,12 @@ const MEMBERS: readonly Member[] = [
 /** Crew rows (M4) in the shape of the crew_overview function, so an app type change breaks the build here. */
 export function crewRows(today: string): CrewRow[] {
   const weekStart = weekStartOf(today)
-  // At most one workout a day: early in the week the counts are smaller than the made-up ones
-  let daysSoFar = 1
-  while (addDays(weekStart, daysSoFar - 1) < today) daysSoFar++
   return MEMBERS.map((m) => {
-    const last = addDays(today, -m.lastAgo)
+    const ago = addDays(today, -m.lastAgo)
+    const last = ago < weekStart ? weekStart : ago
+    // At most one workout a day, and none after the last one: early in the week the counts are smaller
+    let daysToLast = 1
+    while (addDays(weekStart, daysToLast - 1) < last) daysToLast++
     return {
       user_id: m.seed,
       username: m.seed,
@@ -64,12 +65,12 @@ export function crewRows(today: string): CrewRow[] {
       joined_on: addDays(today, -m.joinedDaysAgo),
       is_me: false,
       shares: true,
-      week_counts: m.counts.map((n, week) => (week === 0 ? Math.min(n, daysSoFar) : n)),
+      week_counts: m.counts.map((n, week) => (week === 0 ? Math.min(n, daysToLast) : n)),
       week_goals: m.counts.map(() => m.goal),
       week_sets: m.sets,
       week_lifted_kg: m.liftedKg,
       week_prs: m.prs ?? 0,
-      last_workout_date: last < weekStart ? weekStart : last,
+      last_workout_date: last,
       prev_workout_date: addDays(weekStart, -m.prevBeforeWeek),
       week_cardio_sec: [m.cardioMin * 60, 0, 0, 0],
     }

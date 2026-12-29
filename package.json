@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "tsc -p tsconfig.test.json && node --test src/features/cardio/cardio.test.ts src/features/exercises/browse.test.ts src/features/exercises/exerciseForm.test.ts src/features/exercises/meTiles.test.ts src/features/blob/mood.test.ts src/features/blob/running.test.ts src/features/blob/crewPlay.test.ts src/animations/horizontalSwipe.test.ts src/features/blob/moment.test.ts src/features/blob/remeasure.test.ts src/features/progress/chartData.test.ts src/features/showcase/showcase.guard.test.ts src/features/showcase/facts.test.ts src/features/showcase/author.test.ts src/features/showcase/dashboard/dashboardData.test.ts",
+    "test": "tsc -p tsconfig.test.json && node --test src/features/cardio/cardio.test.ts src/features/exercises/browse.test.ts src/features/exercises/exerciseForm.test.ts src/features/exercises/meTiles.test.ts src/features/blob/mood.test.ts src/features/blob/running.test.ts src/features/blob/crewPlay.test.ts src/animations/horizontalSwipe.test.ts src/features/blob/moment.test.ts src/features/blob/remeasure.test.ts src/features/progress/chartData.test.ts src/features/showcase/showcase.guard.test.ts src/features/showcase/facts.test.ts src/features/showcase/data.test.ts src/features/showcase/author.test.ts src/features/showcase/dashboard/dashboardData.test.ts",
     "preview": "vite preview",
     "compact-check": "node scripts/compact-check/run.mjs",
     "desktop-shots": "node scripts/compact-check/desktop.mjs",
