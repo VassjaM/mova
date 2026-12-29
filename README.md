@@ -61,7 +61,7 @@ A complete product for a small group of friends: idea, design, app, database and
 - **Accounts:** invite-only sign-up, with an admin screen for invites
 - **Wrapped:** a year-in-review story in December and January, built from your own training
 
-In numbers: 13 releases, 20 feature specs, 20 code reviews and 12 database migrations.
+In numbers: 14 releases, 20 feature specs, 20 code reviews and 12 database migrations.
 
 ## How it was built
 

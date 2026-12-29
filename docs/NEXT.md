@@ -35,8 +35,9 @@ Released to production (https://mova-vm.vercel.app):
 | Me exercises (**v1.7.0**) | Me → EXERCISES as LATEST card + FAVOURITES / YOURS / ALL EXERCISES tiles and + NEW (no chips, no long list); YOURS view in the Exercises sheet (own + archived); New / Edit exercise sheets with radio tiles; type change and delete only while never logged (server-enforced); RESTORE IT on archived name clashes | `specs/18-me-exercises.md` | `reviews/18-…` |
 | Polish (**v1.8.0**) | Drag to reorder (grip ⋮⋮) in the routine editor and the split, ↑ / ↓ stay; one swipe recognizer for pager, workout screen and Wrapped; RESTORE IT also after a server duplicate on an archived name not loaded yet; 0 lint warnings; local behaviour checks (`npm run behaviour-check`) | `specs/19-polish.md` | `reviews/19-…` |
 | Showcase (**v1.9.0**) | Public page `/showcase` without login, made-up data only: hero with living blobs, log a set, goal, crew with Giggle, progress, training dashboard, app gallery, under the hood, how it was built; links from the start page and Settings; link preview + `robots.txt`; new README with images and GIFs (`npm run showcase-shots`); publish-readiness audit | `specs/20-showcase.md` | `reviews/20-…` |
+| Crew totals fix (**v1.9.1**) | CREW THIS WEEK sits in two columns at every width, so a five- or six-digit kg total stays inside its tile on phones, with and without cardio; the phone check also covers `/showcase` | `specs/08-crew-dashboard.md` §4.1.2 | – |
 
-Releases: semantic versions with git tags (`v1.0.0` … `v1.9.0`). Rule in `CLAUDE.md`.
+Releases: semantic versions with git tags (`v1.0.0` … `v1.9.1`). Rule in `CLAUDE.md`.
 
 Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261223001200_manage_own_exercises` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
 
@@ -44,10 +45,10 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.9.0** is live (2026-12-29) = public showcase and new README (spec 20).
+MOVA **1.9.1** is live (2026-12-29) = Crew totals fix on top of the public showcase and new README (1.9.0, spec 20).
 
 ### Next (resume here, state of 2026-12-29)
-**1.9.0 = spec 20** released 2026-12-29 after the user's staging test. No migration. Next: the Crew totals fix (see small improvements), release 1.9.1.
+**1.9.1 = Crew totals fix** released 2026-12-29 after the user's staging test. No migration. Open: only the user's checklist C5–C8 below; no spec is waiting.
 
 **Queue (user, 2026-12-28), in this order:**
 1. [x] **Spec 19 – polish** (released as 1.8.0): review 18 N10 (server 23505 on an archived name not loaded yet → archived text + RESTORE IT), drag reorder in the split and routine editor (↑ / ↓ buttons stay as the button alternative), pager onto `useHorizontalSwipe` (review 06 N1), remaining oxlint warnings. Release 1.8.0 (MINOR, drag is a feature).
@@ -60,7 +61,7 @@ Dropped by the user (2026-12-28), bring back only if asked: review 18 N9, N11, N
 
 ### Small improvements from earlier reviews
 - Moved into spec 19 or dropped, see the queue above.
-- [x] Crew totals: a five-digit kg total (for example 28 340) ran into the cardio time at 390 px, and without the cardio tile out of the card on narrow phones; the totals are now two columns at every width (2026-12-29, not released yet).
+- [x] Crew totals: a five-digit kg total (for example 28 340) ran into the cardio time at 390 px, and without the cardio tile out of the card on narrow phones; the totals are now two columns at every width (released as 1.9.1, 2026-12-29).
 
 ### Known limits
 - Forgotten password = SQL reset (`supabase/snippets/reset_password.sql`) until MOVA has its own domain + SMTP.
