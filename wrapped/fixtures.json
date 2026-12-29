@@ -100,7 +100,29 @@
       "firstWorkout": {
         "date": "2026-10-05",
         "exerciseName": "Bench Press"
-      }
+      },
+      "favoriteStrength": {
+        "name": "Bench Press",
+        "sessions": 4
+      },
+      "topStrength": [
+        {
+          "name": "Bench Press",
+          "sessions": 4
+        },
+        {
+          "name": "Squat",
+          "sessions": 3
+        },
+        {
+          "name": "Overhead Press",
+          "sessions": 2
+        },
+        {
+          "name": "Barbell Row",
+          "sessions": 2
+        }
+      ]
     }
   },
   {
@@ -117,7 +139,8 @@
       "crew": {
         "members": 4,
         "workouts": 410,
-        "liftedKg": 1204000
+        "liftedKg": 1204000,
+        "cardioHours": 120
       },
       "firstYear": false,
       "totalWorkouts": 90,
@@ -216,7 +239,33 @@
       "firstWorkout": {
         "date": "2026-01-05",
         "exerciseName": "Back Squat"
-      }
+      },
+      "favoriteStrength": {
+        "name": "Back Squat",
+        "sessions": 41
+      },
+      "topStrength": [
+        {
+          "name": "Back Squat",
+          "sessions": 41
+        },
+        {
+          "name": "Bench Press",
+          "sessions": 38
+        },
+        {
+          "name": "Deadlift",
+          "sessions": 30
+        },
+        {
+          "name": "Pull-up",
+          "sessions": 27
+        },
+        {
+          "name": "Overhead Press",
+          "sessions": 22
+        }
+      ]
     }
   },
   {
@@ -233,7 +282,8 @@
       "crew": {
         "members": 7,
         "workouts": 1240,
-        "liftedKg": 6420000
+        "liftedKg": 6420000,
+        "cardioHours": 12840
       },
       "firstYear": false,
       "totalWorkouts": 240,
@@ -332,6 +382,91 @@
       "firstWorkout": {
         "date": "2026-01-02",
         "exerciseName": "Deadlift"
+      },
+      "favoriteStrength": {
+        "name": "Deadlift",
+        "sessions": 96
+      },
+      "topStrength": [
+        {
+          "name": "Deadlift",
+          "sessions": 96
+        },
+        {
+          "name": "Back Squat",
+          "sessions": 90
+        },
+        {
+          "name": "Bench Press",
+          "sessions": 88
+        },
+        {
+          "name": "Barbell Row",
+          "sessions": 70
+        },
+        {
+          "name": "Overhead Press",
+          "sessions": 64
+        }
+      ],
+      "totalCardioSec": 4322700,
+      "monthlyCardioMin": [
+        5200,
+        5400,
+        5600,
+        6100,
+        6800,
+        7400,
+        7900,
+        7700,
+        6500,
+        5600,
+        4600,
+        3245
+      ],
+      "strongestCardioMonth": {
+        "month": 7,
+        "minutes": 7900
+      },
+      "cardioActivities": [
+        {
+          "name": "Commute Cycling With The Cargo Bike",
+          "sessions": 214,
+          "durationSec": 3247800
+        },
+        {
+          "name": "Rowing Machine",
+          "sessions": 96,
+          "durationSec": 473100
+        },
+        {
+          "name": "Swimming In The Open Water",
+          "sessions": 61,
+          "durationSec": 319200
+        },
+        {
+          "name": "Stair Stepper",
+          "sessions": 40,
+          "durationSec": 187200
+        },
+        {
+          "name": "HIIT",
+          "sessions": 31,
+          "durationSec": 95400
+        }
+      ],
+      "cardioSessions": 240,
+      "topCardioDistance": {
+        "name": "Commute Cycling With The Cargo Bike",
+        "metric": "km_speed",
+        "sessions": 214,
+        "distanceM": 12480400
+      },
+      "longestCardio": {
+        "name": "Commute Cycling With The Cargo Bike",
+        "metric": "km_speed",
+        "distanceM": 214500,
+        "date": "2026-09-27"
       }
     }
   },
@@ -509,6 +644,334 @@
       "firstWorkout": {
         "date": "2026-03-09",
         "exerciseName": "Single Arm Cable Crossover Rotation Hold"
+      }
+    }
+  },
+  {
+    "id": "runner",
+    "name": "Alex Runner",
+    "username": "alex_runner",
+    "userId": "00000000-0000-4000-8000-000000000004",
+    "since": 2027,
+    "stats": {
+      "year": 2026,
+      "firstYear": false,
+      "crew": {
+        "members": 5,
+        "workouts": 410,
+        "liftedKg": 1204000,
+        "cardioHours": 120
+      },
+      "activeMonths": 12,
+      "goalWeeksMet": 31,
+      "totalHoldSec": 0,
+      "recordsCount": 7,
+      "totalWorkouts": 118,
+      "trainingDays": 112,
+      "activeWeeks": 44,
+      "longestWeekStreak": 14,
+      "totalSets": 0,
+      "totalReps": 0,
+      "totalLiftedKg": 0,
+      "exerciseCount": 3,
+      "favoriteExercise": {
+        "name": "Running",
+        "sessions": 82
+      },
+      "topExercises": [
+        {
+          "name": "Running",
+          "sessions": 82
+        },
+        {
+          "name": "Cycling",
+          "sessions": 26
+        },
+        {
+          "name": "Swimming",
+          "sessions": 10
+        }
+      ],
+      "topMuscleGroups": [],
+      "monthlyWorkouts": [
+        7,
+        7,
+        9,
+        10,
+        11,
+        12,
+        14,
+        12,
+        11,
+        10,
+        8,
+        7
+      ],
+      "strongestMonth": {
+        "month": 7,
+        "workouts": 14
+      },
+      "weekdayWorkouts": [
+        12,
+        24,
+        11,
+        22,
+        10,
+        27,
+        12
+      ],
+      "favoriteWeekday": {
+        "isodow": 6,
+        "workouts": 27
+      },
+      "heaviestLift": null,
+      "firstWorkout": {
+        "date": "2026-01-03",
+        "exerciseName": "Running"
+      },
+      "totalCardioSec": 348000,
+      "monthlyCardioMin": [
+        320,
+        340,
+        420,
+        480,
+        560,
+        610,
+        720,
+        640,
+        560,
+        470,
+        380,
+        300
+      ],
+      "strongestCardioMonth": {
+        "month": 7,
+        "minutes": 720
+      },
+      "cardioActivities": [
+        {
+          "name": "Running",
+          "sessions": 82,
+          "durationSec": 210000
+        },
+        {
+          "name": "Cycling",
+          "sessions": 26,
+          "durationSec": 115800
+        },
+        {
+          "name": "Swimming",
+          "sessions": 10,
+          "durationSec": 22200
+        }
+      ],
+      "cardioSessions": 118,
+      "topCardioDistance": {
+        "name": "Running",
+        "metric": "km_pace",
+        "sessions": 82,
+        "distanceM": 612400
+      },
+      "longestCardio": {
+        "name": "Running",
+        "metric": "km_pace",
+        "distanceM": 21100,
+        "date": "2026-05-17"
+      },
+      "favoriteStrength": null,
+      "topStrength": []
+    }
+  },
+  {
+    "id": "mixed",
+    "name": "Kim Mixed",
+    "username": "kim_mixed",
+    "userId": "00000000-0000-4000-8000-000000000005",
+    "since": 2027,
+    "stats": {
+      "year": 2026,
+      "activeMonths": 12,
+      "goalWeeksMet": 24,
+      "totalHoldSec": 420,
+      "recordsCount": 14,
+      "crew": {
+        "members": 5,
+        "workouts": 410,
+        "liftedKg": 1204000,
+        "cardioHours": 120
+      },
+      "firstYear": false,
+      "totalWorkouts": 132,
+      "trainingDays": 126,
+      "activeWeeks": 40,
+      "longestWeekStreak": 11,
+      "totalSets": 1260,
+      "totalReps": 11800,
+      "totalLiftedKg": 48240,
+      "exerciseCount": 17,
+      "favoriteExercise": {
+        "name": "Running",
+        "sessions": 46
+      },
+      "topExercises": [
+        {
+          "name": "Running",
+          "sessions": 46
+        },
+        {
+          "name": "Back Squat",
+          "sessions": 41
+        },
+        {
+          "name": "Bench Press",
+          "sessions": 38
+        },
+        {
+          "name": "Deadlift",
+          "sessions": 30
+        },
+        {
+          "name": "Pull-up",
+          "sessions": 27
+        }
+      ],
+      "topMuscleGroups": [
+        {
+          "label": "Legs",
+          "sets": 312
+        },
+        {
+          "label": "Chest",
+          "sets": 240
+        },
+        {
+          "label": "Back",
+          "sets": 228
+        },
+        {
+          "label": "Shoulders",
+          "sets": 150
+        },
+        {
+          "label": "Arms",
+          "sets": 120
+        }
+      ],
+      "monthlyWorkouts": [
+        9,
+        10,
+        11,
+        12,
+        11,
+        10,
+        9,
+        8,
+        12,
+        15,
+        13,
+        12
+      ],
+      "strongestMonth": {
+        "month": 10,
+        "workouts": 15
+      },
+      "weekdayWorkouts": [
+        34,
+        14,
+        26,
+        12,
+        20,
+        18,
+        8
+      ],
+      "favoriteWeekday": {
+        "isodow": 1,
+        "workouts": 34
+      },
+      "heaviestLift": {
+        "exerciseName": "Deadlift",
+        "weightKg": 140,
+        "reps": 3,
+        "date": "2026-09-18"
+      },
+      "firstWorkout": {
+        "date": "2026-01-05",
+        "exerciseName": "Back Squat"
+      },
+      "favoriteStrength": {
+        "name": "Back Squat",
+        "sessions": 41
+      },
+      "topStrength": [
+        {
+          "name": "Back Squat",
+          "sessions": 41
+        },
+        {
+          "name": "Bench Press",
+          "sessions": 38
+        },
+        {
+          "name": "Deadlift",
+          "sessions": 30
+        },
+        {
+          "name": "Pull-up",
+          "sessions": 27
+        },
+        {
+          "name": "Overhead Press",
+          "sessions": 22
+        }
+      ],
+      "totalCardioSec": 151200,
+      "monthlyCardioMin": [
+        150,
+        160,
+        190,
+        220,
+        260,
+        250,
+        230,
+        200,
+        210,
+        240,
+        280,
+        130
+      ],
+      "strongestCardioMonth": {
+        "month": 11,
+        "minutes": 280
+      },
+      "cardioActivities": [
+        {
+          "name": "Running",
+          "sessions": 46,
+          "durationSec": 114000
+        },
+        {
+          "name": "Rowing Machine",
+          "sessions": 14,
+          "durationSec": 22800
+        },
+        {
+          "name": "Cycling",
+          "sessions": 8,
+          "durationSec": 14400
+        }
+      ],
+      "cardioSessions": 66,
+      "topCardioDistance": {
+        "name": "Running",
+        "metric": "km_pace",
+        "sessions": 46,
+        "distanceM": 312600
+      },
+      "longestCardio": {
+        "name": "Running",
+        "metric": "km_pace",
+        "distanceM": 15020,
+        "date": "2026-10-11"
       }
     }
   }

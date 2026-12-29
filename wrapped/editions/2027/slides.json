@@ -1,14 +1,19 @@
 {
   "version": 1,
-  "rules": { "minWorkouts": 3, "demoPersona": "regular", "minSlides": 5, "maxSlides": 10 },
+  "rules": {
+    "minWorkouts": 3,
+    "demoPersona": "mixed",
+    "minSlides": 5,
+    "maxSlides": 12,
+    "recap": ["workouts", "kg", "cardio", "records", "days"]
+  },
   "slides": [
     {
       "id": "intro",
       "layout": "intro",
       "variants": [
-        { "title": "Your {{year}}", "subtitle": "Here is how you trained." },
-        { "title": "Your {{year}}", "subtitle": "A year of showing up." },
-        { "title": "Your {{year}}", "subtitle": "Let's look back." }
+        { "title": "Your {{year}}", "subtitle": "Every session left a mark." },
+        { "title": "Your {{year}}", "subtitle": "Let's play it back." }
       ]
     },
     {
@@ -19,8 +24,8 @@
       "value": "totalWorkouts",
       "unit": "WORKOUTS",
       "variants": [
-        { "title": "You showed up.", "subtitle": "Every one of them counted." },
-        { "title": "That's a habit.", "subtitle": "{{trainingDays|day|days}} with training." }
+        { "title": "You kept coming back.", "subtitle": "{{trainingDays|day|days}} with training." },
+        { "title": "That's a rhythm.", "subtitle": "{{trainingDays|day|days}} with training." }
       ]
     },
     {
@@ -43,8 +48,11 @@
       "series": "monthlyWorkouts",
       "highlight": "strongestMonth.month",
       "variants": [
-        { "title": "Your year, month by month.", "subtitle": "{{strongestMonth.month}} was the big one." },
-        { "title": "Your year, month by month." }
+        {
+          "title": "Twelve months of you.",
+          "subtitle": "{{strongestMonth.month}} was the big one."
+        },
+        { "title": "Twelve months of you." }
       ]
     },
     {
@@ -58,7 +66,10 @@
       "highlight": "favoriteWeekday.isodow",
       "variants": [
         { "title": "Your day: {{favoriteWeekday.isodow}}." },
-        { "title": "Your day: {{favoriteWeekday.isodow}}.", "subtitle": "{{favoriteWeekday.workouts|workout|workouts}} on that day." }
+        {
+          "title": "Your day: {{favoriteWeekday.isodow}}.",
+          "subtitle": "{{favoriteWeekday.workouts|workout|workouts}} on that day."
+        }
       ]
     },
     {
@@ -71,8 +82,8 @@
       "unit": "KG LIFTED",
       "footnote": "Lifted weight only.",
       "variants": [
-        { "title": "Moved.", "subtitle": "That's about {{volumeComparison}}." },
-        { "title": "Moved.", "subtitle": "Every rep added up." }
+        { "title": "You moved that.", "subtitle": "About {{volumeComparison}}." },
+        { "title": "You moved that.", "subtitle": "Rep by rep." }
       ]
     },
     {
@@ -99,10 +110,13 @@
       "layout": "quote",
       "group": "exercises",
       "priority": 2,
-      "conditions": { "favoriteExercise.sessions": { "gte": 3 } },
-      "hero": "{{favoriteExercise.name}}",
+      "conditions": { "favoriteStrength.sessions": { "gte": 3 } },
+      "hero": "{{favoriteStrength.name}}",
       "variants": [
-        { "title": "Your go-to.", "subtitle": "{{favoriteExercise.sessions|session|sessions}}." }
+        {
+          "title": "Your go-to lift.",
+          "subtitle": "{{favoriteStrength.sessions|session|sessions}}."
+        }
       ]
     },
     {
@@ -110,8 +124,8 @@
       "layout": "ranking",
       "group": "exercises",
       "priority": 2,
-      "conditions": { "topExercises.length": { "gte": 3 } },
-      "list": "topExercises",
+      "conditions": { "topStrength.length": { "gte": 3 } },
+      "list": "topStrength",
       "variants": [{ "title": "Your top exercises." }]
     },
     {
@@ -138,6 +152,66 @@
       ]
     },
     {
+      "id": "cardio-time",
+      "layout": "big-number",
+      "priority": 3,
+      "conditions": { "cardioSessions": { "gte": 3 } },
+      "value": "totalCardioSec",
+      "unit": "{{cardioTimeUnit}} OF CARDIO",
+      "variants": [
+        { "title": "Heart rate up.", "subtitle": "{{cardioSessions|session|sessions}} of cardio." },
+        { "title": "Breathe in. Go.", "subtitle": "{{cardioSessions|session|sessions}} of cardio." }
+      ]
+    },
+    {
+      "id": "cardio-distance",
+      "layout": "big-number",
+      "priority": 2,
+      "group": "cardio-far",
+      "conditions": { "topCardioDistance.sessions": { "gte": 3 } },
+      "value": "topCardioDistance.distanceM",
+      "unit": "{{topDistanceUnit}}",
+      "variants": [
+        { "title": "{{topCardioDistance.name}}.", "subtitle": "About {{distanceComparison}}." },
+        { "title": "{{topCardioDistance.name}}.", "subtitle": "Your most logged distance sport." }
+      ]
+    },
+    {
+      "id": "cardio-longest",
+      "layout": "big-number",
+      "priority": 2,
+      "group": "cardio-far",
+      "gold": true,
+      "conditions": { "topCardioDistance.sessions": { "gte": 3 }, "longestCardio": { "exists": true } },
+      "value": "longestCardio.distanceM",
+      "unit": "{{longestDistanceUnit}}",
+      "variants": [
+        {
+          "title": "Your longest: {{longestCardio.name}}.",
+          "subtitle": "{{longestCardio.date}}. You went the distance."
+        }
+      ]
+    },
+    {
+      "id": "cardio-mix",
+      "layout": "ranking",
+      "priority": 1,
+      "group": "cardio-detail",
+      "conditions": { "cardioActivities.length": { "gte": 2 } },
+      "list": "cardioActivities",
+      "variants": [{ "title": "How you moved." }]
+    },
+    {
+      "id": "cardio-months",
+      "layout": "chart",
+      "priority": 1,
+      "group": "cardio-detail",
+      "conditions": { "cardioSessions": { "gte": 12 } },
+      "series": "monthlyCardioMin",
+      "highlight": "strongestCardioMonth.month",
+      "variants": [{ "title": "Your engine, month by month." }]
+    },
+    {
       "id": "records",
       "layout": "badge",
       "priority": 3,
@@ -145,9 +219,7 @@
       "conditions": { "recordsCount": { "gte": 1 } },
       "badge": "{{recordsCount}}",
       "unit": "RECORDS",
-      "variants": [
-        { "title": "{{recordsCount|new record|new records}}.", "subtitle": "Stronger than last time." }
-      ]
+      "variants": [{ "title": "{{recordsCount|new record|new records}}.", "subtitle": "Your best got better." }]
     },
     {
       "id": "streak",
@@ -159,7 +231,10 @@
       "badge": "{{longestWeekStreak}}",
       "unit": "WEEKS",
       "variants": [
-        { "title": "{{longestWeekStreak|week|weeks}} in a row.", "subtitle": "At least one workout every week." }
+        {
+          "title": "{{longestWeekStreak|week|weeks}} in a row.",
+          "subtitle": "At least one workout every week."
+        }
       ]
     },
     {
@@ -182,6 +257,26 @@
       "variants": [{ "title": "Where it started: {{firstWorkout.exerciseName}}." }]
     },
     {
+      "id": "crew-all",
+      "layout": "big-number",
+      "priority": 3,
+      "group": "crew",
+      "conditions": {
+        "crew.workouts": { "gte": 10 },
+        "crew.liftedKg": { "gte": 1000 },
+        "crew.cardioHours": { "gte": 10 }
+      },
+      "value": "crew.workouts",
+      "unit": "CREW WORKOUTS",
+      "footnote": "Crew members who share. Rounded down.",
+      "variants": [
+        {
+          "title": "Together.",
+          "subtitle": "More than {{crew.liftedKg}} kg lifted and {{crew.cardioHours}} hours of cardio."
+        }
+      ]
+    },
+    {
       "id": "crew-kg",
       "layout": "big-number",
       "priority": 2,
@@ -190,12 +285,18 @@
       "value": "crew.workouts",
       "unit": "CREW WORKOUTS",
       "footnote": "Crew members who share. Rounded down.",
-      "variants": [
-        {
-          "title": "Together.",
-          "subtitle": "The crew trained more than {{crew.workouts}} times and lifted more than {{crew.liftedKg}} kg."
-        }
-      ]
+      "variants": [{ "title": "Together.", "subtitle": "The crew lifted more than {{crew.liftedKg}} kg." }]
+    },
+    {
+      "id": "crew-cardio",
+      "layout": "big-number",
+      "priority": 2,
+      "group": "crew",
+      "conditions": { "crew.workouts": { "gte": 10 }, "crew.cardioHours": { "gte": 10 } },
+      "value": "crew.workouts",
+      "unit": "CREW WORKOUTS",
+      "footnote": "Crew members who share. Rounded down.",
+      "variants": [{ "title": "Together.", "subtitle": "More than {{crew.cardioHours}} hours of cardio." }]
     },
     {
       "id": "crew",
@@ -206,12 +307,7 @@
       "value": "crew.workouts",
       "unit": "CREW WORKOUTS",
       "footnote": "Crew members who share. Rounded down.",
-      "variants": [
-        {
-          "title": "Together.",
-          "subtitle": "The crew trained more than {{crew.workouts}} times."
-        }
-      ]
+      "variants": [{ "title": "Together.", "subtitle": "Better in good company." }]
     },
     {
       "id": "outro",
@@ -227,5 +323,9 @@
     { "id": "t-rex", "kg": 8000, "one": "T. rex", "many": "T. rexes" },
     { "id": "bus", "kg": 12000, "one": "city bus", "many": "city buses" },
     { "id": "blue-whale", "kg": 150000, "one": "blue whale", "many": "blue whales" }
+  ],
+  "distanceComparisons": [
+    { "id": "marathon", "m": 42195, "one": "marathon", "many": "marathons" },
+    { "id": "track", "m": 400, "one": "lap of a running track", "many": "laps of a running track" }
   ]
 }

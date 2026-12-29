@@ -1,11 +1,22 @@
 /** Template filling (spec 09 §4.2, §4.3): `{{path}}` and `{{path|one|many}}` plus a few derived variables. */
-import { formatStat, groupThousands, plural } from './format'
-import { pickOne, type Rng } from './rng'
-import { getStat, STAT_REGISTRY, type WrappedStats } from './stats'
-import type { ComparisonDef } from './types'
+import { distanceParts, totalTimeParts } from '../../cardio/format.ts'
+import type { CardioMetric } from '../../exercises/types.ts'
+import { formatStat, groupThousands, plural } from './format.ts'
+import { pickOne, type Rng } from './rng.ts'
+import { getStat, STAT_REGISTRY, type WrappedStats } from './stats.ts'
+import type { ComparisonDef, DistanceComparisonDef } from './types.ts'
 
 /** Variables that are not stat paths. */
-export const DERIVED_VARIABLES = ['year', 'nextYear', 'name', 'volumeComparison'] as const
+export const DERIVED_VARIABLES = [
+  'year',
+  'nextYear',
+  'name',
+  'volumeComparison',
+  'distanceComparison',
+  'cardioTimeUnit',
+  'topDistanceUnit',
+  'longestDistanceUnit',
+] as const
 
 export interface TemplateContext {
   stats: WrappedStats
@@ -13,6 +24,7 @@ export interface TemplateContext {
   name: string | null
   /** The comparison picked for this person, or null. */
   comparison: { text: string } | null
+  distanceComparison: { text: string } | null
 }
 
 export type Filled = { ok: true; text: string } | { ok: false; missing: string }
@@ -78,23 +90,46 @@ function derivedValue(path: string, ctx: TemplateContext): string | null | undef
       return ctx.name
     case 'volumeComparison':
       return ctx.comparison?.text ?? null
+    case 'distanceComparison':
+      return ctx.distanceComparison?.text ?? null
+    case 'cardioTimeUnit': {
+      const sec = ctx.stats.totalCardioSec
+      return sec === undefined ? null : totalTimeParts(sec).unit === 'MIN' ? 'MIN' : 'HOURS'
+    }
+    case 'topDistanceUnit':
+      return distanceUnit(ctx.stats.topCardioDistance)
+    case 'longestDistanceUnit':
+      return distanceUnit(ctx.stats.longestCardio)
     default:
       return undefined
   }
 }
 
-/** Picks one comparison whose count is between 2 and 500 and words it ("32 small cars"). */
-export function pickComparison(
-  comparisons: readonly ComparisonDef[],
-  totalLiftedKg: number,
+/** "KM" or "M", or null without a distance. */
+function distanceUnit(entry: { distanceM: number; metric: CardioMetric } | null | undefined): string | null {
+  if (!entry || entry.metric === 'time') return null
+  return distanceParts(entry.distanceM, entry.metric).unit.toUpperCase()
+}
+
+/** Picks one thing whose count in `total` is between 2 and 500 and words it ("32 small cars"). */
+function pickCounted<T extends { one: string; many: string }>(
+  entries: readonly T[],
+  total: number,
+  sizeOf: (entry: T) => number,
   rng: Rng,
 ): { text: string } | null {
-  const eligible = comparisons.filter((c) => {
-    const ratio = totalLiftedKg / c.kg
+  const eligible = entries.filter((entry) => {
+    const ratio = total / sizeOf(entry)
     return ratio >= 2 && ratio <= 500
   })
   const chosen = pickOne(eligible, rng)
   if (!chosen) return null
-  const count = Math.round(totalLiftedKg / chosen.kg)
+  const count = Math.round(total / sizeOf(chosen))
   return { text: `${groupThousands(count)} ${count === 1 ? chosen.one : chosen.many}` }
 }
+
+export const pickComparison = (comparisons: readonly ComparisonDef[], totalLiftedKg: number, rng: Rng) =>
+  pickCounted(comparisons, totalLiftedKg, (c) => c.kg, rng)
+
+export const pickDistanceComparison = (comparisons: readonly DistanceComparisonDef[], distanceM: number, rng: Rng) =>
+  pickCounted(comparisons, distanceM, (c) => c.m, rng)

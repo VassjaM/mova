@@ -18,12 +18,13 @@ export function BigNumber(props: LayoutProps) {
         <div className="flex flex-col gap-3 short:flex-1">
           {/* The counting digits are hidden from screen readers; they read the final number */}
           <p data-hero className={`${fitClass(value.text.length)} ${slide.gold ? 'text-accent' : 'text-text-hi'}`}>
-            <span className="sr-only">{value.text}</span>
+            <span className="sr-only">{value.spoken ?? value.text}</span>
             <span aria-hidden="true" data-count>
               {value.text}
             </span>
           </p>
-          <p data-unit className="type-label text-text-mid">
+          {/* The spoken value already names the unit */}
+          <p data-unit aria-hidden={value.spoken ? true : undefined} className="type-label text-text-mid">
             {slide.unit}
           </p>
         </div>

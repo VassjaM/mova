@@ -1,5 +1,5 @@
-import { getStat } from './stats'
-import type { ConditionOp, Conditions } from './types'
+import { getStat } from './stats.ts'
+import type { ConditionOp, Conditions } from './types.ts'
 
 /** First failing condition as text ("totalWorkouts gte 10"), or null when all hold (spec 09 §4.1). */
 export function failedCondition(conditions: Conditions | undefined, stats: unknown): string | null {

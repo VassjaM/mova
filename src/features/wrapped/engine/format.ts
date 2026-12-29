@@ -1,5 +1,7 @@
-import { formatNumber } from '../../../lib/format'
-import type { StatFormat } from './stats'
+import { formatNumber } from '../../../lib/format.ts'
+import { distanceParts, groupThousands as groupEveryThree, totalTimeParts } from '../../cardio/format.ts'
+import type { CardioMetric } from '../../exercises/types.ts'
+import type { StatFormat } from './stats.ts'
 
 /** Thin space grouping from 10 000, like every kg number in MOVA (spec 06 §9.4). */
 export function groupThousands(value: number): string {
@@ -51,6 +53,8 @@ export function formatStat(format: StatFormat, value: unknown): string | null {
       return typeof value === 'number' ? formatNumber(value) : null
     case 'duration':
       return typeof value === 'number' ? formatDuration(value) : null
+    case 'totaltime':
+      return typeof value === 'number' ? totalTimeParts(value).value : null
     case 'month':
       return typeof value === 'number' ? (MONTH_NAMES[value - 1] ?? null) : null
     case 'weekday':
@@ -62,6 +66,26 @@ export function formatStat(format: StatFormat, value: unknown): string | null {
     default:
       return null
   }
+}
+
+/**
+ * The number of a big figure. `final` is the value it ends on: a count-up keeps the final unit and
+ * decimals from the start, so "HOURS" never counts up from "45" (spec 21 §8).
+ */
+export function formatValue(format: StatFormat, n: number, metric?: CardioMetric, final: number = n): string | null {
+  if (format === 'totaltime') {
+    if (totalTimeParts(final).unit === 'MIN') return String(Math.round(n / 60))
+    const minutes = Math.round(n / 60)
+    return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
+  }
+  if (format !== 'distanceTotal' && format !== 'distanceEntry') return formatStat(format, n)
+  if (!metric || metric === 'time') return null
+  const context = format === 'distanceTotal' ? 'total' : 'entry'
+  const end = distanceParts(final, metric, context)
+  if (n === final) return end.value
+  if (end.unit === 'm') return distanceParts(n, metric, context).value
+  const decimals = end.value.split('.')[1]?.length ?? 0
+  return decimals > 0 ? (n / 1000).toFixed(decimals) : groupEveryThree(Math.round(n / 1000))
 }
 
 /** "1 workout" / "87 workouts" */

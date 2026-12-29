@@ -6,7 +6,8 @@
 import { gsap, SplitText } from '../../../lib/gsap'
 import { haptics } from '../../../lib/haptics'
 import { duration, ease, sequence } from '../../../lib/motion'
-import { formatStat } from '../engine/format'
+import { formatValue } from '../engine/format'
+import type { StatFormat } from '../engine/stats'
 import type { ResolvedSlide, ThemeDef } from '../engine/types'
 import type { AnimationRegistry } from './types'
 
@@ -42,11 +43,10 @@ function countTo(
   tl: gsap.core.Timeline,
   node: HTMLElement,
   raw: number,
-  format: Parameters<typeof formatStat>[0],
+  text: (n: number) => string,
   at: number,
   seconds: number,
 ): void {
-  const text = (n: number) => formatStat(format, n) ?? String(n)
   const proxy = { n: 0 }
   node.textContent = text(0)
   tl.to(
@@ -143,7 +143,10 @@ export function buildEntrance(root: HTMLElement, { slide, theme, reduced, delay,
     const count = one<HTMLElement>(root, '[data-count]')
     const unit = one<HTMLElement>(root, '[data-unit]')
     const at = W.valueAfter
-    if (count && slide.value) countTo(tl, count, slide.value.raw, slide.value.format, at, W.countUp)
+    if (count && slide.value) {
+      const { raw, format, metric } = slide.value
+      countTo(tl, count, raw, (n) => formatValue(format, n, metric, raw) ?? String(n), at, W.countUp)
+    }
     if (unit) tl.fromTo(unit, { opacity: 0 }, { opacity: 1, duration: duration.base, ease: ease.snappy }, at)
     if (hero && slide.gold) {
       // Chalk while counting, gold once the number has landed (the class holds the final colour)
@@ -220,7 +223,12 @@ export function buildEntrance(root: HTMLElement, { slide, theme, reduced, delay,
       const at = textDelay(1) + W.tileDelays[Math.min(i, W.tileDelays.length - 1)]
       tl.fromTo(tile, { opacity: 0, y: W.tileY }, { opacity: 1, y: 0, duration: duration.base, ease: ease.snappy }, at)
       const number = one<HTMLElement>(tile, '[data-tile-number]')
-      if (number) countTo(tl, number, Number(number.dataset.raw), 'int', at, duration.emphasis)
+      if (number) {
+        const { raw, format = 'int', suffix } = number.dataset
+        const final = Number(raw)
+        const text = (n: number) => `${formatValue(format as StatFormat, n, undefined, final) ?? n}${suffix ? ` ${suffix}` : ''}`
+        countTo(tl, number, final, text, at, duration.emphasis)
+      }
     })
     // The buttons are clickable from the start; only their opacity waits for the last tile
     if (buttons) {
