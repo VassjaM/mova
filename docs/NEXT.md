@@ -60,7 +60,7 @@ Dropped by the user (2026-12-28), bring back only if asked: review 18 N9, N11, N
 
 ### Small improvements from earlier reviews
 - Moved into spec 19 or dropped, see the queue above.
-- [ ] Crew totals: a five-digit kg total (for example 28 340) runs into the cardio time at 390 px, present since v1.8.0 (user 2026-12-29: fix later, after 1.9.0).
+- [x] Crew totals: a five-digit kg total (for example 28 340) ran into the cardio time at 390 px, and without the cardio tile out of the card on narrow phones; the totals are now two columns at every width (2026-12-29, not released yet).
 
 ### Known limits
 - Forgotten password = SQL reset (`supabase/snippets/reset_password.sql`) until MOVA has its own domain + SMTP.

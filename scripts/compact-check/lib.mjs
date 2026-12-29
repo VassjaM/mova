@@ -36,6 +36,7 @@ export const ROUTES = [
   { name: 'workout', url: '/workout', draft: true },
   { name: 'workout-summary', url: '/workout/summary', draft: true },
   { name: 'wrapped-preview', url: '/wrapped/preview', auth: false },
+  { name: 'showcase', url: '/showcase', auth: false },
 ]
 
 export const PHONES = [

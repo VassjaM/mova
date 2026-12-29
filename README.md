@@ -134,7 +134,7 @@ creates a second workout.
 
 ## Testing
 
-- **Phone check:** Playwright on 4 phone sizes in 2 browser engines over 20 screens, run locally. It compares screenshots
+- **Phone check:** Playwright on 4 phone sizes in 2 browser engines over 21 screens, run locally. It compares screenshots
   and markup with an earlier release; screens that should not change must match to the pixel.
 - **SQL smoke tests** for permissions and database functions: [supabase/snippets](supabase/snippets).
 - **Unit tests:** `npm test`.

@@ -34,5 +34,5 @@ export const FACTS = {
   migrations: 12,
   releases: RELEASES,
   /** The local phone check (scripts/compact-check): every route on every viewport in every engine. */
-  phoneCheck: { viewports: 4, engines: 2, routes: 20 },
+  phoneCheck: { viewports: 4, engines: 2, routes: 21 },
 }
