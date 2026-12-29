@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { markAppReady } from '../../app/splash'
 import { Chapter } from './Chapter'
 import { handleJump, headingId, jumpToChapter, scrollBehavior } from './chapterJump'
@@ -6,8 +6,14 @@ import { CHAPTERS_TOGGLE_ID } from './ChapterMenu'
 import { ChapterRail } from './ChapterRail'
 import { CHAPTERS } from './chapters'
 import { Hero } from './Hero'
+import { LogSetStage } from './LogSetStage'
 import { ShowcaseHeader } from './ShowcaseHeader'
 import { useChapterReveal } from './showcaseMotion'
+
+/** The stage of each chapter that has one, and whether RESET applies to it. */
+const STAGES: Partial<Record<string, { stage: ReactNode; resettable?: boolean }>> = {
+  log: { stage: <LogSetStage />, resettable: true },
+}
 
 /**
  * Public showcase (spec 20). Outside the shell, with made-up data only: it never calls Supabase,
@@ -55,7 +61,9 @@ export default function ShowcasePage() {
         <main ref={mainRef} className="px-safe pb-safe">
           <Hero />
           {CHAPTERS.map((chapter, index) => (
-            <Chapter key={chapter.id} chapter={chapter} index={index} onBackToList={backToList} />
+            <Chapter key={chapter.id} chapter={chapter} index={index} onBackToList={backToList} resettable={STAGES[chapter.id]?.resettable}>
+              {STAGES[chapter.id]?.stage}
+            </Chapter>
           ))}
         </main>
       </div>
