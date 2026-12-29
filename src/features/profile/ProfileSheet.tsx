@@ -4,6 +4,7 @@ import type { TabId } from '../../app/tabs'
 import { ArmedButton } from '../../components/ArmedButton'
 import { LivingBlob } from '../../components/LivingBlob'
 import { Button } from '../../components/Button'
+import { ButtonLink } from '../../components/ButtonLink'
 import { MorphLabel } from '../../components/MorphLabel'
 import { Switch } from '../../components/Switch'
 import { TextField } from '../../components/TextField'
@@ -254,6 +255,17 @@ export function ProfileSheet(_props: { tab: TabId; params: Record<string, string
           </Button>
         </section>
       ) : null}
+
+      {/* The quietest place: found by looking around, never in the way of the settings (spec 20 §6.15) */}
+      <section className="flex flex-col gap-2" aria-labelledby="settings-about">
+        <h3 id="settings-about" className="type-label text-text-mid">
+          ABOUT MOVA
+        </h3>
+        <ButtonLink to="/showcase" variant="secondary" size="m" className="w-full">
+          See the showcase <span aria-hidden="true">&nbsp;›</span>
+        </ButtonLink>
+        <p className="type-body-s text-text-low">The public page for people outside the crew. Everything there is made up.</p>
+      </section>
 
       {/* Not animated, not interactive (spec 10 §8.2) */}
       <p className="type-body-s text-center text-text-low">{versionLabel()}</p>
