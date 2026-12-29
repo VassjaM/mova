@@ -10,7 +10,7 @@ const CARDS = [
   },
   {
     title: 'Private crew',
-    text: "Friends can't read each other's workouts. They see weekly totals, muscle groups and records, served by a few database functions. If you don't share, you don't see others' numbers either.",
+    text: "Friends can't open each other's workout logs. They see totals per week and per training day, muscle groups, cardio and recent records, served by a few database functions. If you don't share, you don't see others' numbers either.",
   },
   {
     title: 'Data-driven Wrapped',

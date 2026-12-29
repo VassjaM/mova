@@ -412,12 +412,13 @@ Why these five and not more: one range, one selection, four cards keep the phone
 A bento of 6 static cards (`--surface-1`, title `title-s`, 2–3 lines `body-s --text-mid`).
 
 > **Amended 2026-12-29 (review 20 M2, N11; approved by the user):** the texts below are the current ones. The first wording claimed more than the repository shows.
+> **Amended 2026-12-29 (second review R1; proposed, user confirms on staging):** PRIVATE CREW names everything friends see, also the totals per training day and cardio.
 
 | Card | Text |
 |---|---|
 | OFFLINE-SAFE | "A workout is kept on the phone while you train and sent through an outbox. The save function is idempotent, so a retry never creates a second workout." |
 | SECURE BY DEFAULT | "Row-level security on every table. Workouts are saved only through one security-definer function that also enforces the Monday–Sunday week lock." |
-| PRIVATE CREW | "Friends can't read each other's workouts. They see weekly totals, muscle groups and records, served by a few database functions. If you don't share, you don't see others' numbers either." |
+| PRIVATE CREW | "Friends can't open each other's workout logs. They see totals per week and per training day, muscle groups, cardio and recent records, served by a few database functions. If you don't share, you don't see others' numbers either." |
 | DATA-DRIVEN WRAPPED | "A year-in-review story whose slides, conditions and copy live in JSON; a seeded random gives each member their own story, the same on every reload." *(text only, no Wrapped UI, D5)* |
 | MOTION SYSTEM | "One set of motion tokens, GSAP for choreography, mostly transform and opacity, and a reduced-motion version of every animation." |
 | TESTED LIKE A PRODUCT | "Since version 1.6.0, every release is compared with the one before it on 4 phone sizes in 2 browser engines. A screen that was not meant to change must match to the pixel. Plus SQL smoke tests and unit tests." |

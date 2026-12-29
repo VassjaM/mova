@@ -119,8 +119,8 @@ creates a second workout.
 
 - Row-level security on every table.
 - Workouts are saved only through one security-definer function, which also enforces the Monday to Sunday week lock.
-- Friends can't read each other's workouts. They see weekly totals, muscle groups and records, served by a few database
-  functions. If you don't share, you don't see others' numbers either.
+- Friends can't open each other's workout logs. They see totals per week and per training day, muscle groups, cardio and
+  recent records, served by a few database functions. If you don't share, you don't see others' numbers either.
 - Sign-up needs an invite, checked in the database by an auth hook and a trigger.
 - The browser only gets the publishable key, never the service role key.
 
