@@ -15,8 +15,6 @@ import { purgeWrappedIfClosed, useWrappedStats, wrappedSeenStore } from './useWr
 import { WrappedPlayer } from './WrappedPlayer'
 import { wrappedYearFor } from './window'
 
-const { config, themes } = loadWrappedConfig()
-
 /** Frame for the non-story states: ✕, a title and a message (spec 09 §6.4). */
 function StatusFrame({ onClose, busy, children }: { onClose: () => void; busy?: boolean; children: ReactNode }) {
   useEffect(() => {
@@ -82,6 +80,7 @@ export default function WrappedPage() {
 
   const story = useMemo(() => {
     if (!frozen || year === null) return null
+    const { config, themes } = loadWrappedConfig(year)
     const isDemo = frozen.totalWorkouts < config.rules.minWorkouts
     return isDemo
       ? buildDemoStory(userId, year)

@@ -19,8 +19,9 @@ export function WrappedCard({ userId }: { userId: string }) {
   // The config is only needed for the demo line: loaded on demand so Today's chunk stays small
   const [minWorkouts, setMinWorkouts] = useState<number | null>(null)
   useEffect(() => {
-    void import('./engine/config').then((m) => setMinWorkouts(m.loadWrappedConfig().config.rules.minWorkouts))
-  }, [])
+    if (year === null) return
+    void import('./engine/config').then((m) => setMinWorkouts(m.loadWrappedConfig(year).config.rules.minWorkouts))
+  }, [year])
 
   // Outside the window nothing stays on the device; inside it the stats are fetched ahead of the tap
   useEffect(() => {

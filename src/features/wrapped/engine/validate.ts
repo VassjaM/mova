@@ -208,7 +208,14 @@ export function parseFixtures(raw: unknown): { fixtures: Fixture[]; errors: stri
     }
     const stats = parseStats(f.stats)
     if (!stats) return errors.push(`fixture "${f.id}": stats fail parseStats`)
-    fixtures.push({ id: f.id, name: f.name, username: f.username, userId: f.userId, stats })
+    fixtures.push({
+      id: f.id,
+      name: f.name,
+      username: f.username,
+      userId: f.userId,
+      since: typeof f.since === 'number' ? f.since : undefined,
+      stats,
+    })
   })
   return { fixtures, errors }
 }

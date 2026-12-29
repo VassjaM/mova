@@ -129,5 +129,7 @@ export interface Fixture {
   name: string
   username: string
   userId: string
+  /** First edition that offers this persona in the preview (spec 21 §9); missing = all. */
+  since?: number
   stats: import('./stats').WrappedStats
 }
