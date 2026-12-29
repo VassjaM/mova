@@ -13,6 +13,7 @@ export const REPO_URL = 'https://github.com/VassjaM/mova'
 
 /** Newest first. The newest entry is the version in package.json. */
 const RELEASES: readonly Release[] = [
+  { version: '1.9.2', date: '2026-12-29', line: 'MOVA favicon' },
   { version: '1.9.1', date: '2026-12-29', line: 'Crew totals fit on every phone' },
   { version: '1.9.0', date: '2026-12-29', line: 'Public showcase and a new README' },
   { version: '1.8.0', date: '2026-12-28', line: 'Polish: drag to reorder, one swipe recognizer, lint clean' },
