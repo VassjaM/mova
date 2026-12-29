@@ -33,3 +33,6 @@ dist-ssr
 
 # Playwright test browsers, kept inside the project folder (scripts/compact-check/browsers.mjs)
 .playwright-browsers
+
+# Third-party Claude skills: kept locally, not published (spec 20 C3)
+.claude/skills/
