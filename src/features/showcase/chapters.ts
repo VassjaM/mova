@@ -32,7 +32,7 @@ export const CHAPTERS: readonly ChapterInfo[] = [
     id: 'crew',
     title: 'Your crew',
     heading: 'Friends, not a leaderboard.',
-    text: 'Everyone is measured against their own goal. Now and then two neighbours notice each other, or start a scene with the buttons.',
+    text: 'Everyone is measured against their own goal. Now and then two neighbours notice each other. Or start a scene yourself with the buttons.',
     builtWith: ['blobatar', 'GSAP scenes', 'IntersectionObserver', 'security-definer RPCs'],
     layout: 'split',
   },
