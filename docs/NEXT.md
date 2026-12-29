@@ -1,6 +1,6 @@
 # MOVA – Status & next steps
 
-Last updated: 2026-12-28. Read this first when picking the project back up.
+Last updated: 2026-12-29. Read this first when picking the project back up.
 
 ## Working rules (user, 2026-12-22, binding)
 
@@ -45,12 +45,12 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 MOVA **1.8.0** is live (2026-12-28) = polish: drag reorder, one swipe recognizer, lint (spec 19).
 
-### Next (resume here, state of 2026-12-28)
+### Next (resume here, state of 2026-12-29)
 **1.8.0 = spec 19** released 2026-12-28 after the user's staging test. No migration.
 
 **Queue (user, 2026-12-28), in this order:**
 1. [x] **Spec 19 – polish** (released as 1.8.0): review 18 N10 (server 23505 on an archived name not loaded yet → archived text + RESTORE IT), drag reorder in the split and routine editor (↑ / ↓ buttons stay as the button alternative), pager onto `useHorizontalSwipe` (review 06 N1), remaining oxlint warnings. Release 1.8.0 (MINOR, drag is a feature).
-2. [ ] **Spec 20 – public showcase + README** – spec approved 2026-12-28 (v2, on branch `feature/showcase`: dashboard instead of Wrapped, author texts, publish-readiness audit). **Build later – user 2026-12-28: not now, start only when the user says so.**: a public part of the web app without login (no Supabase calls, made-up data that lives only there) that shows the nicest designs, animations and features, aimed at recruiters, with links to the MOVA start page / login. Inspired by `/dev/ui`, but built as a showcase, not a dev tool. Then a much better GitHub README that shows the app.
+2. [ ] **Spec 20 – public showcase + README** – built, reviewed twice (`reviews/20-…`) and on **staging** since 2026-12-29; waiting for the user's iPhone and desktop test. To confirm there: the PRIVATE CREW text (spec §6.9) and the hero tile REVIEWS (§6.2). Then release **1.9.0**: version bump, `facts.ts` entry + README "13 releases" (tests enforce both), table row above, tag; afterwards add `showcase` to the phone check `ROUTES`. Last step by the user: checklist §10.3.3 C5–C8 (repo public). **Careful:** `main` still tracks `.claude/skills/` and `docs/design/references/`; checking it out and merging in the working tree deletes the local copies. Merge without touching the files (`git commit-tree`) or back them up inside the repo first.
 
 Dropped by the user (2026-12-28), bring back only if asked: review 18 N9, N11, N14, N17; Wrapped swipe-down + JSON validator; Dynamic Type / apple-touch-icon / link preview image; gold accent tuning; the `.env.example` comment.
 
