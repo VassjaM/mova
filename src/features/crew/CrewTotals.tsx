@@ -119,8 +119,8 @@ export function CrewTotals({ totals, moment, counted, animate }: Props) {
             CREW THIS WEEK
           </h2>
           {monday && recap ? <p className="type-body-m text-text-mid">{recap}</p> : null}
-          {/* Four tiles need 2 x 2: a five-digit kg total is wider than a quarter of a phone */}
-          <div className={cardioTile ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-3 gap-3 medium:grid-cols-2'}>
+          {/* Two columns everywhere: a five-digit kg total is wider than a third or a quarter of a phone */}
+          <div className="grid grid-cols-2 gap-3">
             <Tile label="WORKOUTS" value={totals.workouts} counted={counted} animate={animate} />
             <Tile label="SETS" value={totals.sets} counted={counted} animate={animate} />
             <Tile label="KG LIFTED" value={Math.round(totals.liftedKg)} format={formatVolume} counted={counted} animate={animate} />

@@ -191,7 +191,7 @@ Rows sit in a `<ul>` with the `card-grid` utility (1 / 2 / 3 columns by tier, sp
 
 #### 4.1.2 Crew totals (`CrewTotals.tsx`, Q14)
 
-> **Amended 2026-12-29** (user; fix after 1.9.0): with the cardio tile (spec 12) the four tiles sit 2 x 2 on phones too, as on medium, so a five-digit kg total no longer runs into the cardio time. Without the cardio tile the three columns stay.
+> **Amended 2026-12-29** (user; fix after 1.9.0): the tiles sit in two columns at every width, with and without the cardio tile (spec 12), as they already did on medium. In three or four columns on a phone a five-digit kg total ran into the cardio time or out of the card.
 
 | Part | Spec |
 |---|---|
