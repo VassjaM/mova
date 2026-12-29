@@ -698,6 +698,7 @@ see how your crew is doing, and watch your training add up.
 - **Script:** `scripts/showcase-shots/run.mjs` (`npm run showcase-shots`), dev-only, reusing `scripts/compact-check/lib.mjs`. Scratch output in `.compact-check/showcase-shots/`.
 - **Showcase captures:** hero; each stage at its best frame (after the hold completes, celebration peak, mid-Giggle, chart with gold point, **dashboard after the entrance, 12 MONTHS, a week selected**); phone 390 × 844 at DSF 2 and desktop 1440 × 900; `page.clock` for determinism; `today` frozen so the dashboard numbers match the snapshot test.
 - **GIFs (Q7):** `page.clock.runFor(1000 / 15)` + `page.screenshot({ clip })`, 15 fps, ≤ 4 s, ≤ 480 px wide, encoded with **`gifenc`** (dev dependency, installed in step 16; user OK 2026-12-28).
+- *Amended 2026-12-29 (second review R6; user: no Wrapped in the showcase or its media):* all app screens, the desktop image included, are captured on Wednesday 18 November 2026, outside the Wrapped window, so no card appears.
 - **App screens (Q8):** the mock backend (+ optional `scripts/showcase-shots/fixtures.mjs`), routes Today, workout, summary, Crew, member, Me, Exercises, calendar; JPEG quality 82.
 - **Composites:** README hero (1600 × 800) and OG image (1200 × 630) from `scripts/showcase-shots/poster.html`.
 

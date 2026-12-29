@@ -100,7 +100,7 @@ export async function serve(outDir, port) {
 
 /**
  * One page, fully deterministic: frozen date, fixed zone, mock backend, signed-in storage on demand.
- * `context` options come from the caller (phone or desktop profile).
+ * `context` options come from the caller (phone or desktop profile); `hooks.time` replaces the frozen date.
  */
 export async function openPage(browser, baseUrl, route, contextOptions, hooks = {}) {
   const context = await browser.newContext({ ...contextOptions, timezoneId: TIME_ZONE, locale: LOCALE, serviceWorkers: 'block' })
@@ -113,7 +113,7 @@ export async function openPage(browser, baseUrl, route, contextOptions, hooks = 
   const page = await context.newPage()
   // Time starts at the frozen date and then runs normally. A fixed Date would stop GSAP's ticker, and every
   // entrance (login, landing, ...) would stay invisible in the screenshots.
-  await page.clock.install({ time: new Date(FROZEN_ISO) })
+  await page.clock.install({ time: new Date(hooks.time ?? FROZEN_ISO) })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   hooks.onPage?.(page)

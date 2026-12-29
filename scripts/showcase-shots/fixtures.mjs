@@ -1,11 +1,16 @@
 /**
  * Made-up data of the screenshots on top of the phone check's mock backend: friendlier names than
  * "Mock User" and enough history for the statistics. No real member, account or workout is used.
- * Dates belong to the frozen clock of the phone check (Wednesday 16 Dec 2026).
+ * Every app screen is taken on the same day, outside 1 Dec - 31 Jan: the Today screen then has no Wrapped
+ * card, which the showcase leaves out (spec 20 D5). Everything with a date is set here for that reason.
  */
 import { EXERCISE_ID, MOCK_ORIGIN, USER_ID, workoutDraft } from '../compact-check/fixtures.mjs'
 
-const day = (offset) => new Date(Date.UTC(2026, 11, 14 + offset)).toISOString().slice(0, 10)
+/** Wednesday, mid-week: four weeks before the frozen date of the phone check. */
+export const APP_DAY = '2026-11-18T09:00:00.000Z'
+
+/** Days from the Monday of that week. */
+const day = (offset) => new Date(Date.UTC(2026, 10, 16 + offset)).toISOString().slice(0, 10)
 
 /** Usernames with a hyphen cannot belong to a real member (spec 20 D4). */
 export const MEMBER = 'show-cy'
@@ -131,10 +136,30 @@ const RPCS = {
   crew_member: MEMBER_DETAIL,
   training_days: TRAINING,
   muscle_group_sets: MUSCLE_SETS,
+  // The phone check's values (Bench Press, Incline Press, Row, Pull-Up) with dates of this week
+  exercise_records: [0, 1, 2, 3].map((i) => ({
+    exercise_id: `00000000-0000-4000-9000-${String(i + 1).padStart(12, '0')}`,
+    session_count: 6 - i,
+    last_date: day(-3 - i),
+    best_weight_kg: i < 3 ? 60 + i * 5 : null,
+    best_weight_reps: i < 3 ? 5 : null,
+    best_e1rm_kg: i < 3 ? 70 + i * 5 : null,
+    max_reps: i < 3 ? null : 12,
+    max_added_kg: null,
+    max_added_reps: null,
+    max_duration_sec: null,
+    max_distance_m: null,
+    best_sec_per_km: null,
+  })),
   recent_records: [
     { exercise_id: EXERCISE_ID, workout_id: '00000000-0000-4000-a000-000000000001', workout_date: day(1), pr_type: 'weight', value: 80, reps: 5, previous: 77.5 },
   ],
 }
+
+const BODY_WEIGHT = [
+  { measured_on: day(-6), body_weight_kg: 78.4 },
+  { measured_on: day(-20), body_weight_kg: 79.1 },
+]
 
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' }
 
@@ -143,7 +168,9 @@ export function draftWithHistory() {
   const draft = workoutDraft()
   const values = (reps, weightKg) => ({ reps, weightKg, addedWeightKg: null, durationSec: null })
   const last = [[values(8, 60), values(8, 60), values(7, 60)], [values(8, 40), values(8, 40)]]
-  return { ...draft, exercises: draft.exercises.map((e, i) => ({ ...e, last: last[i], lastDate: day(-7) })) }
+  // The phone check's times are on its own date
+  const moved = JSON.parse(JSON.stringify(draft).replaceAll('2026-12-16', day(2)))
+  return { ...moved, exercises: moved.exercises.map((e, i) => ({ ...e, last: last[i], lastDate: day(-7) })) }
 }
 
 /** Page routes win over the context routes of the mock backend, so only these answers are replaced. */
@@ -155,6 +182,7 @@ export async function friendlyData(page) {
     let body
     if (rpc) body = RPCS[rpc]
     else if (request.method() === 'GET' && pathname.endsWith('/profiles')) body = [profile]
+    else if (request.method() === 'GET' && pathname.endsWith('/body_weight_log')) body = BODY_WEIGHT
     // The mock ignores filters: without this every exercise would count as archived
     else if (searchParams.get('archived_at') === 'not.is.null') body = []
     if (body === undefined || request.method() === 'OPTIONS') return route.fallback()

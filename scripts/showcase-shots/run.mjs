@@ -8,7 +8,7 @@ import '../compact-check/browsers.mjs'
 import { chromium } from 'playwright'
 import gifenc from 'gifenc'
 import { buildCandidate, openPage, OUT, REPO, serve, writeOut } from '../compact-check/lib.mjs'
-import { draftWithHistory, friendlyData, MEMBER } from './fixtures.mjs'
+import { APP_DAY, draftWithHistory, friendlyData, MEMBER } from './fixtures.mjs'
 
 const { GIFEncoder, quantize, applyPalette } = gifenc
 
@@ -57,7 +57,7 @@ async function appScreen(browser, base, route, options, save) {
     // Runs after the storage script of openPage, so this draft replaces the phone check's
     if (route.draft) void page.addInitScript((draft) => localStorage.setItem('mova.workoutDraft', draft), JSON.stringify(draftWithHistory()))
   }
-  const { page, context, errors } = await openPage(browser, base, route, { ...options, reducedMotion: 'reduce' }, { onPage })
+  const { page, context, errors } = await openPage(browser, base, route, { ...options, reducedMotion: 'reduce' }, { onPage, time: APP_DAY })
   await route.prepare?.(page)
   await settle(page)
   if (errors.length) throw new Error(`${route.url}: ${errors.join('; ')}`)
