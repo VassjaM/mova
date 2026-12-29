@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOVA – spec 21 mockup: Wrapped 2027, three looks</title>
+<!--
+  Static mockup for docs/specs/21-wrapped-2027.md. Not app code.
+  Base colours, type steps, durations and eases are copied from tokens.css, typography.css and motion.ts.
+  Bebas Neue comes from public/fonts; the text font falls back to a system font if it is not installed.
+  All numbers are made up. The blobs are drawn stand-ins, the build uses the real Blobatar.
+  Base styles are always the final state; keyframes only describe where an element comes from.
+-->
+<style>
+  @font-face { font-family: 'Bebas Neue'; src: url('../../public/fonts/bebas-neue-latin-400.woff2') format('woff2'); }
+  :root {
+    --ink: #0f0e0c; --chalk: #f2eee6; --gold: #ffc93c; --surface-2: #21201d;
+    --clay: #a8401f; --plum: #6a2346; --teal: #0f5c63; --indigo: #3a3a8c;
+    --display: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+    --text: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    --snappy: cubic-bezier(.23, 1, .32, 1); --soft: cubic-bezier(.65, 0, .35, 1);
+    --bouncy: cubic-bezier(.34, 1.56, .64, 1); --drawer: cubic-bezier(.32, .72, 0, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #060605; color: var(--chalk); font: 400 .9375rem/1.4 var(--text); padding: 32px; }
+  h1 { font: 400 3rem/1 var(--display); margin-bottom: 8px; }
+  .lead { color: #a8a398; max-width: 60rem; margin-bottom: 20px; }
+  .replay { font: 600 .9375rem/1 var(--text); letter-spacing: .03em; background: var(--surface-2); color: var(--chalk); border: 0; border-radius: 16px; min-height: 48px; padding: 0 20px; margin-bottom: 32px; cursor: pointer; transition: transform .16s var(--snappy); }
+  .replay:active { transform: scale(.97); }
+  .replay:focus-visible, .phone:focus-visible { outline: 2px solid var(--chalk); outline-offset: 3px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 390px); gap: 40px; }
+  .head h2 { font: 400 2rem/1 var(--display); margin-bottom: 8px; }
+  .head p { color: #a8a398; font-size: .875rem; }
+  .head .rule { color: var(--chalk); margin-top: 8px; }
+  .pick { display: inline-block; font: 600 .75rem/1rem var(--text); letter-spacing: .06em; border: 1px solid var(--chalk); border-radius: 99px; padding: 3px 10px; margin-bottom: 10px; }
+  .row { grid-column: 1 / -1; font: 600 .8125rem/1rem var(--text); letter-spacing: .04em; color: #a8a398; margin-bottom: -24px; margin-top: 8px; }
+  .swatches { display: flex; gap: 6px; margin-top: 12px; }
+  .swatches span { flex: 1; border-radius: 10px; padding: 8px 6px; font-size: .6875rem; text-align: center; border: 1px solid #ffffff1f; color: var(--chalk); }
+
+  /* Phone: 390 x 844, clipped */
+  .phone { position: relative; width: 390px; height: 844px; border-radius: 44px; overflow: hidden; border: 1px solid #2b2a26; cursor: pointer; isolation: isolate;
+    --bg: var(--ink); --hi: var(--chalk); --sub: var(--chalk); --seg: #3c3a37; background: var(--bg); color: var(--hi); }
+  .phone::after { content: ''; position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: .08;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .bar { position: absolute; z-index: 3; top: 52px; left: 20px; right: 20px; height: 4px;
+    background: linear-gradient(to right, var(--hi) calc(var(--n) * 100% / 11), var(--seg) 0);
+    -webkit-mask: repeating-linear-gradient(to right, #000 0 calc(100% / 11 - 4px), transparent 0 calc(100% / 11));
+    mask: repeating-linear-gradient(to right, #000 0 calc(100% / 11 - 4px), transparent 0 calc(100% / 11)); }
+  .top, .nav { position: absolute; z-index: 3; left: 20px; right: 20px; display: flex; align-items: center; justify-content: space-between; font: 600 .75rem/1rem var(--text); letter-spacing: .06em; }
+  .top { top: 64px; height: 48px; } .nav { bottom: 34px; height: 48px; }
+  .top i, .nav i { font: 400 1.375rem/1 var(--text); }
+  .stage { position: absolute; z-index: 2; inset: 120px 20px 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+  .foot { position: absolute; bottom: 0; font-size: .8125rem; }
+  .art { position: absolute; z-index: 1; inset: 0; width: 390px; height: 844px; }
+
+  /* Type steps as in typography.css and fit.ts */
+  .hero { font: 400 9rem/.82 var(--display); } .xl { font: 400 6rem/.85 var(--display); }
+  .l { font: 400 4rem/.88 var(--display); } .m { font: 400 2.75rem/.92 var(--display); } .s { font: 400 2rem/.95 var(--display); }
+  .unit { font: 600 .8125rem/1rem var(--text); letter-spacing: .04em; margin-bottom: 20px; }
+  .sub { font: 400 1.0625rem/1.5rem var(--text); color: var(--sub); max-width: 18rem; }
+  .gold { color: var(--gold); }
+
+  /* Shared entrances */
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes fade { from { opacity: 0; } }
+  .rise { animation: rise .24s var(--snappy) calc(.12s + var(--d, 0s)) both; }
+
+  /* Year roll: 2026 to 2027 */
+  .year { display: flex; justify-content: center; font: 400 6rem/1 var(--display); }
+  .roll { height: 1em; overflow: hidden; }
+  .roll > span { display: block; transform: translateY(-1em); animation: roll .6s var(--snappy) .5s both; }
+  .roll b { display: block; height: 1em; font-weight: 400; }
+  @keyframes roll { from { transform: translateY(0); } }
+
+  /* Blob stand-ins */
+  .blobs { display: flex; gap: 6px; margin: 6px 0 22px; }
+  .blob { width: 60px; height: 60px; flex: none; transform-origin: 50% 100%; overflow: visible; }
+  .solo { width: 72px; height: 72px; margin-bottom: 10px; animation: hop .6s var(--bouncy) 1.1s both; }
+  .smile { opacity: 0; }
+  .solo .open { opacity: 0; } .solo .smile { opacity: 1; }
+  @keyframes hop { 0%, 100% { transform: none; } 30% { transform: translateY(-10px) scale(.97, 1.04); } }
+  .blobs .blob { animation: giggle 2.8s var(--soft) calc(.5s + var(--i) * .08s) both; }
+  .blobs .open { animation: openEyes 2.8s step-end calc(.5s + var(--i) * .08s) both; }
+  .blobs .smile { animation: smileEyes 2.8s step-end calc(.5s + var(--i) * .08s) both; }
+  @keyframes giggle {
+    0%, 100% { transform: none; }
+    9%, 40% { transform: translateX(calc(var(--to) * 5px)) rotate(calc(var(--to) * 12deg)); }
+    45% { transform: rotate(7deg); } 48% { transform: rotate(-7deg); } 51% { transform: rotate(5deg); }
+    54% { transform: rotate(-5deg); } 58%, 88% { transform: none; }
+  }
+  @keyframes openEyes { 0% { opacity: 1; } 40% { opacity: 0; } 88%, 100% { opacity: 1; } }
+  @keyframes smileEyes { 0% { opacity: 0; } 40% { opacity: 1; } 88%, 100% { opacity: 0; } }
+
+  /* Medal */
+  .medal { position: relative; width: 170px; height: 170px; display: grid; place-content: center; border-radius: 50%; border: 4px solid var(--gold); margin-bottom: 22px; animation: medal .4s var(--bouncy) .2s both; }
+  .medal small { font: 600 .75rem/1rem var(--text); letter-spacing: .06em; margin-top: 6px; }
+  @keyframes medal { from { opacity: 0; transform: scale(.9); } }
+
+  /* A · Track: one set of rings, a new position on every slide */
+  .a .rings { transform-box: fill-box; transform-origin: center; animation: turn .7s var(--soft) both; }
+  .a .rings circle, .a .rings path { fill: none; stroke: #2a2926; stroke-width: 26; }
+  .a .rings .on { stroke: #5a5751; }
+  @keyframes turn { from { transform: rotate(-70deg) scale(.82); opacity: 0; } }
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw .6s var(--snappy) calc(.1s + var(--i, 0) * .05s) both; }
+  @keyframes draw { from { stroke-dashoffset: 1; } }
+
+  /* B · Chalk poster: light paper, black type, stamps */
+  .b { --bg: #f2eee6; --hi: #0f0e0c; --sub: #3a372f; --seg: #cbc6bb; }
+  .b .ghost { position: absolute; z-index: 1; font: 400 34rem/.8 var(--display); color: #e0dbcf; left: -20px; top: 150px; white-space: nowrap; animation: paper .4s var(--drawer) both; }
+  @keyframes paper { from { transform: translateX(60px); opacity: 0; } }
+  .stamp { border: 5px solid var(--ink); border-radius: 10px; padding: 14px 16px 10px; transform: rotate(-5deg); margin-bottom: 14px; animation: stamp .24s var(--snappy) .3s both; }
+  .stamp.fill { background: var(--gold); border-color: var(--gold); }
+  @keyframes stamp { from { opacity: 0; transform: rotate(-9deg) scale(1.18); } }
+
+  /* C · Colour chapters: a colour per chapter pushes in, one big flat shape */
+  .c { --seg: #ffffff4d; background: var(--before, var(--ink)); }
+  .c .panel { position: absolute; inset: 0; z-index: 0; background: var(--bg); animation: push .4s var(--drawer) .15s both; }
+  @keyframes push { from { transform: translateX(100%); } }
+  .c .shape { fill: color-mix(in srgb, var(--bg) 78%, black); transform-box: fill-box; transform-origin: center; animation: shape .4s var(--snappy) .3s both; }
+  .c .lane { fill: none; stroke: color-mix(in srgb, var(--bg) 72%, black); stroke-width: 30; }
+  @keyframes shape { from { opacity: 0; transform: scale(.92); } }
+  .spark { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -5px; border-radius: 50%; background: var(--gold); opacity: 0; animation: spark .7s var(--snappy) .75s forwards; }
+  @keyframes spark { from { opacity: 1; transform: rotate(var(--r)) translateY(-84px); } to { opacity: 0; transform: rotate(var(--r)) translateY(-150px) scale(.5); } }
+  .light { position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--gold); opacity: 0; animation: light .9s var(--snappy) .7s forwards; }
+  @keyframes light { from { opacity: .6; transform: none; } to { opacity: 0; transform: scale(1.6); } }
+
+  /* Reduced motion: one short fade, final state, happy blobs */
+  @media (prefers-reduced-motion: reduce) {
+    .rise, .roll > span, .solo, .blobs .blob, .medal, .rings, .draw, .ghost, .stamp, .panel, .shape { animation: fade .16s ease both !important; }
+    .spark, .light, .blobs .open, .blobs .smile { animation: none !important; }
+    .blobs .open { opacity: 0; } .blobs .smile { opacity: 1; }
+    .replay { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Blob faces as reusable parts -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="body" viewBox="0 0 60 60"><circle cx="30" cy="30" r="30" fill="#21201d"/><path fill="currentColor" d="M30 7c13 0 22 8 23 21 1 14-9 25-23 25S6 43 7 29C8 15 18 7 30 7z"/></symbol>
+  <symbol id="open" viewBox="0 0 60 60"><rect x="20" y="23" width="6" height="11" rx="3" fill="#0f0e0c"/><rect x="34" y="23" width="6" height="11" rx="3" fill="#0f0e0c"/></symbol>
+  <symbol id="smile" viewBox="0 0 60 60"><path d="M17 29q5-7 10 0M33 29q5-7 10 0" fill="none" stroke="#0f0e0c" stroke-width="3.5" stroke-linecap="round"/></symbol>
+</svg>
+
+<h1>WRAPPED 2027: THREE LOOKS</h1>
+<p class="lead">Same five slides, same text and same type sizes in every column. The columns differ in colour, shapes and movement. Tap a phone to play it again. In the app, the crew blobs rest on their normal face after the giggle. Spec: docs/specs/21-wrapped-2027.md, question Q1.</p>
+<button class="replay" type="button" id="replay">PLAY ALL AGAIN</button>
+
+<main class="grid">
+  <section class="head">
+    <h2>A · TRACK</h2>
+    <p>Black and chalk as today. One set of rings, half weight plate, half running track, turns and zooms through the whole story.</p>
+    <p class="rule">Rules: nothing changes.</p>
+  </section>
+  <section class="head">
+    <h2>B · CHALK POSTER</h2>
+    <p>The colours are swapped: light paper, black type, giant cropped figures, results land like a stamp.</p>
+    <p class="rule">Rules: needs an exception for large light areas. Bright at night; gold only works as a filled stamp.</p>
+  </section>
+  <section class="head">
+    <span class="pick">RECOMMENDED</span>
+    <h2>C · COLOUR CHAPTERS</h2>
+    <p>Every chapter has one deep colour and one big shape. The colour pushes in when a new chapter starts. Records stay black, so gold has the stage.</p>
+    <p class="rule">Rules: needs four more colours, in Wrapped only.</p>
+    <div class="swatches"><span style="background:var(--clay)">Start</span><span style="background:var(--plum)">Strength</span><span style="background:var(--teal)">Cardio</span><span style="background:var(--ink)">Records</span><span style="background:var(--indigo)">Crew</span></div>
+  </section>
+
+  <!-- 1 INTRO -->
+  <p class="row">1 · INTRO: YOUR BLOB GREETS YOU, THE YEAR ROLLS OVER</p>
+
+  <article class="phone a" tabindex="0" aria-label="Look A, intro">
+    <svg class="art" viewBox="0 0 390 844" aria-hidden="true"><g class="rings"><circle cx="195" cy="430" r="150"/><circle cx="195" cy="430" r="190"/><circle cx="195" cy="430" r="230"/><path class="on" d="M195 240a190 190 0 0 1 190 190"/></g></svg>
+    <div class="bar" style="--n:1"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage">
+      <svg class="blob solo" style="color:#7fbf6a" aria-hidden="true"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+      <p class="m rise">YOUR</p><div class="year rise" aria-label="2027">202<div class="roll"><span><b>6</b><b>7</b></span></div></div>
+      <p class="sub rise" style="--d:.1s">Every session left a mark.</p>
+    </div>
+    <div class="nav"><i>‹</i><span>1 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <article class="phone b" tabindex="0" aria-label="Look B, intro">
+    <div class="ghost" aria-hidden="true">27</div>
+    <div class="bar" style="--n:1"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage">
+      <svg class="blob solo" style="color:#7fbf6a" aria-hidden="true"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+      <p class="m rise">YOUR</p><div class="year rise" aria-label="2027">202<div class="roll"><span><b>6</b><b>7</b></span></div></div>
+      <p class="sub rise" style="--d:.1s">Every session left a mark.</p>
+    </div>
+    <div class="nav"><i>‹</i><span>1 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <article class="phone c" style="--bg:var(--clay)" tabindex="0" aria-label="Look C, intro">
+    <div class="panel"></div>
+    <svg class="art" viewBox="0 0 390 844" aria-hidden="true"><circle class="shape" cx="195" cy="640" r="330"/></svg>
+    <div class="bar" style="--n:1"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage">
+      <svg class="blob solo" style="color:#7fbf6a" aria-hidden="true"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+      <p class="m rise">YOUR</p><div class="year rise" aria-label="2027">202<div class="roll"><span><b>6</b><b>7</b></span></div></div>
+      <p class="sub rise" style="--d:.1s">Every session left a mark.</p>
+    </div>
+    <div class="nav"><i>‹</i><span>1 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <!-- 2 BIG NUMBER -->
+  <p class="row">2 · BIG NUMBER: STRENGTH</p>
+
+  <article class="phone a" tabindex="0" aria-label="Look A, kilograms lifted">
+    <svg class="art" viewBox="0 0 390 844" aria-hidden="true"><g class="rings"><circle cx="390" cy="200" r="110"/><circle cx="390" cy="200" r="150"/><circle cx="390" cy="200" r="190"/><circle class="on" cx="390" cy="200" r="230"/></g></svg>
+    <div class="bar" style="--n:4"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage"><p class="l rise">48 240</p><p class="unit rise">KG LIFTED</p><p class="m rise" style="--d:.08s">YOU MOVED THAT.</p><p class="sub rise" style="--d:.14s">About 32 small cars.</p><p class="foot">Lifted weight only.</p></div>
+    <div class="nav"><i>‹</i><span>4 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <article class="phone b" tabindex="0" aria-label="Look B, kilograms lifted">
+    <div class="ghost" aria-hidden="true">KG</div>
+    <div class="bar" style="--n:4"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage"><div class="stamp"><p class="l">48 240</p></div><p class="unit rise">KG LIFTED</p><p class="m rise" style="--d:.08s">YOU MOVED THAT.</p><p class="sub rise" style="--d:.14s">About 32 small cars.</p><p class="foot">Lifted weight only.</p></div>
+    <div class="nav"><i>‹</i><span>4 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <article class="phone c" style="--before:var(--clay);--bg:var(--plum)" tabindex="0" aria-label="Look C, kilograms lifted">
+    <div class="panel"></div>
+    <svg class="art" viewBox="0 0 390 844" aria-hidden="true"><path class="shape" fill-rule="evenodd" d="M195 142a280 280 0 1 0 0 560 280 280 0 0 0 0-560zm0 236a44 44 0 1 1 0 88 44 44 0 0 1 0-88z"/></svg>
+    <div class="bar" style="--n:4"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage"><p class="l rise">48 240</p><p class="unit rise">KG LIFTED</p><p class="m rise" style="--d:.08s">YOU MOVED THAT.</p><p class="sub rise" style="--d:.14s">About 32 small cars.</p><p class="foot">Lifted weight only.</p></div>
+    <div class="nav"><i>‹</i><span>4 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <!-- 3 CARDIO -->
+  <p class="row">3 · CARDIO</p>
+
+  <article class="phone a" tabindex="0" aria-label="Look A, cardio">
+    <svg class="art" viewBox="0 0 390 844" aria-hidden="true"><g class="rings" style="animation-name:fade"><rect class="draw" style="--i:0" pathLength="1" x="35" y="190" width="320" height="470" rx="160" fill="none" stroke="#2a2926" stroke-width="26"/><rect class="draw" style="--i:1" pathLength="1" x="-1" y="154" width="392" height="542" rx="196" fill="none" stroke="#5a5751" stroke-width="26"/><rect class="draw" style="--i:2" pathLength="1" x="-37" y="118" width="464" height="614" rx="232" fill="none" stroke="#2a2926" stroke-width="26"/></g></svg>
+    <div class="bar" style="--n:7"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage"><p class="xl rise">612.4</p><p class="unit rise">KM</p><p class="m rise" style="--d:.08s">RUNNING.</p><p class="sub rise" style="--d:.14s">About 15 marathons.</p></div>
+    <div class="nav"><i>‹</i><span>7 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <article class="phone b" tabindex="0" aria-label="Look B, cardio">
+    <div class="ghost" aria-hidden="true">KM</div>
+    <div class="bar" style="--n:7"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage"><div class="stamp"><p class="xl">612.4</p></div><p class="unit rise">KM</p><p class="m rise" style="--d:.08s">RUNNING.</p><p class="sub rise" style="--d:.14s">About 15 marathons.</p></div>
+    <div class="nav"><i>‹</i><span>7 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <article class="phone c" style="--before:var(--plum);--bg:var(--teal)" tabindex="0" aria-label="Look C, cardio">
+    <div class="panel"></div>
+    <svg class="art" viewBox="0 0 390 844" aria-hidden="true"><rect class="lane draw" style="--i:3" pathLength="1" x="60" y="215" width="270" height="420" rx="135"/><rect class="lane draw" style="--i:4" pathLength="1" x="18" y="173" width="354" height="504" rx="177"/><rect class="lane draw" style="--i:5" pathLength="1" x="-24" y="131" width="438" height="588" rx="219"/><rect class="lane draw" style="--i:6" pathLength="1" x="-66" y="89" width="522" height="672" rx="261"/></svg>
+    <div class="bar" style="--n:7"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage"><p class="xl rise">612.4</p><p class="unit rise">KM</p><p class="m rise" style="--d:.08s">RUNNING.</p><p class="sub rise" style="--d:.14s">About 15 marathons.</p></div>
+    <div class="nav"><i>‹</i><span>7 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <!-- 4 RECORDS -->
+  <p class="row">4 · RECORDS: THE ONLY GOLD</p>
+
+  <article class="phone a" tabindex="0" aria-label="Look A, records">
+    <svg class="art" viewBox="0 0 390 844" aria-hidden="true"><g class="rings"><circle cx="195" cy="370" r="135"/><circle cx="195" cy="370" r="175"/><circle cx="195" cy="370" r="215"/></g></svg>
+    <div class="bar" style="--n:8"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage"><div class="medal gold"><p class="l">12</p><small style="color:var(--chalk)">RECORDS</small></div><p class="m rise" style="--d:.2s">12 NEW RECORDS.</p><p class="sub rise" style="--d:.26s">Your best got better.</p></div>
+    <div class="nav"><i>‹</i><span>8 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <article class="phone b" tabindex="0" aria-label="Look B, records">
+    <div class="ghost" aria-hidden="true">12</div>
+    <div class="bar" style="--n:8"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage"><div class="stamp fill"><p class="hero">12</p></div><p class="unit rise">RECORDS</p><p class="m rise" style="--d:.2s">12 NEW RECORDS.</p><p class="sub rise" style="--d:.26s">Your best got better.</p></div>
+    <div class="nav"><i>‹</i><span>8 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <article class="phone c" style="--before:var(--teal);--bg:var(--ink)" tabindex="0" aria-label="Look C, records">
+    <div class="panel"></div>
+    <div class="bar" style="--n:8"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage"><div class="medal gold"><span class="light"></span><span class="spark" style="--r:20deg"></span><span class="spark" style="--r:71deg"></span><span class="spark" style="--r:123deg"></span><span class="spark" style="--r:174deg"></span><span class="spark" style="--r:226deg"></span><span class="spark" style="--r:277deg"></span><span class="spark" style="--r:329deg"></span><p class="l">12</p><small style="color:var(--chalk)">RECORDS</small></div><p class="m rise" style="--d:.2s">12 NEW RECORDS.</p><p class="sub rise" style="--d:.26s">Your best got better.</p></div>
+    <div class="nav"><i>‹</i><span>8 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <!-- 5 CREW -->
+  <p class="row">5 · CREW: FIVE MADE-UP BLOBS GIGGLE TOGETHER</p>
+
+  <article class="phone a" tabindex="0" aria-label="Look A, crew">
+    <svg class="art" viewBox="0 0 390 844" aria-hidden="true"><g class="rings"><circle cx="195" cy="844" r="250"/><circle cx="195" cy="844" r="290"/><circle class="on" cx="195" cy="844" r="330"/><circle cx="195" cy="844" r="370"/></g></svg>
+    <div class="bar" style="--n:10"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage">
+      <div class="blobs" aria-hidden="true">
+        <svg class="blob" style="--i:0;--to:1;color:#e0705c"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:1;--to:-1;color:#6a8bd8"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:2;--to:1;color:#d8b45a"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:3;--to:-1;color:#c77ad6"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:4;--to:-1;color:#5cc4b8"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+      </div>
+      <p class="hero rise">410</p><p class="unit rise">CREW WORKOUTS</p><p class="m rise" style="--d:.08s">TOGETHER.</p><p class="sub rise" style="--d:.14s">More than 1 204 000 kg lifted and 120 hours of cardio.</p><p class="foot">Crew members who share. Rounded down.</p>
+    </div>
+    <div class="nav"><i>‹</i><span>10 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <article class="phone b" tabindex="0" aria-label="Look B, crew">
+    <div class="ghost" aria-hidden="true">WE</div>
+    <div class="bar" style="--n:10"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage">
+      <div class="blobs" aria-hidden="true">
+        <svg class="blob" style="--i:0;--to:1;color:#e0705c"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:1;--to:-1;color:#6a8bd8"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:2;--to:1;color:#d8b45a"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:3;--to:-1;color:#c77ad6"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:4;--to:-1;color:#5cc4b8"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+      </div>
+      <div class="stamp"><p class="hero">410</p></div><p class="unit rise">CREW WORKOUTS</p><p class="m rise" style="--d:.08s">TOGETHER.</p><p class="sub rise" style="--d:.14s">More than 1 204 000 kg lifted and 120 hours of cardio.</p><p class="foot">Crew members who share. Rounded down.</p>
+    </div>
+    <div class="nav"><i>‹</i><span>10 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+
+  <article class="phone c" style="--before:var(--ink);--bg:var(--indigo)" tabindex="0" aria-label="Look C, crew">
+    <div class="panel"></div>
+    <svg class="art" viewBox="0 0 390 844" aria-hidden="true"><path class="shape" d="M-60 844V610C-20 470 120 450 190 590 250 420 410 430 450 600V844z"/></svg>
+    <div class="bar" style="--n:10"></div><div class="top"><span>MOVA · 2027</span><i>✕</i></div>
+    <div class="stage">
+      <div class="blobs" aria-hidden="true">
+        <svg class="blob" style="--i:0;--to:1;color:#e0705c"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:1;--to:-1;color:#6a8bd8"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:2;--to:1;color:#d8b45a"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:3;--to:-1;color:#c77ad6"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+        <svg class="blob" style="--i:4;--to:-1;color:#5cc4b8"><use href="#body"/><use class="open" href="#open"/><use class="smile" href="#smile"/></svg>
+      </div>
+      <p class="hero rise">410</p><p class="unit rise">CREW WORKOUTS</p><p class="m rise" style="--d:.08s">TOGETHER.</p><p class="sub rise" style="--d:.14s">More than 1 204 000 kg lifted and 120 hours of cardio.</p><p class="foot">Crew members who share. Rounded down.</p>
+    </div>
+    <div class="nav"><i>‹</i><span>10 / 11</span><span>SHARE</span><i>›</i></div>
+  </article>
+</main>
+
+<script>
+  // Mock only: replays the CSS animations of a phone on tap, Enter, or when it is first scrolled into view.
+  // Without JavaScript every phone still shows its final state.
+  const phones = [...document.querySelectorAll('.phone')]
+  const play = (phone) => phone.getAnimations({ subtree: true }).forEach((a) => { a.cancel(); a.play() })
+  for (const phone of phones) {
+    phone.addEventListener('click', () => play(phone))
+    phone.addEventListener('keydown', (e) => { if (e.key === 'Enter') play(phone) })
+  }
+  document.getElementById('replay').addEventListener('click', () => phones.forEach(play))
+  const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    if (!entry.isIntersecting) return
+    seen.unobserve(entry.target)
+    play(entry.target)
+  }), { threshold: 0.4 })
+  phones.forEach((phone) => seen.observe(phone))
+</script>
+</body>
+</html>
