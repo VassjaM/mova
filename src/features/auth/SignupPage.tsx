@@ -128,6 +128,8 @@ export default function SignupPage() {
   useEffect(() => {
     if (state.status !== 'signedOut' || startedRef.current) return
     startedRef.current = true
+    // One-shot code check (guarded by startedRef); phase is already 'checking' here, the rest is set from the network answer.
+    // oxlint-disable-next-line react/set-state-in-effect
     if (code) void startCheck(code)
   }, [state.status, code])
 

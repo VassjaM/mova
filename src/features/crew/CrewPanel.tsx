@@ -127,7 +127,6 @@ export function CrewPanel() {
   const committedIds = useRef<string[]>([])
   const flipState = useRef<Flip.FlipState | null>(null)
   const canAnimate = active && crewRevealed() && !hidden
-  const orderChanged = orderKey !== committedIds.current.join('|') && committedIds.current.length > 0
 
   // ---------- CW2: a row that leaves the main list fades out first (spec 10 §7.1) ----------
   // While it leaves, the old list stays on screen; the new data (and one Flip of everything) follow after the fade.
@@ -182,9 +181,14 @@ export function CrewPanel() {
     { dependencies: [leavingKey], scope: rootRef, revertOnUpdate: true },
   )
   // Read the old positions now: during render the DOM still shows the previous order
+  // Flip's "First" step has to read the refs and the DOM before React commits the new order; it is guarded
+  // (`!flipState.current`), so it runs once per change.
+  /* oxlint-disable react/refs */
+  const orderChanged = orderKey !== committedIds.current.join('|') && committedIds.current.length > 0
   if (orderChanged && canAnimate && !flipState.current && !leavingNow && rootRef.current) {
     flipState.current = Flip.getState(rootRef.current.querySelectorAll('[data-flip-id]'))
   }
+  /* oxlint-enable react/refs */
   useLayoutEffect(() => {
     const root = rootRef.current
     const state = flipState.current
@@ -218,6 +222,8 @@ export function CrewPanel() {
       // Fresh data, Crew visible, entrance finished, not shown this week yet
       if (active && entranceDone && !storedThisWeek) {
         crewMomentStore.set(userId, { weekStart })
+        // The play flag follows the once-per-week store write in this effect; the store must not be written during render.
+        // oxlint-disable-next-line react/set-state-in-effect
         setPlaying(true)
       }
     } else if (storedThisWeek) {
@@ -239,6 +245,8 @@ export function CrewPanel() {
 
   // ---------- intro card (CW5) ----------
   const showIntro = sharing && hasData && (introCache === null || (introCache.v ?? 1) < CREW_INTRO_VERSION)
+  // contextSafe only wraps this handler; the refs are read when the event fires, not during render.
+  // oxlint-disable-next-line react/refs
   const dismissIntro = contextSafe(() => {
     const finish = () => {
       if (canAnimate && rootRef.current) flipState.current = Flip.getState(rootRef.current.querySelectorAll('[data-flip-id]'))
@@ -256,6 +264,8 @@ export function CrewPanel() {
   const openMember = (username: string) => openSheet('member', username)
 
   const statusLine =
+    // The stale line only needs to be right when Crew re-renders (refresh, activation); no clock is wanted.
+    // oxlint-disable-next-line react/purity
     crew.at !== null && (crew.offline || Date.now() - crew.at > STATUS_STALE_MS)
       ? `${crew.offline ? 'Offline · updated' : 'Updated'} ${updatedText(crew.at, today)}`
       : null

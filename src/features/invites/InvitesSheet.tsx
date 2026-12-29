@@ -4,7 +4,8 @@ import { useReducedMotion } from '../../animations/useReducedMotion'
 import { LivingBlob } from '../../components/LivingBlob'
 import { ArmedButton } from '../../components/ArmedButton'
 import { Button } from '../../components/Button'
-import { SheetBack, useSheetOrigin } from '../../components/SheetBack'
+import { SheetBack } from '../../components/SheetBack'
+import { useSheetOrigin } from '../../components/sheetOrigin'
 import { TextField } from '../../components/TextField'
 import { Flip, gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
@@ -56,6 +57,8 @@ export function InvitesSheet(_props: { tab: TabId; params: Record<string, string
   }, [])
 
   useEffect(() => {
+    // Loads from the network (or a lazy chunk) and sets state from the answer: the effect syncs with an external system.
+    // oxlint-disable-next-line react/set-state-in-effect
     void fetchInvites()
   }, [fetchInvites])
 

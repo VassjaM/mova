@@ -40,6 +40,9 @@ interface Props {
   /** Own archived exercises (without the one being edited): a name clash with one offers RESTORE IT (spec 18 M8). */
   archivedOwn?: readonly CatalogExercise[]
   onRestoreIt?: (archived: CatalogExercise) => Promise<void>
+  /** The server reported a duplicate name: refresh what the clash check knows (archived list, catalog).
+   *  The form waits for it, so the active text never flashes before the archived one (review 18 N10). */
+  onDuplicate?: () => Promise<void>
   /** Create mode only. */
   onCreated?: (exercise: CatalogExercise) => void
   onCancel: () => void
@@ -71,6 +74,7 @@ export function ExerciseForm({
   existingNames,
   archivedOwn = [],
   onRestoreIt,
+  onDuplicate,
   onCreated,
   onCancel,
   initialGroup = null,
@@ -102,6 +106,13 @@ export function ExerciseForm({
   const update = edit ? updateOf(edit.exercise, { name, kind: effectiveKind, allowsAdded, metric: effectiveMetric, group }) : null
   const canSubmit = !!name.trim() && online && !clash && (!edit || update !== null)
 
+  // Keeps `saving` on while the clash data refreshes; the refreshed clash check then overrides this text if the name is archived
+  const handleDuplicate = async () => {
+    await onDuplicate?.()
+    setSaving(false)
+    setServerError(MANAGE_ERROR_TEXT.duplicate)
+  }
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const trimmed = name.trim()
@@ -113,10 +124,10 @@ export function ExerciseForm({
       if (!update) return
       setSaving(true)
       const result = await updateExercise(userId, edit.exercise.id, update)
+      if ('error' in result && result.error === 'duplicate') return handleDuplicate()
       setSaving(false)
       if ('error' in result) {
-        if (result.error === 'duplicate') setServerError(MANAGE_ERROR_TEXT.duplicate)
-        else setFormError(MANAGE_ERROR_TEXT[result.error])
+        setFormError(MANAGE_ERROR_TEXT[result.error])
         if (result.error === 'type_locked') edit.onTypeLocked()
         return
       }
@@ -133,10 +144,10 @@ export function ExerciseForm({
       allowsAddedWeight: kind === 'bodyweight' && allowsAdded,
       cardioMetric: kind === 'cardio' ? metric : null,
     })
+    if ('error' in result && result.error === 'duplicate') return handleDuplicate()
     setSaving(false)
     if ('error' in result) {
-      if (result.error === 'duplicate') setServerError(MANAGE_ERROR_TEXT.duplicate)
-      else setFormError("Couldn't create the exercise. Check your connection.")
+      setFormError("Couldn't create the exercise. Check your connection.")
       return
     }
     onCreated?.(result.exercise)

@@ -209,7 +209,7 @@ export default function SummaryPage() {
   const cardioSec = cardioSeconds(draft)
   const cardioParts = cardioPartsOfDraft(draft.exercises)
   // The body weight in effect at the workout's date counts (spec 07 §9.7); none = only added weight
-  const bodyEntry = entryAt(log.entries, draft.workoutDate ?? localDateIn(draft.timeZone ?? deviceTimeZone(), new Date()))
+  const bodyEntry = entryAt(log.entries, draft.workoutDate ?? localDateIn(draft.timeZone ?? deviceTimeZone(), finishedAt))
   const volume = workoutVolume(draft, bodyEntry?.kg ?? null)
   const times = workoutTimes(draft, prefs.showTimes, finishedAt)
   const minutes = times ? durationMinutes(times.startedAt, times.finishedAt) : null

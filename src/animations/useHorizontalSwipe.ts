@@ -1,87 +1,66 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
-import { AXIS_LOCK_PX, AXIS_MAX_ANGLE_DEG, CLICK_SUPPRESS_MS, EDGE_ZONE, createVelocityTracker } from './gesture'
+import { CLICK_SUPPRESS_MS } from './gesture'
+import { createHorizontalSwipe, type SwipeCore, type SwipeEnd } from './horizontalSwipe'
 
-export interface SwipeEnd {
-  /** Total horizontal travel in px (negative = left). */
-  dx: number
-  /** px/s at release, positive = right. 0 when the pointer was cancelled. */
-  velocity: number
-  cancelled: boolean
-}
+export type { SwipeEnd }
 
 export interface HorizontalSwipeOptions {
   enabled: boolean
   /** Elements that never start a swipe (chip rows, inputs). */
   ignoreSelector?: string
-  /** The gesture just locked to the horizontal axis. */
-  onStart: () => void
+  /** The gesture just locked to the horizontal axis (lockDx: dx at the lock). */
+  onStart: (lockDx?: number) => void
   onMove: (dx: number) => void
   onEnd: (end: SwipeEnd) => void
 }
 
-const ANGLE_TAN = Math.tan((AXIS_MAX_ANGLE_DEG * Math.PI) / 180)
-
 /**
- * Horizontal swipe with the pager's axis rule (spec 06 §5.2): touch and pen only, never from the
- * window edges (Safari back/forward), one pointer, a vertical start belongs to scrolling. A swipe
- * that committed swallows the click that follows, so a swipe starting on a button never presses it.
- * The pager keeps its own recognizer; both use the constants and helpers of gesture.ts.
+ * React wrapper around the shared swipe core (horizontalSwipe.ts), which the pager uses too. It adds
+ * pointer capture at the lock, and swallows the click that follows a committed swipe so a swipe
+ * starting on a button never presses it.
  */
 export function useHorizontalSwipe(options: HorizontalSwipeOptions) {
   const latest = useRef(options)
   useEffect(() => {
     latest.current = options
   })
-  const state = useRef<{ id: number; x: number; y: number; locked: 'x' | 'y' | null } | null>(null)
-  const tracker = useRef(createVelocityTracker())
   const suppressUntil = useRef(0)
+  const lastDx = useRef(0)
 
-  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
-    const { enabled, ignoreSelector } = latest.current
-    if (!enabled || state.current || !event.isPrimary || event.pointerType === 'mouse') return
-    if (event.clientX < EDGE_ZONE || event.clientX > window.innerWidth - EDGE_ZONE) return
-    if (ignoreSelector && event.target instanceof Element && event.target.closest(ignoreSelector)) return
-    state.current = { id: event.pointerId, x: event.clientX, y: event.clientY, locked: null }
-    tracker.current.reset()
-    tracker.current.add(event.clientX, event.timeStamp)
-  }
-
-  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    const s = state.current
-    if (!s || s.id !== event.pointerId || s.locked === 'y') return
-    const dx = event.clientX - s.x
-    const dy = event.clientY - s.y
-    if (s.locked === null) {
-      if (Math.hypot(dx, dy) < AXIS_LOCK_PX) return
-      s.locked = Math.abs(dy) <= Math.abs(dx) * ANGLE_TAN ? 'x' : 'y'
-      if (s.locked === 'y') return
-      event.currentTarget.setPointerCapture(event.pointerId)
-      latest.current.onStart()
-    }
-    tracker.current.add(event.clientX, event.timeStamp)
-    latest.current.onMove(dx)
-  }
-
-  const finish = (event: PointerEvent<HTMLElement>) => {
-    const s = state.current
-    if (!s || s.id !== event.pointerId) return
-    state.current = null
-    if (s.locked !== 'x') return
-    const cancelled = event.type === 'pointercancel'
-    tracker.current.add(event.clientX, event.timeStamp)
-    suppressUntil.current = performance.now() + CLICK_SUPPRESS_MS
-    latest.current.onEnd({
-      dx: event.clientX - s.x,
-      velocity: cancelled ? 0 : tracker.current.velocity(event.timeStamp),
-      cancelled,
-    })
-  }
+  // Created on the first touch (never during render); the selector of both consumers is constant
+  const coreRef = useRef<SwipeCore | null>(null)
+  const getCore = () =>
+    (coreRef.current ??= createHorizontalSwipe({
+      enabled: () => latest.current.enabled,
+      ignoreSelector: latest.current.ignoreSelector,
+      onStart: (lockDx) => latest.current.onStart(lockDx),
+      onMove: (dx) => {
+        lastDx.current = dx
+        latest.current.onMove(dx)
+      },
+      onEnd: (end) => {
+        suppressUntil.current = performance.now() + CLICK_SUPPRESS_MS
+        latest.current.onEnd(end)
+      },
+    }))
 
   return {
-    onPointerDown,
-    onPointerMove,
-    onPointerUp: finish,
-    onPointerCancel: finish,
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      const core = getCore()
+      // A new primary touch while a swipe is still open means its pointerup was lost: the core resets,
+      // so tell the consumer the swipe was cancelled (it settles back and frees its busy state).
+      // Called directly, so no click suppression is armed.
+      if (event.isPrimary && core.dragging) latest.current.onEnd({ dx: lastDx.current, velocity: 0, cancelled: true })
+      core.pointerDown(event.nativeEvent)
+    },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      const core = getCore()
+      const wasDragging = core.dragging
+      core.pointerMove(event.nativeEvent)
+      if (!wasDragging && core.dragging) event.currentTarget.setPointerCapture(event.pointerId)
+    },
+    onPointerUp: (event: PointerEvent<HTMLElement>) => getCore().pointerUp(event.nativeEvent),
+    onPointerCancel: (event: PointerEvent<HTMLElement>) => getCore().pointerCancel(event.nativeEvent),
     onClickCapture: (event: MouseEvent<HTMLElement>) => {
       if (performance.now() < suppressUntil.current) {
         event.stopPropagation()

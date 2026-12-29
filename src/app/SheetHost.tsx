@@ -54,6 +54,8 @@ export function SheetHost({ tab, splat }: { tab: TabId; splat: string }) {
   useEffect(() => {
     if (!shownDef || Ready) return
     let alive = true
+    // Loads from the network (or a lazy chunk) and sets state from the answer: the effect syncs with an external system.
+    // oxlint-disable-next-line react/set-state-in-effect
     setFailedId(null)
     loadSheet(shownDef).then(
       () => alive && rerender((n) => n + 1),
@@ -111,6 +113,8 @@ export function SheetHost({ tab, splat }: { tab: TabId; splat: string }) {
   useEffect(() => {
     if (!neverShown) return
     clearCloseIntent()
+    // Cleanup for a sheet that never appeared; it belongs with the focus move and the shell call below, which cannot run during render.
+    // oxlint-disable-next-line react/set-state-in-effect
     setKept(null)
     setLastReady(null)
     const trigger = triggerRef.current

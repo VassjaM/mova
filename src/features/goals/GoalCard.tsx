@@ -51,6 +51,8 @@ export function GoalCard({ userId, count, goal, countSettled, change, thisWeek, 
     goal !== null &&
     saveEvent !== null &&
     // The window counts from the save, not from mount
+    // The window check must run while rendering (see above); the yes is latched in `locked`, so later renders cannot change it.
+    // oxlint-disable-next-line react/purity
     Date.now() - saveEvent.at <= SAVE_EVENT_WINDOW_MS &&
     shouldCelebrate({
       workoutSaved: true,
@@ -88,6 +90,8 @@ export function GoalCard({ userId, count, goal, countSettled, change, thisWeek, 
   useEffect(() => {
     if (!waiting) return
     if (reduced) {
+      // finish() writes the flag store and consumes the save event, so it must run in a commit; reduced motion only skips the wait.
+      // oxlint-disable-next-line react/set-state-in-effect
       finish()
       return
     }

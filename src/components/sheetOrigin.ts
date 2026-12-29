@@ -1,6 +1,13 @@
+import { useLocation } from 'react-router'
 import type { OpenSheetOptions, SheetOrigin } from '../app/ShellContext'
 
 const NESTED = 'from'
+
+/** Where this sheet was opened from inside another sheet (spec 07 §3.1), if anywhere. */
+export function useSheetOrigin(): SheetOrigin | null {
+  const state = useLocation().state as { from?: SheetOrigin } | null
+  return state?.from ?? null
+}
 
 /** The search of an origin that must itself come back with its own origin (detail -> edit -> detail keeps the detail's back button). */
 export function nestOrigin(inner: SheetOrigin | null): string | undefined {
