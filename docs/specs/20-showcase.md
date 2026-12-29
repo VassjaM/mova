@@ -1,6 +1,7 @@
 # Spec 20 – Public showcase, a better GitHub README, and publish readiness
 
 > Status: **Approved 2026-12-28, including the dashboard moment M6 (confirmed by the user on the mockup).** Building starts only after release **1.8.0** (spec 19) is tagged.
+> Build amendments 2026-12-29 (advisor, technical only, no user decision changed): §6.0, §6.5, §6.6, §6.7, §6.8.3, §9.4, §14, §16.
 > Author: advisor · Date: 2026-12-28 (v3: dashboard confirmed, real Blobatars everywhere, final author texts, C3 decided) · Branch: `feature/showcase` (from `staging` **after** the 1.8.0 release) · Release: **1.9.0** (MINOR, feature)
 > Mockup: `docs/design/20-showcase-mock.html` (static, phone 390 px states side by side, two wide 1280 px variants, the Settings link, the README / link-preview banner).
 > Sources: `CLAUDE.md` · PLAN.md §1, §4, §10, §12 · `docs/NEXT.md` (queue item 2) · `docs/decisions.md` · `LINKS.md` · specs 01 (tokens, `/dev/ui`), 05 (§16 reset snippet), 06 (hold-to-log, outbox), 07 (goal ring G3, PR gold, charts, stats dashboard D1/D2, calendar K1), 08 (crew), 11 (start page, no Supabase calls), 12 (cardio, metric units), 13 (Settings sheet), 15 (tiers, phone check), 16 (living Blobatars, crew play, Giggle) · code: `src/App.tsx`, `src/app/sheets.ts`, `src/features/profile/ProfileSheet.tsx`, `src/features/dev-ui/*`, `src/features/landing/*`, `src/features/stats/StatsDashboard.tsx`, `src/components/{BarChart,LineChart,ChartReadout,RollingNumber,SegmentedControl,Card,ButtonLink}.tsx`, `src/features/calendar/CalendarGrid.tsx`, `src/features/goals/GoalCard.tsx`, `src/features/crew/CrewRow.tsx`, `CrewTotals.tsx`, `src/features/progress/{ExerciseChart.tsx,RecordsTiles.tsx,records.ts}`, `src/features/cardio/format.ts`, `src/features/wrapped/engine/rng.ts`, `src/features/blob/useCrewPlay.ts`, `src/animations/blobMotion.ts`, `src/lib/motion.ts`, `index.html`, `vercel.json`, `.gitignore`, `.claude/*`, `scripts/compact-check/*`, `supabase/snippets/*` · research §3.
@@ -95,7 +96,7 @@
 | `HoldToLogButton`, `Stepper`, `SetChip`, `RollingNumber` | yes | no | Log a set (M2), dashboard tiles (M6) |
 | `GoalCard` | yes, **`flagStore` is injectable** | default store writes `localStorage` → showcase passes an in-memory store | Goal celebration (M3) |
 | `ProgressRing` | yes | no | Goal |
-| `CrewRow`, `CrewTotals`, `TagChip` | yes | no | Crew (M4) |
+| `CrewRow`, `TagChip` (`CrewTotals`: not reused, §6.6 amendment) | yes | no | Crew (M4) |
 | `LivingBlob` / `Avatar` | yes; without `panel` it runs as a page blob | no | Hero, crew |
 | `useCrewPlay` + `CrewPlayContext`, `buildScene` | yes, scope ref only | no | Crew play, Giggle |
 | `ExerciseChart`, `RecordsTiles` | yes | no | Progress (M5) |
@@ -226,8 +227,9 @@ Tokens, `type-*` utilities and existing components only. Metric units everywhere
 ### 6.0 Frame and tiers
 - Outside the shell (D3). `<main>` with `px-safe`, content frame `--content-max`. Grain as everywhere. `document.title = 'MOVA · Showcase'`.
 - **Compact (< 768 px):** one column. Chapter: kicker, display heading, 2–3 lines of text, then the stage card (full width, max 480).
-- **Medium (≥ 768 px):** text left, stage right 400 px when the frame allows (container query ≥ 720 px). **Exception M6:** text above, dashboard full frame width (§6.8.5).
-- **Expanded (≥ 1280 px):** sticky **chapter rail** left (256 px), content right; stage 440 px beside the text (M6: full width).
+- **Medium (≥ 768 px):** one column as on compact: text above, stage below (max 480 px, left-aligned with the text). **Exception M6:** dashboard full frame width (§6.8.5).
+- **Expanded (≥ 1280 px):** sticky **chapter rail** left (256 px), content right; text left, stage 440 px beside it (M6: full width, text above).
+- *Build amendment 2026-12-29:* medium was "text left, stage right 400 px". The medium frame is 720 px including its padding, so the text column was only 224 px wide at every medium width and headings wrapped. Side by side therefore depends on the **expanded tier**, not on a container query. The page-level container goes away; M6 gets its own container on its stage (§6.8.5).
 
 ### 6.1 Header
 ```
@@ -281,21 +283,39 @@ Chapters: **01 LOG A SET · 02 HIT YOUR GOAL · 03 YOUR CREW · 04 SEE PROGRESS 
 - 4 sets, set 1 pre-logged. A logged weight **above 85 kg** marks that chip `record` (gold) and announces "New record: 87.5 kg × 8". After set 4: "ALL SETS LOGGED", disc disabled, RESET restores.
 
 ### 6.5 Stage M3 – Hit your goal
-- `GoalCard` with `count` 2, `goal` 3, an **in-memory `flagStore`**, `saveEvent` null, `onOpen` focusing the SAVE button (or non-interactive, step 1 decides).
+- `GoalCard` with `count` 2, `goal` 3, an **in-memory `flagStore`**, `saveEvent` null, **no `onOpen`**: the card is static.
 - SAVE A WORKOUT → `count` 3 + fresh `saveEvent` → G3 plays once; the button then reads RESET.
+- *Build amendment 2026-12-29:*
+  - `GoalCard.onOpen` becomes optional. Without it the ring view renders the same content in a static `Card` (no button, no "Change goal" label; the ring's `valueText`, caption and goal line are read as normal text), and the "no goal yet" view leaves out SET GOAL. With `onOpen` (Today, `/dev/ui`) output is unchanged.
+  - The "played" state is latched inside `GoalCard`, so RESET remounts it with a new `key` and a **new** in-memory store. The store object must be stable between renders.
+  - The save event is a local object passed as a prop. **Never call `markWorkoutSaved`**: it is shared module state, and a signed-in member could then see a false celebration on Today.
 
 ### 6.6 Stage M4 – Your crew
 ```
- CrewTotals: THIS WEEK  9 workouts · 6 840 kg · 142 min
+ THIS WEEK  9 workouts · 6840 kg · 2:22 h cardio      ← one text line from crewTotals(rows)
  CrewRow ×5 (Ada, Bo, Cy, Dot, Eli; real LivingBlobs via CrewRow, seeds show-ada … show-eli (D11); positive tags only)
  [ GIGGLE ] [ HELLO ] [ WINK ] [ WOW ]   [ AUTO PLAY: ON ]
  No ranking: everyone is measured against their own goal.
 ```
-- Rows not openable. `useCrewPlay` + `CrewPlayContext` inside the stage (fallback: `buildScene` per pair). AUTO PLAY on with spec 16 timings; GIGGLE first. Reduced motion or "Animated blobs" off: scene buttons disabled with a one-line reason.
+- Rows not openable. `useCrewPlay` + `CrewPlayContext` inside the stage (fallback: `buildScene` per pair). AUTO PLAY on with spec 16 timings; GIGGLE first (the first button; automatic scenes keep spec 16's random weights). Reduced motion or "Animated blobs" off: scene buttons disabled with a one-line reason.
+
+*Build amendments 2026-12-29:*
+- **Rows:** `CrewRow.onOpen` becomes optional. Without it the row is a static compact `Card` with the same content: the visible content is `aria-hidden`, preceded by a visually hidden text with the spoken summary. For that, `crew.ts` gets a pure extraction: the part of `rowAriaLabel` before ". Open…" becomes its own exported function, and `rowAriaLabel` returns the same strings as before. With `onOpen`, markup is unchanged. In the showcase the rows are an `<ul>`, `showCounts` true, `ringReady` once the stage has been seen.
+- **Card in card:** the rows and the M3 `GoalCard` have the stage's own surface colour. Their wrapper takes a negative inline margin equal to the inner card's padding (`--card-pad-compact` for rows, `--card-pad` for `GoalCard`), so their content lines up with the stage content and keeps its room at 320 px.
+- **Totals:** **`CrewTotals` is not reused** (own `h2`, own live region, four tiles too tight inside a stage card). One plain text line built from the pure `crewTotals(rows)`, `formatVolume` and `cardioRecap(cardioSec)`. No shared change, no live region.
+- **Scene buttons:** `useCrewPlay` and the scheduler stay untouched. The showcase provides a stable wrapper as `CrewPlayContext`: `register` stores the handle and forwards to the controller (its cleanup undoes both), `changed` forwards. A button press runs, inside `contextSafe`:
+  1. cancel the previous button scene;
+  2. `controller.detach()`;
+  3. pick a pair: a random row that is running and whose next row is running too, sorted by DOM order (fallback: the last two rows, they are closest to the buttons);
+  4. kill the tweens on both bodies and clear their transform. This is needed because the press itself already made the scheduler glide an automatic scene home, and that glide would wipe the new scene;
+  5. `buildScene(kind, upper, lower, 'vertical', false, random reactor)`;
+  6. on the timeline's `onComplete`: `controller.attach()`, only if AUTO PLAY is still on and motion is allowed. The next automatic scene then waits spec 16's first delay (4–8 s).
+- **AUTO PLAY** off = `detach()`, on = `attach()` (not during a button scene: step 6 does it). `useCrewPlay` re-attaches by itself on mount and when motion is switched back on, so the showcase effect that applies the toggle runs **after** the hook and also depends on the motion setting. Motion switched off, or unmount, during a button scene: cancel it. Off screen needs no code: paused blobs already stop the scheduler.
 
 ### 6.7 Stage M5 – See progress
 - `[ SQUAT | RUNNING ]`, `RecordsTiles`, `ExerciseChart` (12 weeks, line draws, record point gold, readout by drag / ‹ ›), REPLAY.
 - Squat record 120 × 5 last week (matches the M6 persona, D10). Running: km, min/km, longest distance gold. Rows built from the visitor's `today` backwards.
+- *Build amendment 2026-12-29:* `ExerciseChart` keeps its own readout announcement (unchanged component). It draws and announces on mount, so the stage mounts it only when the chapter is first seen, with its height reserved (no layout shift). Otherwise the line would draw off screen and a screen reader would hear a squat value while still in the hero.
 
 ### 6.8 Stage M6 – Your training (new)
 
@@ -369,6 +389,7 @@ Why these five and not more: one range, one selection, four cards keep the phone
 - **Buttons:** `ChartReadout` ‹ › (48 px), disabled at the ends, labels "Previous week" / "Next week" (or month).
 - **Keys:** ← → one step, Home / End first / last.
 - On change: the readout text swaps (not animated, C5); the selected bar's colour swaps at once (`current`, no transition: frequent action); the heatmap outline moves (SC11); record rows in the period brighten (SC12). No live-region message per step (the slider's `aria-valuetext` speaks).
+- *Build amendment 2026-12-29:* `ChartReadout` gets `announce?: boolean`, default `true` (app callers unchanged). `announce={false}` renders no live region and starts no timer; M6 uses it. **Exception, ‹ › buttons:** focus is then on the button, so the slider's `aria-valuetext` is not read. After a ‹ › press (only then, not after tap, scrub or slider keys) the page's live region says the same text as `aria-valuetext`, 300 ms after the last press.
 
 #### 6.8.4 Gold and colour rules
 - Gold only for records (dots, never the list text) and for 2+ workout days in the heatmap (the app's calendar rule). Tiles, bars and muscle rows stay chalk.
@@ -524,6 +545,7 @@ All state is React state; reload = start state. In-memory stores where a compone
 
 ### 9.4 Facts (D9)
 `facts.ts`: `{ specs, reviews, releases: [{ version, date, line }], migrations, phoneCheck: { viewports: 4, engines: 2, routes } }`. `facts.test.ts` checks them against `docs/specs/*.md`, `docs/reviews/*.md`, `supabase/migrations/*.sql`, `ROUTES`, `package.json` and the release table in `docs/NEXT.md`.
+- *Build amendment 2026-12-29:* a **review** is a file in `docs/reviews/` whose name ends in `-review.md`. Baselines and build notes do not count. That is **19** today; the test counts with that suffix. Review 20 makes it 20: `facts.ts` and the README number change in the same commit that adds `20-showcase-review.md`.
 
 ### 9.5 Dashboard generator (M6)
 - **Grid, not dates:** data is defined per **(week index w, weekday d)**, w = 0 is the current week (Mon–Sun), w = 0…52. A day's date is `addDays(weekStartOf(today), −7w + d)`. Days after today are empty. So every visitor sees the same weekly pattern; only the current week depends on the weekday.
@@ -779,7 +801,7 @@ To add LinkedIn later: set `linkedin` in `author.ts` and add the link to the REA
 - Landmarks: `header`, `nav`, `main`, `footer`. One `h1`, one `h2` per chapter, card titles `h3`.
 - Skip link "Skip to chapters".
 - Every stage has a one-line instruction that names the alternative ("Tap or drag across the bars, or use the arrow buttons").
-- One polite live region for the page: set logged, new record, goal reached, scene, **range summary** (M6). No message per scrub step (the slider's `aria-valuetext` speaks).
+- One polite live region for the page: new record, scene, **range summary** and ‹ › selection (M6). No message per scrub step (the slider's `aria-valuetext` speaks). *Build amendment 2026-12-29:* reused leaves with their own live region (`GoalCard`: "Weekly goal reached"; `HoldToLogButton`; the M5 `ChartReadout`) speak for themselves. The page region only says what no leaf says, so nothing is announced twice.
 - M6: range = `SegmentedControl` (radio group); bars = slider (§6.8.3); `BarChart` itself stays `aria-hidden` (its numbers are in the slider text and the table); heatmap `role="img"` + summary; muscle groups are visible text rows; records are a list; SHOW AS TABLE gives real `<table>`s with `<caption>` and `<th scope>`.
 - Contrast: `--text-low` only on `--bg` / `--surface-1`; heatmap levels differ in lightness, not only hue; gold 2+ days are also counted in the summary and table.
 - Settings link: a real link (`ButtonLink`), visible label "SEE THE SHOWCASE ›", accessible name "See the showcase".
@@ -819,7 +841,8 @@ The author texts are final (§11.4); `author.test.ts` stays in `npm test` as a s
 
 | Item | Budget |
 |---|---|
-| `/today` entry (`npm run bundle-size -- --ref v1.8.0`) | **≤ +0.3 kB gzip** (the `/showcase` lazy import + redirect only). Settings link: **0 bytes** in the entry |
+| `/today` entry **JS** (`npm run bundle-size -- --ref v1.8.0`, "one stream") | **≤ +0.3 kB gzip** (the `/showcase` lazy import + redirect, plus the few bytes of optional props in shared leaves). Settings link: **0 bytes** in the entry |
+| Entry **CSS** (same command, "entry CSS"; amendment 2026-12-29) | **≤ +1.0 kB gzip** for the whole spec, including the 0.34 kB of steps 1–3. The saving from the source limit below is reported separately and is not extra headroom |
 | `authPages` chunk (start page link) | ≤ +0.3 kB gzip |
 | Profile sheet chunk (Settings link) | ≤ +0.15 kB gzip |
 | Showcase chunk(s), own code + data | **≤ 40 kB gzip**, of which M6 (generator, scrub layer, heatmap, records timeline, layout, table) **≤ 9 kB**; not counting shared chunks the app already loads (React, GSAP, blobatar, components incl. `BarChart`). No Wrapped chunk is loaded by the showcase (v2) |
@@ -827,6 +850,11 @@ The author texts are final (§11.4); `author.test.ts` stays in `npm test` as a s
 | New runtime dependency | **none**. Dev-only: `gifenc` |
 | Static media | §11.3 limits |
 | No chunk > 500 kB | as always |
+
+**CSS (build amendment 2026-12-29).** The +0.3 kB never covered CSS: Tailwind writes the utilities of every lazy page into the one global stylesheet.
+- **Limit the class scan to `src/`.** Tailwind currently scans the whole repo. Proof: `docs/reviews/01-design-system-review.md` is the only file that contains the left-transition utility, and that rule is in the built app CSS. Every spec, review and the new README would add dead rules. In `src/styles/index.css` add `source('..')` to the Tailwind import (`index.html` uses no classes). Own commit `chore(styles): scan only src for classes`. Compare the selector lists before and after: every removed selector must be unused in `src/`, including class names that are put together at runtime. The phone check must stay at 0 px.
+- **Keep it small:** reuse utilities the app already ships; no one-off breakpoints or arbitrary values where a token utility exists; chart and heatmap geometry as SVG attributes or inline styles. Rules that only the showcase needs and utilities cannot express go into a CSS file imported by the lazy page, so they stay out of the entry.
+- Over 1.0 kB: stop and report, do not raise the figure.
 
 ## 17. Acceptance criteria
 1. `/showcase` opens signed out and signed in, on compact, medium and expanded, without login. `/showcase/wrapped` and any other sub-path redirect to `/showcase`.
