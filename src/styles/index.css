@@ -843,3 +843,35 @@ html:has(.action-bar) {
     padding: 0;
   }
 }
+
+/* Wrapped chapter shape (spec 21 §3.4): decoration behind the slide */
+.wrapped-shape {
+  fill: var(--wrapped-shape);
+}
+
+.wrapped-shape [data-lane] {
+  fill: none;
+  stroke: var(--wrapped-shape);
+}
+
+@media (prefers-contrast: more) {
+  .wrapped-shape {
+    display: none;
+  }
+}
+
+/* Story card: only the card takes the chapter colour, everything around it keeps the app's (spec 21 §3.4) */
+@media (min-width: 768px) and (min-height: 760px) {
+  .wrapped-frame[data-chapter] {
+    background-color: var(--window-bg);
+  }
+
+  .wrapped-frame [data-window] {
+    --surface-1: var(--window-bg);
+    --surface-2: var(--window-surface-2);
+    --surface-3: var(--window-surface-3);
+    --text-mid: var(--window-text-mid);
+    --text-low: var(--window-text-low);
+    --primary-20: var(--window-primary-20);
+  }
+}

@@ -8,8 +8,10 @@ import { MorphLabel } from '../../components/MorphLabel'
 import { gsap, useGSAP } from '../../lib/gsap'
 import { duration, ease, sequence } from '../../lib/motion'
 import { lockDocumentScroll } from '../../lib/scrollLock'
+import { chapterOf } from './chapters'
 import type { ResolvedSlide, Story } from './engine/types'
 import { CloseIcon, NextIcon, PrevIcon, ShareIcon } from './icons'
+import { ChapterShape } from './layouts/ChapterShape'
 import { SlideView } from './layouts/SlideView'
 import type { AnimationRegistry } from './layouts/types'
 import { useShareImage } from './share/useShareImage'
@@ -89,6 +91,10 @@ export function WrappedPlayer({
   )
 
   const slide = story.slides[index]
+  // 2027 on: the colour follows the current slide at render, so it is never behind (fast taps, going back)
+  const chapter = chapterOf(story.year, slide.id)
+  // Whatever sits outside the story card keeps the app colours (index.css); nothing is added without chapters
+  const windowProps = chapter ? { 'data-window': true } : {}
   // W2: the slide we just left stays mounted (inert) while it fades out
   const [prevIndex, setPrevIndex] = useState(index)
   const [leaving, setLeaving] = useState<{ slide: ResolvedSlide; dir: number } | null>(null)
@@ -246,6 +252,7 @@ export function WrappedPlayer({
         size="s"
         className={className}
         aria-label="Share this slide as an image"
+        {...windowProps}
         icon={<ShareIcon />}
         loading={share.loading}
         onClick={share.onShare}
@@ -307,20 +314,32 @@ export function WrappedPlayer({
       aria-roledescription="story"
       aria-label={`Your ${story.year} Wrapped`}
       data-panel={panelOpen ? '' : undefined}
+      data-chapter={chapter ?? undefined}
       className="wrapped-frame fixed inset-0 z-[var(--z-sheet)] bg-bg text-text-hi outline-none medium:data-[panel]:right-[var(--aside-w)]"
     >
       {/* Landscape phone: ‹ and › move to the sides of the stage, the position moves up next to the mark.
           Wide tiers: ‹ and › sit beside the column, the position and SHARE centre below it; from 760 px tall
           the column becomes a 9:16 card (wrapped-grid sizes it, spec 15 §5.8). */}
       <div className="wrapped-grid mx-auto flex h-full w-full max-w-[var(--column-max)] flex-col px-safe pt-safe pb-safe short:grid short:max-w-none short:grid-cols-[3rem_minmax(0,1fr)_3rem] short:grid-rows-[auto_auto_minmax(0,1fr)] short:gap-x-2 medium:grid medium:max-w-[calc(var(--column-max)+8rem)] medium:grid-cols-[4rem_1fr_auto_auto_1fr_4rem] medium:grid-rows-[auto_auto_minmax(0,1fr)_4rem] medium:px-0">
-        {/* Card edge on story-stage: a decoration behind the progress, the header and the stage */}
-        <div
-          aria-hidden="true"
-          data-wide-only
-          className="pointer-events-none col-start-2 col-span-4 row-start-1 row-span-3 hidden rounded-xl border border-line bg-bg story-stage:block"
-        />
+        {/* Card edge on story-stage: a decoration behind the progress, the header and the stage. With chapters it
+            also holds the shape, and below story-stage it fills the frame */}
+        {chapter ? (
+          <div
+            aria-hidden="true"
+            data-wrapped-card
+            className="pointer-events-none absolute inset-0 -z-10 overflow-hidden story-stage:relative story-stage:col-start-2 story-stage:col-span-4 story-stage:row-start-1 story-stage:row-span-3 story-stage:rounded-xl story-stage:border story-stage:border-line story-stage:bg-bg"
+          >
+            <ChapterShape chapter={chapter} />
+          </div>
+        ) : (
+          <div
+            aria-hidden="true"
+            data-wide-only
+            className="pointer-events-none col-start-2 col-span-4 row-start-1 row-span-3 hidden rounded-xl border border-line bg-bg story-stage:block"
+          />
+        )}
         {/* Progress: the "3 / 9" label is the accessible position */}
-        <div aria-hidden="true" className="flex gap-1 short:col-span-3 medium:col-span-4 medium:col-start-2 story-stage:mx-5 story-stage:mt-4">
+        <div aria-hidden="true" {...windowProps} className="flex gap-1 short:col-span-3 medium:col-span-4 medium:col-start-2 story-stage:mx-5 story-stage:mt-4">
           {story.slides.map((s, i) => (
             <span key={s.id} className="relative h-1 flex-1 overflow-hidden rounded-full bg-primary-20">
               <span
@@ -332,7 +351,7 @@ export function WrappedPlayer({
           ))}
         </div>
 
-        <div className="mt-2 flex items-center gap-2 short:col-span-3 short:mt-1 medium:col-span-4 medium:col-start-2 story-stage:mx-5">
+        <div {...windowProps} className="mt-2 flex items-center gap-2 short:col-span-3 short:mt-1 medium:col-span-4 medium:col-start-2 story-stage:mx-5">
           {headerStart}
           <span className="type-label-s text-text-low">MOVA · {story.year}</span>
           <span aria-hidden="true" className="type-label-s hidden text-text-mid short:inline">
@@ -344,7 +363,7 @@ export function WrappedPlayer({
             </span>
           ) : null}
           <span className="ml-auto hidden short:inline-flex">{shareButton('')}</span>
-          <Button variant="ghost" size="icon" className="short:ml-0 ml-auto story-stage:fixed story-stage:top-[var(--page-top)] story-stage:right-[var(--page-x)]" aria-label="Close Wrapped" icon={<CloseIcon />} onClick={close} />
+          <Button variant="ghost" size="icon" className="short:ml-0 ml-auto story-stage:fixed story-stage:top-[var(--page-top)] story-stage:right-[var(--page-x)]" aria-label="Close Wrapped" icon={<CloseIcon />} onClick={close} {...windowProps} />
         </div>
 
         <div
@@ -413,8 +432,8 @@ export function WrappedPlayer({
         </div>
 
         <div className="flex h-12 items-center gap-1 short:contents medium:contents">
-          <Button variant="ghost" size="icon" aria-label="Previous slide" className="short:col-start-1 short:row-start-3 short:self-center medium:col-start-1 medium:row-start-3 medium:justify-self-center medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<PrevIcon />} disabled={first} onClick={() => step(-1)} />
-          <span aria-live="off" className="type-label-s text-text-mid short:hidden medium:mr-2 medium:col-start-3 medium:row-start-4 medium:flex medium:h-12 medium:items-center medium:self-end">
+          <Button variant="ghost" size="icon" aria-label="Previous slide" {...windowProps} className="short:col-start-1 short:row-start-3 short:self-center medium:col-start-1 medium:row-start-3 medium:justify-self-center medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<PrevIcon />} disabled={first} onClick={() => step(-1)} />
+          <span aria-live="off" {...windowProps} className="type-label-s text-text-mid short:hidden medium:mr-2 medium:col-start-3 medium:row-start-4 medium:flex medium:h-12 medium:items-center medium:self-end">
             {position}
           </span>
           <span className="flex-1 short:hidden medium:hidden" />
@@ -423,7 +442,7 @@ export function WrappedPlayer({
           {last ? (
             <span className="size-12 short:col-start-3 short:row-start-3 medium:col-start-6 medium:row-start-3" aria-hidden="true" />
           ) : (
-            <Button variant="ghost" size="icon" aria-label="Next slide" className="short:col-start-3 short:row-start-3 short:self-center medium:col-start-6 medium:row-start-3 medium:justify-self-center medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<NextIcon />} onClick={() => step(1)} />
+            <Button variant="ghost" size="icon" aria-label="Next slide" {...windowProps} className="short:col-start-3 short:row-start-3 short:self-center medium:col-start-6 medium:row-start-3 medium:justify-self-center medium:self-center medium:bg-surface-2 medium:hover:bg-surface-3 medium:active:bg-surface-3" icon={<NextIcon />} onClick={() => step(1)} />
           )}
         </div>
 
@@ -436,7 +455,7 @@ export function WrappedPlayer({
           {share.announcement}
         </div>
         {/* Keyboard hint: story card and mouse only (spec 15 W-7) */}
-        <p aria-hidden="true" data-wide-only className="type-label-s hidden text-text-low story-stage:fixed story-stage:inset-x-0 story-stage:bottom-2 story-stage:text-center story-stage:fine-pointer:block">
+        <p aria-hidden="true" data-wide-only {...windowProps} className="type-label-s hidden text-text-low story-stage:fixed story-stage:inset-x-0 story-stage:bottom-2 story-stage:text-center story-stage:fine-pointer:block">
           ← → TO MOVE · ESC TO CLOSE
         </p>
         {share.errorShown ? (

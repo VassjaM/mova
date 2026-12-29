@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { CHAPTER_OF_SLIDE, chapterOf } from './chapters.ts'
 import { editionYearFor } from './engine/editions.ts'
 import { formatValue } from './engine/format.ts'
 import { parseStats, withoutBadOptional, type WrappedStats } from './engine/stats.ts'
@@ -128,4 +129,13 @@ test('outro tiles: the 2027 order, DAYS fills a free place', () => {
   assert.deepEqual(tiles('regular'), ['WORKOUTS', 'KG LIFTED', 'RECORDS', 'DAYS'])
   const oldTiles = buildStory(old.config, themes.themes, statsOf('beast'), 'a').slides.at(-1)!.tiles!
   assert.deepEqual(oldTiles.map((t) => t.label), ['WORKOUTS', 'DAYS', 'KG LIFTED', 'RECORDS'])
+})
+
+test('every 2027 slide has a chapter; 2026 has none', () => {
+  assert.deepEqual(
+    next.config.slides.map((s) => s.id).filter((id) => !CHAPTER_OF_SLIDE[id]),
+    [],
+  )
+  assert.equal(chapterOf(2026, 'intro'), null)
+  assert.equal(chapterOf(2028, 'records'), 'medal')
 })

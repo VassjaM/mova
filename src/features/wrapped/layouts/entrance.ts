@@ -22,11 +22,14 @@ interface Options {
   onSettled: () => void
 }
 
-/** A token colour as the browser resolves it (plain tokens only: GSAP cannot parse color-mix). */
-function tokenColor(token: string): string {
+/**
+ * A token colour as the browser resolves it (plain tokens only: GSAP cannot parse color-mix). Read inside
+ * the slide, so a chapter palette on the player counts (spec 21 §3.3).
+ */
+function tokenColor(scope: Element, token: string): string {
   const probe = document.createElement('span')
   probe.style.color = `var(${token})`
-  document.body.append(probe)
+  scope.append(probe)
   const resolved = getComputedStyle(probe).color
   probe.remove()
   return resolved
@@ -150,8 +153,8 @@ export function buildEntrance(root: HTMLElement, { slide, theme, reduced, delay,
     if (unit) tl.fromTo(unit, { opacity: 0 }, { opacity: 1, duration: duration.base, ease: ease.snappy }, at)
     if (hero && slide.gold) {
       // Chalk while counting, gold once the number has landed (the class holds the final colour)
-      gsap.set(hero, { color: tokenColor('--text-hi') })
-      tl.to(hero, { color: tokenColor('--accent'), duration: duration.fast, ease: ease.color, clearProps: 'color' }, at + W.countUp + W.goldAfter)
+      gsap.set(hero, { color: tokenColor(root, '--text-hi') })
+      tl.to(hero, { color: tokenColor(root, '--accent'), duration: duration.fast, ease: ease.color, clearProps: 'color' }, at + W.countUp + W.goldAfter)
     }
   }
 
@@ -206,12 +209,12 @@ export function buildEntrance(root: HTMLElement, { slide, theme, reduced, delay,
     if (slide.gold) {
       const goldAt = contentAt + duration.base + W.goldAfter
       if (ring) {
-        gsap.set(ring, { stroke: tokenColor('--primary-text') })
-        tl.to(ring, { stroke: tokenColor('--accent'), duration: duration.fast, ease: ease.color, clearProps: 'stroke' }, goldAt)
+        gsap.set(ring, { stroke: tokenColor(root, '--primary-text') })
+        tl.to(ring, { stroke: tokenColor(root, '--accent'), duration: duration.fast, ease: ease.color, clearProps: 'stroke' }, goldAt)
       }
       if (number) {
-        gsap.set(number, { color: tokenColor('--text-hi') })
-        tl.to(number, { color: tokenColor('--accent'), duration: duration.fast, ease: ease.color, clearProps: 'color' }, goldAt)
+        gsap.set(number, { color: tokenColor(root, '--text-hi') })
+        tl.to(number, { color: tokenColor(root, '--accent'), duration: duration.fast, ease: ease.color, clearProps: 'color' }, goldAt)
       }
     }
   }
