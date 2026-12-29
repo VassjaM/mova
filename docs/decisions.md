@@ -202,3 +202,4 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-29 – Spec 20 §16 budget (user): the /today entry JS may grow by up to 0.5 kB gzip instead of 0.3 kB (measured +0.45 kB).
 - 2026-12-29 – Spec 20 released as **1.9.0** (MINOR) after the user's staging test passed; no migration. The user confirmed the PRIVATE CREW text and the REVIEWS tile there. The repository becomes public only by the user's own hand (spec 20 §10.3.3, C5–C8).
 - 2026-12-29 – Crew totals fix released as **1.9.1** (PATCH) after the user's staging test passed; no migration. The totals sit in two columns at every width (spec 08 §4.1.2).
+- 2026-12-29 – Favicon released as **1.9.2** (PATCH) after the user's OK: the M of the wordmark in chalk on the app background instead of the Vite default; no migration.
