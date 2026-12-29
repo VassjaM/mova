@@ -135,7 +135,7 @@ export function CrewStage() {
             {label}
           </Button>
         ))}
-        <Button variant="ghost" size="s" onClick={() => setAutoPlay((on) => !on)}>
+        <Button variant="ghost" size="s" disabled={still} aria-describedby={still ? reasonId : undefined} onClick={() => setAutoPlay((on) => !on)}>
           Auto play: {autoPlay ? 'on' : 'off'}
         </Button>
       </div>

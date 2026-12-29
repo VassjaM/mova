@@ -10,6 +10,7 @@ import { HERO_SEEDS } from './data'
 import { FACTS, REPO_URL } from './facts'
 import { hasHeroPlayed, useHeroEntrance } from './showcaseMotion'
 import { textLink } from './textLink'
+import { useOpenMovaPath } from './useOpenMovaPath'
 
 /** One number of the facts row. Zeros keep the width, so every digit has a slot to roll from (SC3). */
 function Fact({ value, unit, label, counted }: { value: number; unit?: string; label: string; counted: boolean }) {
@@ -30,6 +31,7 @@ function Fact({ value, unit, label, counted }: { value: number; unit?: string; l
 export function Hero() {
   const rootRef = useRef<HTMLDivElement>(null)
   const [counted, setCounted] = useState(hasHeroPlayed)
+  const signedIn = useOpenMovaPath() === '/today'
   useHeroEntrance(rootRef, () => setCounted(true))
 
   return (
@@ -73,8 +75,8 @@ export function Hero() {
             Source on GitHub <span aria-hidden="true">&nbsp;↗</span>
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
-          <Link to="/login" className={textLink}>
-            Log in to MOVA
+          <Link to={signedIn ? '/today' : '/login'} className={textLink}>
+            {signedIn ? 'Open MOVA' : 'Log in to MOVA'}
           </Link>
         </div>
       </div>
