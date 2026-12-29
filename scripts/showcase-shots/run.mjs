@@ -93,6 +93,29 @@ async function record(page, clip, seconds, during = {}) {
   return frames
 }
 
+/** How far from the surface colour a pixel may be and still count as it (RGB levels per channel). */
+const SURFACE_TOLERANCE = 2
+
+/**
+ * Cards on a card of the same colour (the crew rows) leave anti-aliased edges 1-2 levels darker: invisible on the page,
+ * but the palette rounds them to a much darker colour. So near-surface pixels become the surface colour first.
+ */
+function flattenSurface(images) {
+  const counts = new Map()
+  const { rgba } = images[0]
+  for (let i = 0; i < rgba.length; i += 4) {
+    const key = (rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2]
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  const [surface] = [...counts].reduce((best, entry) => (entry[1] > best[1] ? entry : best))
+  const target = [surface >> 16, (surface >> 8) & 255, surface & 255]
+  for (const image of images) {
+    for (let i = 0; i < image.rgba.length; i += 4) {
+      if (target.every((value, c) => Math.abs(image.rgba[i + c] - value) <= SURFACE_TOLERANCE)) image.rgba.set(target, i)
+    }
+  }
+}
+
 /** One palette for all frames (no flicker); pixels that did not change are transparent, which keeps the file small. */
 async function writeGif(browser, file, frames) {
   const page = await browser.newPage()
@@ -115,6 +138,7 @@ async function writeGif(browser, file, frames) {
   const images = []
   for (const frame of frames) images.push(await decode(frame))
   await page.close()
+  flattenSurface(images)
 
   const sample = images.filter((_, i) => i % 6 === 0 || i === images.length - 1)
   const palette = quantize(Buffer.concat(sample.map((image) => image.rgba)), 255)
@@ -265,7 +289,7 @@ function checkSizes() {
     ...SCREENS.map((s) => [path.join(GALLERY, `${s.file}.jpg`), 180]),
     [path.join(GALLERY, 'desktop.jpg'), 180],
     [path.join(REPO, 'public', 'og.png'), 300],
-    ...['hero', 'shot-progress', 'shot-dashboard', 'shot-crew-desktop', 'palette'].map((n) => [path.join(README, `${n}.png`), 400]),
+    ...['hero', 'shot-progress', 'shot-dashboard', 'shot-me-desktop', 'palette'].map((n) => [path.join(README, `${n}.png`), 400]),
     ...['gif-hold', 'gif-goal', 'gif-giggle'].map((n) => [path.join(README, `${n}.gif`), 2500]),
   ]
   let failed = false
@@ -290,12 +314,13 @@ const browser = await chromium.launch()
 try {
   const jpeg = (file) => ({ path: path.join(GALLERY, `${file}.jpg`), type: 'jpeg', quality: 82 })
   for (const screen of SCREENS) await appScreen(browser, server.url, screen, PHONE, jpeg(screen.file))
-  const crew = { url: '/crew', prepare: dismissIntro }
-  await appScreen(browser, server.url, crew, DESKTOP, jpeg('desktop'))
+  // Me, not Crew: its stats fill a desktop screen, a small crew leaves half of it empty
+  const me = { url: '/me' }
+  await appScreen(browser, server.url, me, DESKTOP, jpeg('desktop'))
 
-  const desktopCrew = await appScreen(browser, server.url, crew, DESKTOP, { path: path.join(README, 'shot-crew-desktop.png') })
+  const desktopMe = await appScreen(browser, server.url, me, DESKTOP, { path: path.join(README, 'shot-me-desktop.png') })
   const phoneToday = await appScreen(browser, server.url, { url: '/today' }, PHONE, { path: path.join(SCRATCH, 'phone-today.png') })
-  await posters(browser, desktopCrew, phoneToday)
+  await posters(browser, desktopMe, phoneToday)
 
   await stageShots(browser, server.url)
   await gifs(browser, server.url)

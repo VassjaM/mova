@@ -22,7 +22,7 @@ const PHONE_SHOTS: readonly Shot[] = [
   { file: 'calendar.jpg', caption: 'Calendar', alt: 'Calendar sheet: a month with the trained days and the weeks that met the goal' },
 ]
 
-const DESKTOP_SHOT: Shot = { file: 'desktop.jpg', caption: 'On a desktop', alt: 'MOVA on a desktop: sidebar on the left and the crew in two columns' }
+const DESKTOP_SHOT: Shot = { file: 'desktop.jpg', caption: 'On a desktop', alt: 'MOVA on a desktop: sidebar on the left, the Me screen with training statistics in two columns and the setup list on the right' }
 
 /** The box keeps its size whether the image loads or not; a missing one shows its description instead. */
 function Picture({ shot, frame }: { shot: Shot; frame: string }) {

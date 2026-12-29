@@ -689,7 +689,7 @@ see how your crew is doing, and watch your training add up.
 ## License              ("Source visible for review. All rights reserved.")
 ```
 - Mermaid preferred over diagram images. Every image has alt text; GIFs have a caption line.
-- **Media list** (v2): `hero.png`, `gif-hold.gif`, `gif-goal.gif`, `gif-giggle.gif`, `shot-progress.png`, **`shot-dashboard.png`** (M6, 12 MONTHS with a week selected; replaces the earlier Wrapped image), `shot-crew-desktop.png`, `palette.png` (optional). No Wrapped image or GIF.
+- **Media list** (v2): `hero.png`, `gif-hold.gif`, `gif-goal.gif`, `gif-giggle.gif`, `shot-progress.png`, **`shot-dashboard.png`** (M6, 12 MONTHS with a week selected; replaces the earlier Wrapped image), `shot-me-desktop.png` (amendment 2026-12-29, user: Me instead of Crew on the desktop, which was half empty; also in the gallery, hero and OG image), `palette.png` (optional). No Wrapped image or GIF.
 - No external badges except optional static shields.io labels.
 
 ### 11.2 Media pipeline (Claude runs it locally)
