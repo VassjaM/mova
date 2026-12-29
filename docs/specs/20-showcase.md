@@ -1,6 +1,6 @@
 # Spec 20 – Public showcase, a better GitHub README, and publish readiness
 
-> Status: **Approved 2026-12-28, including the dashboard moment M6 (confirmed by the user on the mockup).** Building starts only after release **1.8.0** (spec 19) is tagged.
+> Status: **Released as 1.9.0 on 2026-12-29.** Originally **approved 2026-12-28, including the dashboard moment M6 (confirmed by the user on the mockup).** Building starts only after release **1.8.0** (spec 19) is tagged.
 > Build amendments 2026-12-29 (advisor, technical only, no user decision changed): §6.0, §6.5, §6.6, §6.7, §6.8.3, §9.4, §14, §16.
 > Author: advisor · Date: 2026-12-28 (v3: dashboard confirmed, real Blobatars everywhere, final author texts, C3 decided) · Branch: `feature/showcase` (from `staging` **after** the 1.8.0 release) · Release: **1.9.0** (MINOR, feature)
 > Mockup: `docs/design/20-showcase-mock.html` (static, phone 390 px states side by side, two wide 1280 px variants, the Settings link, the README / link-preview banner).
@@ -253,7 +253,7 @@ Tokens, `type-*` utilities and existing components only. Metric units everywhere
  [            SEE IT MOVE ↓            ]                   ← primary l
  Source on GitHub ↗ · Log in to MOVA                       ← text links
 ```
-- *Amended 2026-12-29 (second review R4; proposed, user confirms on staging):* the tile REVIEWS replaces "0 px PHONE DIFF", which stated a result without its condition (screens may change on purpose) and was the one number no test checked.
+- *Amended 2026-12-29 (second review R4; confirmed by the user on staging, 2026-12-29):* the tile REVIEWS replaces "0 px PHONE DIFF", which stated a result without its condition (screens may change on purpose) and was the one number no test checked.
 - One screen tall on a phone (`min-h-svh`), actions in the thumb zone.
 - Blobs: `LivingBlob` with `label` ("Say hi, blob 1 of 5") → tap reactions; 56 px so eye-follow works on desktop.
 - "Source on GitHub" links to the repo; it 404s for strangers until the user switches the repo to public (after the release, §10.3). Accepted for the days in between.
@@ -413,7 +413,7 @@ Why these five and not more: one range, one selection, four cards keep the phone
 A bento of 6 static cards (`--surface-1`, title `title-s`, 2–3 lines `body-s --text-mid`).
 
 > **Amended 2026-12-29 (review 20 M2, N11; approved by the user):** the texts below are the current ones. The first wording claimed more than the repository shows.
-> **Amended 2026-12-29 (second review R1; proposed, user confirms on staging):** PRIVATE CREW names everything friends see, also the totals per training day and cardio.
+> **Amended 2026-12-29 (second review R1; confirmed by the user on staging, 2026-12-29):** PRIVATE CREW names everything friends see, also the totals per training day and cardio.
 
 | Card | Text |
 |---|---|

@@ -34,8 +34,9 @@ Released to production (https://mova-vm.vercel.app):
 | Review fixes (**v1.6.1**) | Late login notice announced and faded in, sign-up shake on every wrong code, gold record point and PR tag fixes, bodyweight volume from the body weight of the date (`exercise_progress` reads it once), "@username" in Crew without a display name, tag change without a jump. Tests now run locally by Claude (Playwright) | `specs/17-review-fixes.md` | `reviews/17-…` |
 | Me exercises (**v1.7.0**) | Me → EXERCISES as LATEST card + FAVOURITES / YOURS / ALL EXERCISES tiles and + NEW (no chips, no long list); YOURS view in the Exercises sheet (own + archived); New / Edit exercise sheets with radio tiles; type change and delete only while never logged (server-enforced); RESTORE IT on archived name clashes | `specs/18-me-exercises.md` | `reviews/18-…` |
 | Polish (**v1.8.0**) | Drag to reorder (grip ⋮⋮) in the routine editor and the split, ↑ / ↓ stay; one swipe recognizer for pager, workout screen and Wrapped; RESTORE IT also after a server duplicate on an archived name not loaded yet; 0 lint warnings; local behaviour checks (`npm run behaviour-check`) | `specs/19-polish.md` | `reviews/19-…` |
+| Showcase (**v1.9.0**) | Public page `/showcase` without login, made-up data only: hero with living blobs, log a set, goal, crew with Giggle, progress, training dashboard, app gallery, under the hood, how it was built; links from the start page and Settings; link preview + `robots.txt`; new README with images and GIFs (`npm run showcase-shots`); publish-readiness audit | `specs/20-showcase.md` | `reviews/20-…` |
 
-Releases: semantic versions with git tags (`v1.0.0` … `v1.8.0`). Rule in `CLAUDE.md`.
+Releases: semantic versions with git tags (`v1.0.0` … `v1.9.0`). Rule in `CLAUDE.md`.
 
 Supabase: project "MOVA", free plan, eu-west-1. All migrations up to `20261223001200_manage_own_exercises` applied. **Staging and production share the same database.** Smoke tests: `supabase/snippets/smoke_test_all_in_one.sql` (fill the 4 UUIDs + Monday only in the SQL Editor, never commit them; "Run without RLS"). The user keeps the test accounts for future smoke tests (2026-12-22): do not ask to delete them.
 
@@ -43,14 +44,14 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 
 ## Next steps
 
-MOVA **1.8.0** is live (2026-12-28) = polish: drag reorder, one swipe recognizer, lint (spec 19).
+MOVA **1.9.0** is live (2026-12-29) = public showcase and new README (spec 20).
 
 ### Next (resume here, state of 2026-12-29)
-**1.8.0 = spec 19** released 2026-12-28 after the user's staging test. No migration.
+**1.9.0 = spec 20** released 2026-12-29 after the user's staging test. No migration. Next: the Crew totals fix (see small improvements), release 1.9.1.
 
 **Queue (user, 2026-12-28), in this order:**
 1. [x] **Spec 19 – polish** (released as 1.8.0): review 18 N10 (server 23505 on an archived name not loaded yet → archived text + RESTORE IT), drag reorder in the split and routine editor (↑ / ↓ buttons stay as the button alternative), pager onto `useHorizontalSwipe` (review 06 N1), remaining oxlint warnings. Release 1.8.0 (MINOR, drag is a feature).
-2. [ ] **Spec 20 – public showcase + README** – built, reviewed twice (`reviews/20-…`) and on **staging** since 2026-12-29; waiting for the user's iPhone and desktop test. To confirm there: the PRIVATE CREW text (spec §6.9) and the hero tile REVIEWS (§6.2). Then release **1.9.0**: version bump, `facts.ts` entry + README "13 releases" (tests enforce both), table row above, tag; afterwards add `showcase` to the phone check `ROUTES`. Last step by the user: checklist §10.3.3 C5–C8 (repo public). **Careful:** `main` still tracks `.claude/skills/` and `docs/design/references/`; checking it out and merging in the working tree deletes the local copies. Merge without touching the files (`git commit-tree`) or back them up inside the repo first.
+2. [x] **Spec 20 – public showcase + README** (released as 1.9.0). Open, only the user can do it: checklist spec 20 §10.3.3 C5–C8 (look through GitHub issues / PRs / Actions, then repo public, About text, social preview, LinkedIn Post Inspector). LinkedIn link later: set `linkedin` in `src/features/showcase/author.ts` and add it to the README.
 
 Dropped by the user (2026-12-28), bring back only if asked: review 18 N9, N11, N14, N17; Wrapped swipe-down + JSON validator; Dynamic Type / apple-touch-icon / link preview image; gold accent tuning; the `.env.example` comment.
 

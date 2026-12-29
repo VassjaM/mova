@@ -200,3 +200,4 @@ Short architecture/product decisions. Newest at the bottom. Format: date – dec
 - 2026-12-29 – The third-party reference screenshots in docs/design/references/ are no longer tracked (user): they stay on disk and are ignored by Git. The Git history still contains them, which is accepted.
 - 2026-12-29 – Bebas Neue is shipped as a file, so its SIL Open Font License text lies next to it in public/fonts/ (user). Plus Jakarta Sans comes from its npm package and is not a file in this repository.
 - 2026-12-29 – Spec 20 §16 budget (user): the /today entry JS may grow by up to 0.5 kB gzip instead of 0.3 kB (measured +0.45 kB).
+- 2026-12-29 – Spec 20 released as **1.9.0** (MINOR) after the user's staging test passed; no migration. The user confirmed the PRIVATE CREW text and the REVIEWS tile there. The repository becomes public only by the user's own hand (spec 20 §10.3.3, C5–C8).
