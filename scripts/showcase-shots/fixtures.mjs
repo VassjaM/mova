@@ -42,7 +42,6 @@ const member = (i, username, display_name, counts, extra = {}) => ({
   ...extra,
 })
 
-// Small weekly totals: five-digit sums collide with the cardio time in the app's crew card at 390 px
 const CREW = [
   member(1, 'show-ada', 'Ada', [2, 3, 3, 3], { is_me: true, week_sets: 9, week_lifted_kg: 3200 }),
   member(2, 'show-bo', 'Bo', [3, 3, 2, 3], { week_prs: 1, week_sets: 38, week_lifted_kg: 2630, week_cardio_sec: [1800, 0, 0, 0] }),

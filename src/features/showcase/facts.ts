@@ -13,6 +13,7 @@ export const REPO_URL = 'https://github.com/VassjaM/mova'
 
 /** Newest first. The newest entry is the version in package.json. */
 const RELEASES: readonly Release[] = [
+  { version: '1.9.1', date: '2026-12-29', line: 'Crew totals fit on every phone' },
   { version: '1.9.0', date: '2026-12-29', line: 'Public showcase and a new README' },
   { version: '1.8.0', date: '2026-12-28', line: 'Polish: drag to reorder, one swipe recognizer, lint clean' },
   { version: '1.7.0', date: '2026-12-28', line: 'Me exercises and managing your own exercises' },
@@ -34,5 +35,5 @@ export const FACTS = {
   migrations: 12,
   releases: RELEASES,
   /** The local phone check (scripts/compact-check): every route on every viewport in every engine. */
-  phoneCheck: { viewports: 4, engines: 2, routes: 20 },
+  phoneCheck: { viewports: 4, engines: 2, routes: 21 },
 }

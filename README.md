@@ -61,7 +61,7 @@ A complete product for a small group of friends: idea, design, app, database and
 - **Accounts:** invite-only sign-up, with an admin screen for invites
 - **Wrapped:** a year-in-review story in December and January, built from your own training
 
-In numbers: 13 releases, 20 feature specs, 20 code reviews and 12 database migrations.
+In numbers: 14 releases, 20 feature specs, 20 code reviews and 12 database migrations.
 
 ## How it was built
 
@@ -134,7 +134,7 @@ creates a second workout.
 
 ## Testing
 
-- **Phone check:** Playwright on 4 phone sizes in 2 browser engines over 20 screens, run locally. It compares screenshots
+- **Phone check:** Playwright on 4 phone sizes in 2 browser engines over 21 screens, run locally. It compares screenshots
   and markup with an earlier release; screens that should not change must match to the pixel.
 - **SQL smoke tests** for permissions and database functions: [supabase/snippets](supabase/snippets).
 - **Unit tests:** `npm test`.
