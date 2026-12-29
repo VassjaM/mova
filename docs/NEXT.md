@@ -51,7 +51,22 @@ MOVA **1.9.2** is live (2026-12-29) = MOVA favicon, after the Crew totals fix (1
 ### Next (resume here, state of 2026-12-29)
 **1.9.2 = favicon** released 2026-12-29 after the user's OK. No migration.
 
-**In progress: spec 21 – Wrapped 2027** (`specs/21-wrapped-2027.md`, approved 2026-12-29, branch `feature/wrapped-2027`). SQL first: test it with 2026 data before the window closes (1 Feb 2027, 12:00 UTC). The new look stays hidden until 1 Dec 2027; the 2026 Wrapped does not change. Done: step 1 (SQL, passes `npm run sql-check`; the user still has to run it in Supabase) and steps 2 to 4 (editions, cardio slides, colours). Next: the user checks the colours on the iPhone (`/wrapped/preview?year=2027` on staging), then step 5 (motion) and step 6 (share images). Open budget: `/today` JS +0.42 kB gzip instead of +0.3 kB.
+**In progress: spec 21 – Wrapped 2027** (`specs/21-wrapped-2027.md`, approved 2026-12-29, look C "Colour chapters", branch `feature/wrapped-2027`, merged into `staging`, not released). Paused by the user on 2026-12-29. The new look stays hidden until 1 Dec 2027; the 2026 Wrapped does not change.
+
+Done:
+- [x] Step 1 SQL written: `supabase/migrations/20261229001300_wrapped_cardio.sql` and both smoke tests. `npm run sql-check` (local throwaway Postgres): 81 of 81 PASS, window open and closed.
+- [x] Steps 2 to 4: editions by reviewed year, cardio slides, chapter colours and shapes. On staging: `/wrapped/preview?year=2027` (sample data). 138 tests pass; phone check of the 2026 preview against v1.9.2: 0 differing pixels.
+
+Waiting for the user:
+- [ ] **Supabase, before 1 Feb 2027, 12:00 UTC** (not confirmed as run yet, ask first). SQL Editor: 1. paste and run the migration, expect "Success. No rows returned". 2. Paste `supabase/snippets/smoke_test_all_in_one.sql`, fill in the 4 UUIDs and `<MONDAY>` (Monday of the current week) only in the editor, choose "Run without RLS", expect 81 rows, all PASS. B needs a workout this week and no Running or Plank history; C is private with one workout. Effect on the live 2026 Wrapped: crew kg is 0 with fewer than 3 lifters.
+- [ ] **iPhone look at the colours** on the staging link: MIXED, RUNNER, REGULAR, also in the dark; black edge at the notch or Safari's bar next to the colours? (`theme-color` is still black, spec §14); right colour when tapping fast and going back. Also look at: best month in `cardio-months` is only slightly brighter; in landscape the track lanes look like stripes.
+- [ ] **Question 1:** fix the 2026 Wrapped on desktop as **1.9.3**? Live bug since the story card: progress bar and "MOVA · 2026" sit below the card. Phones are fine. 2027 is already fixed (`story-stage:row-start-1` / `-2` in `WrappedPlayer.tsx`, only with a chapter). Recommendation: yes. `staging` already holds the unreleased spec 21, so decide then: release both together, or a fix branch from `main`.
+- [ ] **Question 2:** accept `/today` JS +0.42 kB gzip instead of the budget +0.3 kB (spec §10; `cardio/format` became its own chunk)? Recommendation: yes.
+
+Then, after the OK for the colours:
+- [ ] Step 5: transitions E1 to E8 and the four delights (year roll, own blob greets, gold burst, crew giggle).
+- [ ] Step 6: share images in chapter colours (still black for 2027).
+- [ ] Step 7: docs (LINKS `?year=`, wrapped-guide, PLAN §4.2, notes in specs 01, 09, 16), advisor review, staging test, release as MINOR (1.10.0).
 
 **Queue (user, 2026-12-28), in this order:**
 1. [x] **Spec 19 – polish** (released as 1.8.0): review 18 N10 (server 23505 on an archived name not loaded yet → archived text + RESTORE IT), drag reorder in the split and routine editor (↑ / ↓ buttons stay as the button alternative), pager onto `useHorizontalSwipe` (review 06 N1), remaining oxlint warnings. Release 1.8.0 (MINOR, drag is a feature).
