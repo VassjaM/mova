@@ -54,10 +54,22 @@ export default function ShowcasePage() {
     markAppReady()
   }, [])
 
-  // The router keeps the scroll position: open at the top, and leave the next page at its top too
+  // The router keeps the scroll position: open at the top (or at the chapter the address names),
+  // and leave the next page at its top too
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
-    return () => window.scrollTo(0, 0)
+    const chapter = CHAPTERS.find(({ id }) => `#${id}` === window.location.hash)
+    let frame = 0
+    if (chapter) {
+      // Two frames: stages that measure themselves have their height by then
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => document.getElementById(chapter.id)?.scrollIntoView({ block: 'start' }))
+      })
+    }
+    return () => {
+      cancelAnimationFrame(frame)
+      window.scrollTo(0, 0)
+    }
   }, [])
 
   // ↑ CHAPTERS: back to the top with the list open
