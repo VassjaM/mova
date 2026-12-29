@@ -31,8 +31,6 @@ export function LogSetStage() {
   const holdRef = useRef<HoldToLogHandle>(null)
   // True once the last check has played: only then the disc greys out
   const [finished, setFinished] = useState(false)
-  const reset = useRef<gsap.core.Tween | null>(null)
-  const { contextSafe } = useGSAP()
 
   const done = logged.length >= SETS
   const current = Math.min(logged.length + 1, SETS)
@@ -47,19 +45,24 @@ export function LogSetStage() {
     .filter(Boolean)
     .join('. ')
 
-  // oxlint-disable-next-line react/refs -- contextSafe only wraps; the body runs after a hold
-  const log = contextSafe(() => {
-    if (done) return
-    setLogged((list) => [...list, pending])
-    const last = logged.length + 1 >= SETS
-    // The check stays a moment, then the disc is ready for the next set (as on the workout screen).
-    // A GSAP delay, not a timeout: slow motion must stretch it together with the check it waits for
-    reset.current?.kill()
-    reset.current = gsap.delayedCall(sequence.focus.checkHold, () => {
-      holdRef.current?.reset()
-      if (last) setFinished(true)
-    })
-  })
+  // The check stays a moment, then the disc is ready for the next set (as on the workout screen).
+  // A GSAP delay, not a timeout: slow motion must stretch it together with the check it waits for.
+  // Scheduled from this effect, not from log(): log() runs inside the button's GSAP context, and
+  // two contexts that call each other make GSAP recurse forever when RESET reverts them
+  useGSAP(
+    () => {
+      if (logged.length <= loggedSets.length) return
+      gsap.delayedCall(sequence.focus.checkHold, () => {
+        holdRef.current?.reset()
+        if (logged.length >= SETS) setFinished(true)
+      })
+    },
+    { dependencies: [logged.length] },
+  )
+
+  const log = () => {
+    if (!done) setLogged((list) => [...list, pending])
+  }
 
   return (
     <div className="flex flex-col gap-4">
