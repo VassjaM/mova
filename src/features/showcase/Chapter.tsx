@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { handleJump, headingId } from './chapterJump'
+import { CHAPTERS_TOGGLE_ID } from './ChapterMenu'
 import { chapterNumber, type ChapterInfo } from './chapters'
 
 /**
@@ -6,12 +8,16 @@ import { chapterNumber, type ChapterInfo } from './chapters'
  * The heading is the focus target of chapter jumps. Side by side from a 720 px frame (the container
  * is set by the page), with the wider stage of the expanded tier.
  */
-export function Chapter({ chapter, index, children }: { chapter: ChapterInfo; index: number; children?: ReactNode }) {
-  const headingId = `${chapter.id}-heading`
+export function Chapter({ chapter, index, onBackToList, children }: { chapter: ChapterInfo; index: number; onBackToList: () => void; children?: ReactNode }) {
   const split = chapter.layout === 'split'
 
   return (
-    <section id={chapter.id} aria-labelledby={headingId} className="mt-[var(--section-gap)] flex flex-col gap-4">
+    <section
+      id={chapter.id}
+      data-chapter=""
+      aria-labelledby={headingId(chapter.id)}
+      className="mt-[var(--section-gap)] flex scroll-mt-[max(env(safe-area-inset-top),var(--page-top))] flex-col gap-2"
+    >
       <div
         className={
           split
@@ -23,7 +29,7 @@ export function Chapter({ chapter, index, children }: { chapter: ChapterInfo; in
           <p className="type-label text-text-mid">
             {chapterNumber(index)} · {chapter.title}
           </p>
-          <h2 id={headingId} tabIndex={-1} className="type-display-m text-balance text-text-hi">
+          <h2 id={headingId(chapter.id)} tabIndex={-1} className="type-display-m text-balance text-text-hi">
             {chapter.heading}
           </h2>
           {chapter.text ? <p className="type-body-m text-text-mid">{chapter.text}</p> : null}
@@ -48,6 +54,14 @@ export function Chapter({ chapter, index, children }: { chapter: ChapterInfo; in
           {children}
         </div>
       </div>
+      {/* The rail does this job on expanded */}
+      <a
+        href={`#${CHAPTERS_TOGGLE_ID}`}
+        onClick={(event) => handleJump(event, onBackToList)}
+        className="type-body-s inline-flex min-h-12 items-center self-end text-text-low underline underline-offset-4 hover:text-text-hi expanded:hidden"
+      >
+        <span aria-hidden="true">↑&nbsp;</span>Chapters
+      </a>
     </section>
   )
 }

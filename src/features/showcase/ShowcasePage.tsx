@@ -1,14 +1,23 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { markAppReady } from '../../app/splash'
 import { Chapter } from './Chapter'
+import { handleJump, headingId, jumpToChapter, scrollBehavior } from './chapterJump'
+import { CHAPTERS_TOGGLE_ID } from './ChapterMenu'
+import { ChapterRail } from './ChapterRail'
 import { CHAPTERS } from './chapters'
+import { Hero } from './Hero'
 import { ShowcaseHeader } from './ShowcaseHeader'
+import { useChapterReveal } from './showcaseMotion'
 
 /**
  * Public showcase (spec 20). Outside the shell, with made-up data only: it never calls Supabase,
  * never writes storage and reads just the auth status (showcase.guard.test.ts).
  */
 export default function ShowcasePage() {
+  const mainRef = useRef<HTMLElement>(null)
+  const [listOpen, setListOpen] = useState(false)
+  useChapterReveal(mainRef)
+
   useEffect(() => {
     document.title = 'MOVA · Showcase'
     markAppReady()
@@ -20,17 +29,36 @@ export default function ShowcasePage() {
     return () => window.scrollTo(0, 0)
   }, [])
 
+  // ↑ CHAPTERS: back to the top with the list open
+  const backToList = () => {
+    setListOpen(true)
+    window.scrollTo({ top: 0, behavior: scrollBehavior() })
+    document.getElementById(CHAPTERS_TOGGLE_ID)?.focus({ preventScroll: true })
+  }
+
+  const first = CHAPTERS[0]!.id
+
   return (
-    // The container measures the content frame for the side-by-side chapters
-    <div className="@container mx-auto w-full max-w-[var(--content-max)]">
-      <ShowcaseHeader />
-      <main className="px-safe pb-safe">
-        <h1 className="type-display-poster mt-6 text-text-hi">MOVA</h1>
-        <p className="type-body-s mt-4 text-text-low">All data on this page is made up.</p>
-        {CHAPTERS.map((chapter, index) => (
-          <Chapter key={chapter.id} chapter={chapter} index={index} />
-        ))}
-      </main>
+    <div className="expanded:grid expanded:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">
+      {/* First in the tab order, visible only while focused */}
+      <a
+        href={`#${headingId(first)}`}
+        onClick={(event) => handleJump(event, () => jumpToChapter(first))}
+        className="type-button sr-only z-[var(--z-toast)] rounded-m bg-surface-2 px-4 py-3 text-text-hi focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        Skip to chapters
+      </a>
+      <ChapterRail />
+      {/* The container measures the content frame for the side-by-side chapters */}
+      <div className="@container mx-auto w-full min-w-0 max-w-[var(--content-max)]">
+        <ShowcaseHeader listOpen={listOpen} onListOpenChange={setListOpen} />
+        <main ref={mainRef} className="px-safe pb-safe">
+          <Hero />
+          {CHAPTERS.map((chapter, index) => (
+            <Chapter key={chapter.id} chapter={chapter} index={index} onBackToList={backToList} />
+          ))}
+        </main>
+      </div>
     </div>
   )
 }
