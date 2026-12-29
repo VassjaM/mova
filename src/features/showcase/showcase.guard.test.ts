@@ -14,6 +14,8 @@ const FORBIDDEN_MODULES = [
   'lib/supabase',
   'lib/storage',
   'features/workouts/outbox',
+  'features/workouts/draft',
+  'features/exercises/pickerMemory',
   'features/exercises/catalog',
   'features/exercises/favourites',
   'features/exercises/manageExercise',
@@ -29,6 +31,22 @@ const FETCHING_HOOKS =
 
 /** Showcase-only modules nobody outside may import. */
 const PRIVATE = /^features\/showcase\/(data|author|dashboard\/)/
+
+/** Storage, network and shared writes the showcase must not touch, whatever module they come from. */
+const FORBIDDEN_SOURCE: readonly [RegExp, string][] = [
+  [/(?:\bfrom\s*|\bimport\s*\(?\s*)['"]@supabase\//, '@supabase'],
+  [/\blocalStorage\b/, 'localStorage'],
+  [/\bsessionStorage\b/, 'sessionStorage'],
+  [/\bindexedDB\b/, 'indexedDB'],
+  [/\bfetch\(/, 'fetch('],
+  [/\bsendBeacon\b/, 'sendBeacon'],
+  [/\bsetPref\b/, 'setPref'],
+  [/\bmarkWorkoutSaved\b/, 'markWorkoutSaved'],
+  // Without its own store the card falls back to the member's real celebration flag
+  [/<GoalCard\b(?![^>]*\bflagStore=)/, '<GoalCard without flagStore'],
+]
+
+const withoutComments = (source: string): string => source.replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '$1')
 
 // Static, side-effect and dynamic imports, plus re-exports
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g
@@ -50,12 +68,14 @@ function importsOf(file: string, source: string): { module: string; file: string
 
 function violations(file: string, source: string): string[] {
   const inShowcase = toModule(file).startsWith('features/showcase/')
-  return importsOf(file, source).flatMap(({ module, file: target }) => {
+  const used = inShowcase ? FORBIDDEN_SOURCE.filter(([pattern]) => pattern.test(withoutComments(source))) : []
+  const written = used.map(([, name]) => `${toModule(file)} uses ${name}`)
+  return written.concat(importsOf(file, source).flatMap(({ module, file: target }) => {
     if (!inShowcase) return PRIVATE.test(module) ? [`${toModule(file)} imports showcase-only ${module}`] : []
     const wrapped = module.startsWith('features/wrapped/') && module !== 'features/wrapped/engine/rng'
     const fetching = target !== undefined && FETCHING_HOOKS.test(readFileSync(target, 'utf8'))
     return FORBIDDEN_MODULES.includes(module) || wrapped || fetching ? [`${toModule(file)} imports ${module}`] : []
-  })
+  }))
 }
 
 const sources = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
@@ -72,11 +92,25 @@ test('the showcase imports nothing that reads or writes data, and nobody imports
 
 test('the guard notices a forbidden import', () => {
   const inside = path.join(SRC, 'features', 'showcase', 'Probe.tsx')
-  for (const spec of ['../../lib/supabase', '../goals/useWeeklyGoal', '../wrapped/WrappedPage', '../stats/StatsDashboard']) {
+  const modules = ['../../lib/supabase', '../goals/useWeeklyGoal', '../wrapped/WrappedPage', '../stats/StatsDashboard', '../workouts/draft', '../exercises/pickerMemory']
+  for (const spec of modules) {
     assert.equal(violations(inside, `import x from '${spec}'`).length, 1, spec)
     assert.equal(violations(inside, `const x = import('${spec}')`).length, 1, spec)
   }
   assert.deepEqual(violations(inside, "import { scopedRng } from '../wrapped/engine/rng'"), [])
+  const uses = [
+    "import { createClient } from '@supabase/supabase-js'",
+    "localStorage.setItem('a', 'b')",
+    "sessionStorage.getItem('a')",
+    "indexedDB.open('a')",
+    "await fetch('/x')",
+    "navigator.sendBeacon('/x')",
+    "setPref('tapToLog', true)",
+    'markWorkoutSaved(event)',
+    '<GoalCard userId="x" count={1} />',
+  ]
+  for (const source of uses) assert.equal(violations(inside, source).length, 1, source)
+  assert.deepEqual(violations(inside, '// markWorkoutSaved is never called\n<GoalCard count={1} flagStore={store} />'), [])
 
   const outside = path.join(SRC, 'features', 'me', 'Probe.tsx')
   assert.equal(violations(outside, "import { HOLD_STAGE } from '../showcase/data'").length, 1)
