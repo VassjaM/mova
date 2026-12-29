@@ -54,8 +54,7 @@ export interface HeatColumn {
 export interface DashboardRecord {
   key: string
   exercise: string
-  /** 'pace' is no record type of the app; this list shows the best pace as one (spec 20 §9.5). */
-  type: PrType | 'pace'
+  type: PrType
   value: number
   reps: number | null
   date: string
@@ -88,6 +87,9 @@ const MAX_WEEK = 105
 const BREAK_WEEKS = [30, 31] // holiday
 const SICK_WEEK = 7 // one workout only
 const RAMP_UP = { from: 45, to: 52 } // the slow start
+const THIN_SPELL = { from: 12, to: 23 } // a patchy stretch, so the latest 12 weeks show progress against it
+const FIRST_YEAR_END = 52 // older weeks were less regular
+const RIDE_RECORD_M = 42_000
 
 /** Monday to Sunday; 'mixed' is strength or a long run. */
 const TEMPLATE = ['strength', 'cardio', 'rest', 'strength', 'rest', 'mixed', 'rest'] as const
@@ -103,17 +105,16 @@ interface RecordSlot extends Omit<DashboardRecord, 'date'> {
   w: number
   d: number
   /** The workout that must exist on that day. */
-  workout: 'strength' | { metres: number; seconds: number }
+  workout: 'strength' | { kind: 'run' | 'ride'; metres: number; seconds: number }
 }
 
 /** The persona's standing records; squat, bench press and the long run match the other stages. */
 const RECORDS: readonly RecordSlot[] = [
   { key: 'squat', exercise: 'Squat', type: 'weight', value: 120, reps: 5, w: 1, d: 0, workout: 'strength' },
   { key: 'bench', exercise: 'Bench press', type: 'weight', value: 85, reps: 8, w: 2, d: 3, workout: 'strength' },
-  { key: 'run', exercise: 'Running', type: 'distance', value: 15200, reps: null, w: 6, d: 5, workout: { metres: 15200, seconds: 5180 } },
+  { key: 'run', exercise: 'Running', type: 'distance', value: 15200, reps: null, w: 6, d: 5, workout: { kind: 'run', metres: 15200, seconds: 5180 } },
   { key: 'deadlift', exercise: 'Deadlift', type: 'weight', value: 150, reps: 3, w: 12, d: 5, workout: 'strength' },
-  // value: seconds per km, over 5 km
-  { key: 'pace', exercise: 'Running', type: 'pace', value: 288, reps: null, w: 18, d: 1, workout: { metres: 5000, seconds: 1440 } },
+  { key: 'ride', exercise: 'Cycling', type: 'distance', value: RIDE_RECORD_M, reps: null, w: 18, d: 1, workout: { kind: 'ride', metres: RIDE_RECORD_M, seconds: 5760 } },
   { key: 'pullup', exercise: 'Pull-up', type: 'added', value: 10, reps: 6, w: 26, d: 5, workout: 'strength' },
 ]
 
@@ -149,25 +150,34 @@ function strength(rng: Rng, w: number, d: number): Workout {
 
 const cardio = (kind: 'run' | 'ride', metres: number, seconds: number): Workout => ({ kind, metres, seconds, volumeKg: 0, sets: 0, muscles: {} })
 
-/** A run or a ride. No run is as long as the 15.2 km record or as fast as 4:48 /km. */
-function cardioSession(rng: Rng, long: boolean): Workout {
-  if (!long && rng() < 0.3) {
-    const metres = between(rng, 20_000, 42_000, 500)
+/** A run of 4:48 to 5:45 /km or a ride. None is as long as the record run or ride. */
+function cardioSession(rng: Rng, { long = false, ride = false }): Workout {
+  if (ride) {
+    const metres = between(rng, 20_000, RIDE_RECORD_M - 500, 500)
     return cardio('ride', metres, Math.round((metres / between(rng, 22, 28)) * 3.6))
   }
   const metres = long ? between(rng, 10_000, 14_500, 100) : between(rng, 5000, 9500, 100)
   return cardio('run', metres, Math.round((metres / 1000) * between(rng, 289, 345)))
 }
 
-/** Chance of skipping a planned day; higher while the persona was starting out. */
-const skipChance = (w: number): number => (w >= RAMP_UP.from && w <= RAMP_UP.to ? 0.2 + (w - RAMP_UP.from + 1) * 0.07 : 0.15)
+const within = (w: number, spell: { from: number; to: number }): boolean => w >= spell.from && w <= spell.to
+
+/** Chance of skipping a planned day: the story of the year. */
+function skipChance(w: number): number {
+  if (within(w, RAMP_UP)) return 0.2 + (w - RAMP_UP.from + 1) * 0.07
+  if (within(w, THIN_SPELL)) return 0.22
+  if (w > FIRST_YEAR_END) return 0.25
+  // The latest 12 weeks are the most regular ones
+  return w < THIN_SPELL.from ? 0.05 : 0.15
+}
 
 function workoutsOn(w: number, d: number): Workout[] {
   if (BREAK_WEEKS.includes(w)) return []
   const rng = scopedRng('show-dashboard', `w${w}d${d}`)
   const planned = TEMPLATE[d]!
   const skipped = rng() < skipChance(w)
-  const long = planned === 'mixed' && rng() < 0.5
+  // Alternating by week, not by chance: every stretch then has its share of long runs and rides
+  const long = planned === 'mixed' && w % 2 === 1
   const kind = planned === 'mixed' ? (long ? 'cardio' : 'strength') : planned
 
   // The sick week keeps its Monday only
@@ -175,14 +185,15 @@ function workoutsOn(w: number, d: number): Workout[] {
 
   const record = RECORDS.find((r) => r.w === w && r.d === d)
   if (record) {
-    return [record.workout === 'strength' ? strength(rng, w, d) : cardio('run', record.workout.metres, record.workout.seconds)]
+    const { workout } = record
+    return [workout === 'strength' ? strength(rng, w, d) : cardio(workout.kind, workout.metres, workout.seconds)]
   }
   // The current week is never empty once it has begun
   const forced = w === 0 && d === 0
   if (kind === 'rest' || (skipped && !forced)) return []
-  const workouts = [kind === 'strength' ? strength(rng, w, d) : cardioSession(rng, long)]
+  const workouts = [kind === 'strength' ? strength(rng, w, d) : cardioSession(rng, { long, ride: planned === 'cardio' && w % 4 === 2 })]
   // A few double days a year
-  if (rng() < 0.025) workouts.push(kind === 'strength' ? cardioSession(rng, false) : strength(rng, w, d))
+  if (rng() < 0.025) workouts.push(kind === 'strength' ? cardioSession(rng, {}) : strength(rng, w, d))
   return workouts
 }
 

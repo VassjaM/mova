@@ -74,7 +74,7 @@ test('all views agree with the generated days, on any date', () => {
       for (const record of data.records) {
         assert.ok(record.date >= data.from && record.date <= today, `${where} ${record.key}`)
         const onDay = days.find((d) => d.date === record.date)!.workouts
-        assert.ok(onDay.some((w) => (record.key === 'run' || record.key === 'pace' ? w.kind === 'run' : w.kind === 'strength')), `${where} ${record.key}`)
+        assert.ok(onDay.some((w) => (w.kind === (record.key === 'run' || record.key === 'ride' ? record.key : 'strength'))), `${where} ${record.key}`)
       }
       assert.equal(data.records.length, range === '12w' ? 3 : 6, where)
     }
@@ -95,11 +95,26 @@ test('the story holds, on any date', () => {
     const runs = all.filter((w) => w.kind === 'run')
     assert.equal(runs.filter((w) => w.metres >= 15_200).length, 1, today)
     assert.ok(runs.every((w) => w.metres >= 5000 && w.seconds / (w.metres / 1000) >= 288), today)
-    assert.ok(all.filter((w) => w.kind === 'ride').every((w) => w.metres >= 20_000 && w.metres <= 42_000), today)
+    const rides = all.filter((w) => w.kind === 'ride')
+    assert.equal(rides.filter((w) => w.metres >= 42_000).length, 1, today)
+    assert.ok(rides.every((w) => w.metres >= 20_000 && w.metres <= 42_000), today)
     assert.ok(all.filter((w) => w.kind === 'strength').every((w) => w.sets >= 16 && w.sets <= 24 && w.volumeKg >= 2800 && w.volumeKg <= 4600), today)
 
     const doubles = days.slice(-364).filter((d) => d.workouts.length > 1).length
     assert.ok(doubles >= 1 && doubles <= 10, `${today}: ${doubles} double days`)
+  }
+})
+
+test('the latest ranges show progress', () => {
+  for (const today of DATES) {
+    const days = generateDays(today)
+    const weeks = rangeData(days, today, '12w')
+    for (const key of ['workouts', 'volumeKg', 'seconds', 'cardioM'] as const) {
+      assert.ok(weeks.totals[key] > weeks.before[key], `${today} 12 weeks ${key}`)
+    }
+    const months = rangeData(days, today, '12m')
+    const growth = months.totals.volumeKg / months.before.volumeKg
+    assert.ok(growth > 1 && growth < 1.25, `${today} 12 months volume ${growth}`)
   }
 })
 
@@ -121,12 +136,12 @@ test('the records agree with the other stages, dates included', () => {
 const SNAPSHOT: { totals: Totals; before: Totals }[] = [
   // 12w
   {
-    totals: { workouts: 39, volumeKg: 92145, seconds: 140269, cardioM: 147900 },
-    before: { workouts: 42, volumeKg: 84690, seconds: 150252, cardioM: 280100 },
+    totals: { workouts: 41, volumeKg: 91470, seconds: 151369, cardioM: 235200 },
+    before: { workouts: 39, volumeKg: 81205, seconds: 137415, cardioM: 207900 },
   },
   // 12m
   {
-    totals: { workouts: 163, volumeKg: 364260, seconds: 588038, cardioM: 835700 },
-    before: { workouts: 173, volumeKg: 334510, seconds: 604219, cardioM: 754900 },
+    totals: { workouts: 160, volumeKg: 345180, seconds: 569537, cardioM: 792300 },
+    before: { workouts: 159, volumeKg: 304890, seconds: 565387, cardioM: 730000 },
   },
 ]
