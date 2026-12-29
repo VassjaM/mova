@@ -5,6 +5,7 @@ import { handleJump, headingId, jumpToChapter, scrollBehavior } from './chapterJ
 import { CHAPTERS_TOGGLE_ID } from './ChapterMenu'
 import { ChapterRail } from './ChapterRail'
 import { CHAPTERS } from './chapters'
+import { GoalStage } from './GoalStage'
 import { Hero } from './Hero'
 import { LogSetStage } from './LogSetStage'
 import { ProgressStage } from './ProgressStage'
@@ -14,6 +15,8 @@ import { useChapterReveal } from './showcaseMotion'
 /** The stage of each chapter that has one, and whether RESET applies to it. */
 const STAGES: Partial<Record<string, { stage: ReactNode; resettable?: boolean }>> = {
   log: { stage: <LogSetStage />, resettable: true },
+  // Its own button turns into RESET
+  goal: { stage: <GoalStage /> },
   progress: { stage: <ProgressStage /> },
 }
 

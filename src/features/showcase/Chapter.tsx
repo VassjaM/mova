@@ -1,11 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { useReducedMotion } from '../../animations/useReducedMotion'
 import { Button } from '../../components/Button'
-import { gsap, useGSAP } from '../../lib/gsap'
-import { duration, ease } from '../../lib/motion'
 import { handleJump, headingId } from './chapterJump'
 import { CHAPTERS_TOGGLE_ID } from './ChapterMenu'
 import { chapterNumber, type ChapterInfo } from './chapters'
+import { useStageReset } from './useStageReset'
 
 interface ChapterProps {
   chapter: ChapterInfo
@@ -26,25 +24,7 @@ export function Chapter({ chapter, index, onBackToList, resettable = false, chil
   // RESET mounts the stage again, so it starts from its first state
   const [version, setVersion] = useState(0)
   const stageRef = useRef<HTMLDivElement>(null)
-  const reduced = useReducedMotion()
-  const { contextSafe } = useGSAP({ scope: stageRef })
-
-  // SC4: the stage fades out, starts over and fades back in; instant with reduced motion
-  // oxlint-disable-next-line react/refs -- contextSafe only wraps; the body runs in the click handler
-  const reset = contextSafe(() => {
-    const body = stageRef.current
-    const restart = () => setVersion((n) => n + 1)
-    if (reduced || !body) return restart()
-    const fade = { duration: duration.fast, ease: ease.snappy, overwrite: true }
-    gsap.to(body, {
-      ...fade,
-      opacity: 0,
-      onComplete: contextSafe(() => {
-        restart()
-        gsap.to(body, { ...fade, opacity: 1, clearProps: 'opacity' })
-      }),
-    })
-  })
+  const reset = useStageReset(stageRef, () => setVersion((n) => n + 1))
 
   return (
     <section
