@@ -6,7 +6,8 @@
 import { gsap, SplitText } from '../../../lib/gsap'
 import { haptics } from '../../../lib/haptics'
 import { duration, ease, sequence } from '../../../lib/motion'
-import { formatStat } from '../engine/format'
+import { formatValue } from '../engine/format'
+import type { StatFormat } from '../engine/stats'
 import type { ResolvedSlide, ThemeDef } from '../engine/types'
 import type { AnimationRegistry } from './types'
 
@@ -21,11 +22,14 @@ interface Options {
   onSettled: () => void
 }
 
-/** A token colour as the browser resolves it (plain tokens only: GSAP cannot parse color-mix). */
-function tokenColor(token: string): string {
+/**
+ * A token colour as the browser resolves it (plain tokens only: GSAP cannot parse color-mix). Read inside
+ * the slide, so a chapter palette on the player counts (spec 21 §3.3).
+ */
+function tokenColor(scope: Element, token: string): string {
   const probe = document.createElement('span')
   probe.style.color = `var(${token})`
-  document.body.append(probe)
+  scope.append(probe)
   const resolved = getComputedStyle(probe).color
   probe.remove()
   return resolved
@@ -42,11 +46,10 @@ function countTo(
   tl: gsap.core.Timeline,
   node: HTMLElement,
   raw: number,
-  format: Parameters<typeof formatStat>[0],
+  text: (n: number) => string,
   at: number,
   seconds: number,
 ): void {
-  const text = (n: number) => formatStat(format, n) ?? String(n)
   const proxy = { n: 0 }
   node.textContent = text(0)
   tl.to(
@@ -143,12 +146,15 @@ export function buildEntrance(root: HTMLElement, { slide, theme, reduced, delay,
     const count = one<HTMLElement>(root, '[data-count]')
     const unit = one<HTMLElement>(root, '[data-unit]')
     const at = W.valueAfter
-    if (count && slide.value) countTo(tl, count, slide.value.raw, slide.value.format, at, W.countUp)
+    if (count && slide.value) {
+      const { raw, format, metric } = slide.value
+      countTo(tl, count, raw, (n) => formatValue(format, n, metric, raw) ?? String(n), at, W.countUp)
+    }
     if (unit) tl.fromTo(unit, { opacity: 0 }, { opacity: 1, duration: duration.base, ease: ease.snappy }, at)
     if (hero && slide.gold) {
       // Chalk while counting, gold once the number has landed (the class holds the final colour)
-      gsap.set(hero, { color: tokenColor('--text-hi') })
-      tl.to(hero, { color: tokenColor('--accent'), duration: duration.fast, ease: ease.color, clearProps: 'color' }, at + W.countUp + W.goldAfter)
+      gsap.set(hero, { color: tokenColor(root, '--text-hi') })
+      tl.to(hero, { color: tokenColor(root, '--accent'), duration: duration.fast, ease: ease.color, clearProps: 'color' }, at + W.countUp + W.goldAfter)
     }
   }
 
@@ -203,12 +209,12 @@ export function buildEntrance(root: HTMLElement, { slide, theme, reduced, delay,
     if (slide.gold) {
       const goldAt = contentAt + duration.base + W.goldAfter
       if (ring) {
-        gsap.set(ring, { stroke: tokenColor('--primary-text') })
-        tl.to(ring, { stroke: tokenColor('--accent'), duration: duration.fast, ease: ease.color, clearProps: 'stroke' }, goldAt)
+        gsap.set(ring, { stroke: tokenColor(root, '--primary-text') })
+        tl.to(ring, { stroke: tokenColor(root, '--accent'), duration: duration.fast, ease: ease.color, clearProps: 'stroke' }, goldAt)
       }
       if (number) {
-        gsap.set(number, { color: tokenColor('--text-hi') })
-        tl.to(number, { color: tokenColor('--accent'), duration: duration.fast, ease: ease.color, clearProps: 'color' }, goldAt)
+        gsap.set(number, { color: tokenColor(root, '--text-hi') })
+        tl.to(number, { color: tokenColor(root, '--accent'), duration: duration.fast, ease: ease.color, clearProps: 'color' }, goldAt)
       }
     }
   }
@@ -220,7 +226,12 @@ export function buildEntrance(root: HTMLElement, { slide, theme, reduced, delay,
       const at = textDelay(1) + W.tileDelays[Math.min(i, W.tileDelays.length - 1)]
       tl.fromTo(tile, { opacity: 0, y: W.tileY }, { opacity: 1, y: 0, duration: duration.base, ease: ease.snappy }, at)
       const number = one<HTMLElement>(tile, '[data-tile-number]')
-      if (number) countTo(tl, number, Number(number.dataset.raw), 'int', at, duration.emphasis)
+      if (number) {
+        const { raw, format = 'int', suffix } = number.dataset
+        const final = Number(raw)
+        const text = (n: number) => `${formatValue(format as StatFormat, n, undefined, final) ?? n}${suffix ? ` ${suffix}` : ''}`
+        countTo(tl, number, final, text, at, duration.emphasis)
+      }
     })
     // The buttons are clickable from the start; only their opacity waits for the last tile
     if (buttons) {

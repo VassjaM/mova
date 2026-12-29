@@ -3,10 +3,20 @@
  * an invalid intro / outro is replaced by the built-in frame, so a broken JSON edit never crashes the story.
  * `lintConfig` runs the engine against the fixtures and returns warnings (preview only).
  */
-import { CONDITION_OPS, LAYOUTS, type Fixture, type Layout, type SlideDef, type ThemeDef, type WrappedConfig } from './types'
-import { parseStats, STAT_REGISTRY } from './stats'
-import { DERIVED_VARIABLES, hasStrayBraces, tokensOf } from './template'
-import { buildStory, FALLBACK_INTRO, FALLBACK_OUTRO } from './story'
+import {
+  CONDITION_OPS,
+  LAYOUTS,
+  RECAP_TILES,
+  type Fixture,
+  type Layout,
+  type RecapTile,
+  type SlideDef,
+  type ThemeDef,
+  type WrappedConfig,
+} from './types.ts'
+import { parseStats, STAT_REGISTRY } from './stats.ts'
+import { DERIVED_VARIABLES, hasStrayBraces, tokensOf } from './template.ts'
+import { buildStory, FALLBACK_INTRO, FALLBACK_OUTRO } from './story.ts'
 
 export interface Issues {
   errors: string[]
@@ -14,9 +24,11 @@ export interface Issues {
 }
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const NUMERIC_FORMATS = ['int', 'kg', 'duration']
-const LISTS = ['topExercises', 'topMuscleGroups']
-const SERIES = ['monthlyWorkouts', 'weekdayWorkouts']
+const NUMERIC_FORMATS = ['int', 'kg', 'duration', 'totaltime', 'distanceTotal', 'distanceEntry']
+/** Cannot stand in a text: a distance needs its metric, which only the big figure reads. */
+const UNPRINTABLE = ['object', 'list', 'series', 'bool', 'metric', 'distanceTotal', 'distanceEntry']
+const LISTS = ['topExercises', 'topMuscleGroups', 'topStrength', 'cardioActivities']
+const SERIES = ['monthlyWorkouts', 'weekdayWorkouts', 'monthlyCardioMin']
 
 /** Copy rules of spec 08 §4 applied to Wrapped (spec 09 §4.2). */
 const BANNED = ['only', 'just', 'missed', 'behind', 'last', 'lazy', 'inactive', 'streak broken']
@@ -24,7 +36,13 @@ const BANNED = ['only', 'just', 'missed', 'behind', 'last', 'lazy', 'inactive', 
 /** Length guidance after filling (spec 09 §4.2). */
 const LIMITS = { title: 40, subtitle: 90, hero: 32, badge: 6, unit: 18 } as const
 
-const DEFAULT_RULES = { minWorkouts: 3, demoPersona: 'regular', maxSlides: 10, minSlides: 5 }
+const DEFAULT_RULES = {
+  minWorkouts: 3,
+  demoPersona: 'regular',
+  maxSlides: 10,
+  minSlides: 5,
+  recap: ['workouts', 'days', 'kg', 'records'] as RecapTile[],
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -44,7 +62,7 @@ function checkTemplate(template: unknown, where: string): string[] {
     }
     const plural = token.one !== undefined
     if (plural && (derived || def?.format !== 'int')) errors.push(`${where}: plural syntax needs an int path ("${token.path}")`)
-    if (!plural && def && ['object', 'list', 'series', 'bool'].includes(def.format)) {
+    if (!plural && def && UNPRINTABLE.includes(def.format)) {
       errors.push(`${where}: "${token.path}" cannot be printed`)
     }
   }
@@ -110,11 +128,11 @@ function checkSlide(raw: unknown, index: number): string[] {
   }
   if (layout === 'ranking') {
     need('list')
-    if (raw.list !== undefined && !LISTS.includes(raw.list as string)) errors.push(`${where}: list must be topExercises or topMuscleGroups`)
+    if (raw.list !== undefined && !LISTS.includes(raw.list as string)) errors.push(`${where}: list must be one of ${LISTS.join(', ')}`)
   }
   if (layout === 'chart') {
     need('series')
-    if (raw.series !== undefined && !SERIES.includes(raw.series as string)) errors.push(`${where}: series must be monthlyWorkouts or weekdayWorkouts`)
+    if (raw.series !== undefined && !SERIES.includes(raw.series as string)) errors.push(`${where}: series must be one of ${SERIES.join(', ')}`)
     if (raw.highlight !== undefined) {
       const format = typeof raw.highlight === 'string' ? STAT_REGISTRY[raw.highlight]?.format : undefined
       if (format !== 'month' && format !== 'weekday') errors.push(`${where}: highlight must be a month or weekday stat path`)
@@ -140,6 +158,11 @@ export function parseConfig(raw: unknown): { config: WrappedConfig; errors: stri
   if (typeof rulesRaw.minSlides === 'number') rules.minSlides = rulesRaw.minSlides
   if (typeof rulesRaw.maxSlides === 'number' && rulesRaw.maxSlides >= 3) rules.maxSlides = rulesRaw.maxSlides
   else errors.push('rules.maxSlides must be a number of at least 3')
+  if (rulesRaw.recap !== undefined) {
+    const recap = rulesRaw.recap
+    if (Array.isArray(recap) && recap.every((id) => (RECAP_TILES as readonly unknown[]).includes(id))) rules.recap = recap as RecapTile[]
+    else errors.push(`rules.recap must list tiles of ${RECAP_TILES.join(', ')}`)
+  }
 
   const seen = new Set<string>()
   const valid: SlideDef[] = []
@@ -175,7 +198,16 @@ export function parseConfig(raw: unknown): { config: WrappedConfig; errors: stri
     return []
   })
 
-  return { config: { rules, slides: [intro, ...middle, outro], comparisons }, errors }
+  const distances = Array.isArray(root.distanceComparisons) ? root.distanceComparisons : []
+  const distanceComparisons = distances.flatMap((c, i) => {
+    if (isRecord(c) && typeof c.id === 'string' && typeof c.one === 'string' && typeof c.many === 'string' && typeof c.m === 'number' && c.m > 0) {
+      return [{ id: c.id, m: c.m, one: c.one, many: c.many }]
+    }
+    errors.push(`distanceComparisons[${i}]: needs id, one, many and m > 0`)
+    return []
+  })
+
+  return { config: { rules, slides: [intro, ...middle, outro], comparisons, distanceComparisons }, errors }
 }
 
 export function parseThemes(raw: unknown): { themes: ThemeDef[]; errors: string[] } {
@@ -208,7 +240,14 @@ export function parseFixtures(raw: unknown): { fixtures: Fixture[]; errors: stri
     }
     const stats = parseStats(f.stats)
     if (!stats) return errors.push(`fixture "${f.id}": stats fail parseStats`)
-    fixtures.push({ id: f.id, name: f.name, username: f.username, userId: f.userId, stats })
+    fixtures.push({
+      id: f.id,
+      name: f.name,
+      username: f.username,
+      userId: f.userId,
+      since: typeof f.since === 'number' ? f.since : undefined,
+      stats,
+    })
   })
   return { fixtures, errors }
 }

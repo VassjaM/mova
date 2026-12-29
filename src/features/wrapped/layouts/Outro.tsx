@@ -23,9 +23,13 @@ export function Outro(props: LayoutProps) {
         <ul className="grid w-full grid-cols-2 gap-3 text-left short:col-span-2 short:row-start-2 short:grid-cols-4 short:gap-2">
           {tiles.map((tile) => (
             <li key={tile.label} data-tile className="rounded-m bg-surface-1 p-4 short:p-3">
+              {tile.spoken ? <span className="sr-only">{tile.spoken}</span> : null}
               <p
                 data-tile-number
                 data-raw={tile.raw}
+                data-format={tile.format}
+                data-suffix={tile.suffix}
+                aria-hidden={tile.spoken ? true : undefined}
                 className={`${tile.text.length > 6 ? 'type-display-s' : 'type-display-m'} text-text-hi short:type-display-xs`}
               >
                 {tile.text}

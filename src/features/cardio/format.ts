@@ -6,7 +6,7 @@ import { paceSeconds, speedKmh } from './pace.ts'
 
 const THIN_SPACE = ' '
 
-const groupThousands = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, THIN_SPACE)
+export const groupThousands = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, THIN_SPACE)
 
 export type DistanceContext = 'entry' | 'total'
 

@@ -31,9 +31,9 @@ const RELEASES: readonly Release[] = [
 ]
 
 export const FACTS = {
-  specs: 20,
+  specs: 21,
   reviews: 20,
-  migrations: 12,
+  migrations: 13,
   releases: RELEASES,
   /** The local phone check (scripts/compact-check): every route on every viewport in every engine. */
   phoneCheck: { viewports: 4, engines: 2, routes: 21 },

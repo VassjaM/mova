@@ -49,7 +49,9 @@ All decisions are logged in `docs/decisions.md`. All URLs are in `LINKS.md`.
 MOVA **1.9.2** is live (2026-12-29) = MOVA favicon, after the Crew totals fix (1.9.1) and the public showcase (1.9.0, spec 20).
 
 ### Next (resume here, state of 2026-12-29)
-**1.9.2 = favicon** released 2026-12-29 after the user's OK. No migration. No spec is waiting.
+**1.9.2 = favicon** released 2026-12-29 after the user's OK. No migration.
+
+**In progress: spec 21 – Wrapped 2027** (`specs/21-wrapped-2027.md`, approved 2026-12-29, branch `feature/wrapped-2027`). SQL first: test it with 2026 data before the window closes (1 Feb 2027, 12:00 UTC). The new look stays hidden until 1 Dec 2027; the 2026 Wrapped does not change. Done: step 1 (SQL, passes `npm run sql-check`; the user still has to run it in Supabase) and steps 2 to 4 (editions, cardio slides, colours). Next: the user checks the colours on the iPhone (`/wrapped/preview?year=2027` on staging), then step 5 (motion) and step 6 (share images). Open budget: `/today` JS +0.42 kB gzip instead of +0.3 kB.
 
 **Queue (user, 2026-12-28), in this order:**
 1. [x] **Spec 19 – polish** (released as 1.8.0): review 18 N10 (server 23505 on an archived name not loaded yet → archived text + RESTORE IT), drag reorder in the split and routine editor (↑ / ↓ buttons stay as the button alternative), pager onto `useHorizontalSwipe` (review 06 N1), remaining oxlint warnings. Release 1.8.0 (MINOR, drag is a feature).
@@ -57,8 +59,11 @@ MOVA **1.9.2** is live (2026-12-29) = MOVA favicon, after the Crew totals fix (1
 
 Dropped by the user (2026-12-28), bring back only if asked: review 18 N9, N11, N14, N17; Wrapped swipe-down + JSON validator; Dynamic Type / apple-touch-icon / link preview image; gold accent tuning; the `.env.example` comment.
 
+### Ideas for another time
+- [ ] Colour themes for the app, chosen in Settings (user, 2026-12-29). Not now. Needs its own spec: today gold is the only hue outside Wrapped (PLAN §4.2).
+
 ### Wrapped 2027
-- [ ] (Remember, not now – user 2026-12-28) New look for the 2027 edition (animations, colours, slides, small delights), plus cardio in Wrapped (spec 12 §21.2). Rules and workflow in `docs/wrapped-guide.md`. Plan it as its own spec well before 1 Dec 2027.
+- [ ] Spec 21, look C "Colour chapters", cardio, four delights: approved by the user 2026-12-29, in progress (see above). After the release: check it in November 2027 and on 1 Dec 2027 (spec 21 §12).
 
 ### Small improvements from earlier reviews
 - Moved into spec 19 or dropped, see the queue above.

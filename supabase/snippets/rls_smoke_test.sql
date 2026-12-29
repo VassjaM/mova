@@ -842,6 +842,33 @@ rollback;
 -- with show_on_dashboard = false, <D> = a sharing member with 2026 workouts (only needed for W3),
 -- <NOPROFILE> = use 00000000-0000-4000-8000-000000000000 (no profile row, as in C12b). Remove test members and rows afterwards.
 -- Blocks that expect an error each have their own transaction.
+-- Needs migration 20261229001300_wrapped_cardio.sql. The spec 21 checks with test data (cardio keys,
+-- crew contributor rule) are WR1-WR8 in smoke_test_all_in_one.sql.
+-- WINDOW CLOSED (from 1 Feb 2027 12:00 UTC): in the block you want to run, paste the DO statement of block W0
+-- right after "begin;" and call pg_temp. instead of public. (W2, W3, W3b, W4, W4b, W6, W7). W1 and W2b stay on public.
+
+-- W0 second path, complete example: copies of the deployed functions without the "wrapped_closed" raise.
+-- The rollback drops the copies, nothing is deployed. Expect: the stats of <A>.
+begin;
+do $copy$
+declare
+  s text; src text; head text; needle text := 'raise exception ''wrapped_closed'';';
+begin
+  foreach s in array array['get_wrapped_stats', 'wrapped_crew_stats'] loop
+    src := pg_get_functiondef(format('public.%I(int)', s)::regprocedure);
+    head := 'FUNCTION public.' || s || '(';
+    -- exactly one match each, so we never test something else by accident
+    if (length(src) - length(replace(src, needle, ''))) / length(needle) <> 1
+       or (length(src) - length(replace(src, head, ''))) / length(head) <> 1 then
+      raise exception 'smoke: cannot copy %, the window guard did not match exactly once', s;
+    end if;
+    execute replace(replace(src, head, 'FUNCTION pg_temp.' || s || '('), needle, 'null;');
+  end loop;
+end
+$copy$;
+set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
+select pg_temp.get_wrapped_stats(2026);
+rollback;
 
 -- W1 anon cannot call either function: expect "permission denied for function" twice (run separately)
 begin; set local role anon;
@@ -878,7 +905,8 @@ rollback;
 begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
 select public.wrapped_crew_stats(2026),
        (select array_agg(k order by k) from jsonb_object_keys(public.wrapped_crew_stats(2026)) k) as keys;
--- expect: exactly members, workouts, liftedKg; workouts a multiple of 10, liftedKg a multiple of 1000;
+-- expect: exactly members, workouts, liftedKg, cardioHours; workouts and cardioHours multiples of 10, liftedKg a
+-- multiple of 1000; liftedKg / cardioHours are 0 with fewer than 3 members who lifted / logged cardio;
 -- C's workouts are not included
 rollback;
 
@@ -903,7 +931,7 @@ rollback;
 select p.proname
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.proname in ('get_wrapped_stats', 'wrapped_crew_stats')
-  and p.prosrc ~* '(body_weight|profiles_private|logged_at|started_at|finished_at|time_zone|\.title|\.note|workout_summaries|training_days|exercise_progress|exercise_records)';
+  and p.prosrc ~* '(body_weight|profiles_private|logged_at|started_at|finished_at|time_zone|\.title|\.note|workout_summaries|training_days|exercise_progress|exercise_records|indoor)';
 
 -- W6 lifted kg ignores body weight: A's totalLiftedKg equals the lifted-only sum (bodyweight-only sets add 0)
 begin; set local role authenticated; set local request.jwt.claims = '{"sub":"<A>"}';
@@ -933,6 +961,28 @@ delete from public.workouts where id = '<W>';
 create temp table wrapped_after on commit drop as select public.get_wrapped_stats(2026) as j;
 select * from wrapped_before except select * from wrapped_after;
 select * from wrapped_after except select * from wrapped_before;
+rollback;
+
+-- W9 the 1.9.2 keys did not change: run this block BEFORE and AFTER the migration (back to back, inside the
+-- window) and compare. Expect identical rows. Only allowed difference: crew liftedKg becomes 0 if fewer than 3
+-- sharing members lifted. No placeholders; runs as postgres, one row per member.
+begin;
+create temp table w9 (username text, own_hash text, crew jsonb) on commit drop;
+do $w9$
+declare
+  m record;
+begin
+  for m in select id, username from public.profiles order by username loop
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', m.id), true);
+    insert into w9 values (m.username,
+      md5((public.get_wrapped_stats(2026) - array['totalCardioSec', 'cardioSessions', 'monthlyCardioMin',
+        'strongestCardioMonth', 'cardioActivities', 'topCardioDistance', 'longestCardio', 'favoriteStrength',
+        'topStrength'])::text),
+      public.wrapped_crew_stats(2026) - 'cardioHours');
+  end loop;
+end
+$w9$;
+select * from w9 order by username;
 rollback;
 
 -- W8 B's workouts stay invisible: expect 0 rows

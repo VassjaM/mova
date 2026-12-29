@@ -1,5 +1,6 @@
 /** Shapes of the Wrapped config files (spec 09 §4) and of a built story (§5.2). */
-import type { StatFormat } from './stats'
+import type { CardioMetric } from '../../exercises/types.ts'
+import type { StatFormat } from './stats.ts'
 
 export const LAYOUTS = ['intro', 'big-number', 'ranking', 'chart', 'quote', 'badge', 'outro'] as const
 export type Layout = (typeof LAYOUTS)[number]
@@ -39,17 +40,32 @@ export interface ComparisonDef {
   many: string
 }
 
+export interface DistanceComparisonDef {
+  id: string
+  /** Metres of one of them. */
+  m: number
+  one: string
+  many: string
+}
+
+/** Outro recap tiles (spec 21 §4.1). */
+export const RECAP_TILES = ['workouts', 'days', 'kg', 'cardio', 'records'] as const
+export type RecapTile = (typeof RECAP_TILES)[number]
+
 export interface Rules {
   minWorkouts: number
   demoPersona: string
   maxSlides: number
   minSlides: number
+  /** Tiles in order; empty ones are left out and the first four of the rest show. */
+  recap: RecapTile[]
 }
 
 export interface WrappedConfig {
   rules: Rules
   slides: SlideDef[]
   comparisons: ComparisonDef[]
+  distanceComparisons: DistanceComparisonDef[]
 }
 
 export interface ThemeDef {
@@ -61,6 +77,8 @@ export interface ThemeDef {
 export interface RankRow {
   name: string
   valueText: string
+  /** Words for screen readers where the short form reads badly ("3:05 H"). */
+  spoken?: string
   /** 0..1 relative to the first row. */
   ratio: number
 }
@@ -79,6 +97,10 @@ export interface Tile {
   label: string
   raw: number
   text: string
+  /** Count-up format when it is not a plain number, and the unit after it. */
+  format?: StatFormat
+  suffix?: string
+  spoken?: string
 }
 
 /** A slide with every text filled and every number resolved: the player and the share image only draw this. */
@@ -92,7 +114,7 @@ export interface ResolvedSlide {
   footnote: string | null
   unit: string | null
   /** big-number hero. */
-  value: { raw: number; text: string; format: StatFormat } | null
+  value: { raw: number; text: string; format: StatFormat; metric?: CardioMetric; spoken?: string } | null
   /** quote hero text. */
   hero: string | null
   /** badge number inside the medal. */
@@ -129,5 +151,7 @@ export interface Fixture {
   name: string
   username: string
   userId: string
-  stats: import('./stats').WrappedStats
+  /** First edition that offers this persona in the preview (spec 21 §9); missing = all. */
+  since?: number
+  stats: import('./stats.ts').WrappedStats
 }

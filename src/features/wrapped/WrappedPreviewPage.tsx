@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { Switch } from '../../components/Switch'
@@ -9,6 +9,7 @@ import { setTimeScale } from '../../lib/motion'
 import { useToday } from '../workouts/useToday'
 import { buildDemoStory } from './demo'
 import { configWarnings, loadWrappedConfig } from './engine/config'
+import { EDITION_YEARS, editionYearFor } from './engine/editions'
 import { randomSeed } from './engine/rng'
 import { buildAllSlides, buildStory } from './engine/story'
 import type { Story } from './engine/types'
@@ -25,8 +26,13 @@ const MODES: readonly { value: Mode; label: string }[] = [
   { value: 'demo', label: 'DEMO' },
 ]
 
-// Loaded once with the chunk: the config files are static
-const { config, themes, fixtures, errors } = loadWrappedConfig()
+const EDITIONS = EDITION_YEARS.map((edition) => ({ value: String(edition), label: String(edition) }))
+
+/** `?year=2027` opens that year directly (spec 21 §2.2). */
+function yearFromUrl(value: string | null): number | null {
+  const year = Number(value)
+  return Number.isInteger(year) && year >= 2000 && year <= 2100 ? year : null
+}
 
 const SPEEDS = [
   { value: '1', label: '1×' },
@@ -37,13 +43,21 @@ const SPEEDS = [
 export default function WrappedPreviewPage() {
   const navigate = useNavigate()
   const today = useToday()
-  const warnings = useMemo(() => configWarnings(), [])
-  const slideParam = useSlideParam()
   const tier = useLayoutTier()
 
-  const [personaId, setPersonaId] = useState(() => fixtures.find((f) => f.id === 'regular')?.id ?? fixtures[0].id)
-  const persona = fixtures.find((f) => f.id === personaId) ?? fixtures[0]
-  const [year, setYear] = useState(() => wrappedYearFor(today) ?? new Date().getFullYear())
+  const [params] = useSearchParams()
+  const [year, setYear] = useState(() => yearFromUrl(params.get('year')) ?? wrappedYearFor(today) ?? new Date().getFullYear())
+  // The URL carries the year only when it came with one or somebody changed it: a reload keeps the edition
+  const [yearInUrl, setYearInUrl] = useState(() => yearFromUrl(params.get('year')) !== null)
+  const keep = useMemo(() => (yearInUrl ? { year: String(year) } : undefined), [yearInUrl, year])
+  const slideParam = useSlideParam(keep)
+  // The config files are static; each edition is validated once
+  const { config, themes, fixtures, errors } = useMemo(() => loadWrappedConfig(year), [year])
+  const warnings = useMemo(() => configWarnings(year), [year])
+
+  const [personaId, setPersonaId] = useState('regular')
+  // A persona the chosen edition does not know falls back to the first one it shares with all
+  const persona = fixtures.find((f) => f.id === personaId) ?? fixtures.find((f) => f.id === 'regular') ?? fixtures[0]
   const [seed, setSeed] = useState(() => `fixture:${persona.id}:${year}`)
   const [themeId, setThemeId] = useState('auto')
   const [mode, setMode] = useState<Mode>('story')
@@ -66,14 +80,24 @@ export default function WrappedPreviewPage() {
     setRestart((n) => n + 1)
   }, [])
 
+  // A new year: the default seed follows it, and so does the URL
+  const changeYear = useCallback(
+    (next: number) =>
+      change(() => {
+        setYear(next)
+        setYearInUrl(true)
+        setSeed((current) => (current === `fixture:${persona.id}:${year}` ? `fixture:${persona.id}:${next}` : current))
+      }),
+    [change, persona.id, year],
+  )
+
   const story: Story = useMemo(() => {
-    const who = fixtures.find((f) => f.id === personaId) ?? fixtures[0]
-    const stats = { ...who.stats, year }
+    const stats = { ...persona.stats, year }
     const forceTheme = themeId === 'auto' ? null : themeId
-    if (mode === 'demo') return buildDemoStory(who.userId, year)
-    if (mode === 'all') return buildAllSlides(config, themes, stats, seed, { forceTheme, name: who.name })
-    return buildStory(config, themes, stats, seed, { forceTheme, name: who.name })
-  }, [personaId, year, seed, themeId, mode])
+    if (mode === 'demo') return buildDemoStory(persona.userId, year)
+    if (mode === 'all') return buildAllSlides(config, themes, stats, seed, { forceTheme, name: persona.name })
+    return buildStory(config, themes, stats, seed, { forceTheme, name: persona.name })
+  }, [config, themes, persona, year, seed, themeId, mode])
 
   const close = useCallback(() => {
     if (window.history.length > 1) navigate(-1)
@@ -137,10 +161,20 @@ export default function WrappedPreviewPage() {
           </div>
 
           <div className="flex flex-col gap-2">
+            <p className="type-label text-text-mid">EDITION</p>
+            <SegmentedControl
+              label="Edition"
+              value={String(editionYearFor(year))}
+              options={EDITIONS}
+              onChange={(edition) => changeYear(Number(edition))}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
             <p className="type-label text-text-mid">PERSONA</p>
             <SegmentedControl
               label="Persona"
-              value={personaId}
+              value={persona.id}
               options={personaOptions}
               onChange={(id) =>
                 change(() => {
@@ -184,7 +218,7 @@ export default function WrappedPreviewPage() {
             hint="Shown on every slide and share image."
             onChange={(e) => {
               const next = Number(e.target.value)
-              if (Number.isInteger(next) && next >= 2000 && next <= 2100) change(() => setYear(next))
+              if (Number.isInteger(next) && next >= 2000 && next <= 2100) changeYear(next)
             }}
           />
 

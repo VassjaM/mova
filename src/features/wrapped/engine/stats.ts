@@ -4,6 +4,8 @@
  * Adding a stat = SQL + this table + fixtures.
  */
 
+import type { CardioMetric } from '../../exercises/types.ts'
+
 export type StatFormat =
   | 'int'
   | 'kg'
@@ -16,6 +18,12 @@ export type StatFormat =
   | 'object'
   | 'list'
   | 'series'
+  /** Seconds of cardio, printed like the app's total time ("45", "96:40"). */
+  | 'totaltime'
+  /** Metres, printed as km or m after the activity's metric (`<object>.metric`). */
+  | 'distanceTotal'
+  | 'distanceEntry'
+  | 'metric'
 
 export interface StatDef {
   format: StatFormat
@@ -27,6 +35,8 @@ export interface StatDef {
   size?: number
   /** A derived path (`list.length`): not part of the server JSON. */
   virtual?: boolean
+  /** Added after 2026 (spec 21 §7.1): may be absent, and a malformed value counts as absent. */
+  optional?: boolean
 }
 
 export const STAT_REGISTRY: Record<string, StatDef> = {
@@ -71,6 +81,30 @@ export const STAT_REGISTRY: Record<string, StatDef> = {
   'crew.members': { format: 'int', nullable: true },
   'crew.workouts': { format: 'int', nullable: true },
   'crew.liftedKg': { format: 'int', nullable: true },
+  'crew.cardioHours': { format: 'int', optional: true },
+  totalCardioSec: { format: 'totaltime', optional: true },
+  cardioSessions: { format: 'int', optional: true },
+  monthlyCardioMin: { format: 'series', size: 12, optional: true },
+  strongestCardioMonth: { format: 'object', nullable: true, optional: true },
+  'strongestCardioMonth.month': { format: 'month', optional: true },
+  'strongestCardioMonth.minutes': { format: 'int', optional: true },
+  cardioActivities: { format: 'list', items: { name: 'text', sessions: 'int', durationSec: 'int' }, optional: true },
+  'cardioActivities.length': { format: 'int', virtual: true },
+  topCardioDistance: { format: 'object', nullable: true, optional: true },
+  'topCardioDistance.name': { format: 'text', optional: true },
+  'topCardioDistance.metric': { format: 'metric', optional: true },
+  'topCardioDistance.sessions': { format: 'int', optional: true },
+  'topCardioDistance.distanceM': { format: 'distanceTotal', optional: true },
+  longestCardio: { format: 'object', nullable: true, optional: true },
+  'longestCardio.name': { format: 'text', optional: true },
+  'longestCardio.metric': { format: 'metric', optional: true },
+  'longestCardio.distanceM': { format: 'distanceEntry', optional: true },
+  'longestCardio.date': { format: 'date', optional: true },
+  favoriteStrength: { format: 'object', nullable: true, optional: true },
+  'favoriteStrength.name': { format: 'text', optional: true },
+  'favoriteStrength.sessions': { format: 'int', optional: true },
+  topStrength: { format: 'list', items: { name: 'text', sessions: 'int' }, optional: true },
+  'topStrength.length': { format: 'int', virtual: true },
 }
 
 export interface WrappedStats {
@@ -97,10 +131,21 @@ export interface WrappedStats {
   heaviestLift: { exerciseName: string; weightKg: number; reps: number; date: string } | null
   recordsCount: number
   firstWorkout: { date: string; exerciseName: string } | null
-  crew: { members: number; workouts: number; liftedKg: number } | null
+  crew: { members: number; workouts: number; liftedKg: number; cardioHours?: number } | null
+  // Spec 21: missing before the 1300 migration and in older device caches
+  totalCardioSec?: number
+  cardioSessions?: number
+  monthlyCardioMin?: number[]
+  strongestCardioMonth?: { month: number; minutes: number } | null
+  cardioActivities?: { name: string; sessions: number; durationSec: number }[]
+  topCardioDistance?: { name: string; metric: CardioMetric; sessions: number; distanceM: number } | null
+  longestCardio?: { name: string; metric: CardioMetric; distanceM: number; date: string } | null
+  favoriteStrength?: { name: string; sessions: number } | null
+  topStrength?: { name: string; sessions: number }[]
 }
 
 const MAX_LIST = 5
+const DISTANCE_METRICS: readonly unknown[] = ['km_pace', 'km_speed', 'm_pace100', 'm_pace500']
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -111,6 +156,9 @@ function fitsFormat(format: StatFormat, value: unknown): boolean {
   switch (format) {
     case 'int':
     case 'duration':
+    case 'totaltime':
+    case 'distanceTotal':
+    case 'distanceEntry':
       return typeof value === 'number' && Number.isInteger(value) && value >= 0
     case 'kg':
       return typeof value === 'number' && Number.isFinite(value) && value >= 0
@@ -124,6 +172,8 @@ function fitsFormat(format: StatFormat, value: unknown): boolean {
       return typeof value === 'string' && value.length > 0
     case 'bool':
       return typeof value === 'boolean'
+    case 'metric':
+      return DISTANCE_METRICS.includes(value)
     default:
       return false
   }
@@ -164,23 +214,47 @@ function checkValue(def: StatDef, value: unknown): boolean {
 }
 
 /**
+ * A copy without the malformed newer stats, so each of them simply counts as missing (spec 21 §7.1).
+ * A bad leaf drops its whole (newer) object; in the older `crew` object only the leaf goes.
+ */
+export function withoutBadOptional<T extends object>(stats: T): T {
+  const clean: Record<string, unknown> = { ...(stats as Record<string, unknown>) }
+  for (const [path, def] of Object.entries(STAT_REGISTRY)) {
+    if (!def.optional) continue
+    const [top, leaf] = path.split('.')
+    const value = clean[top]
+    if (value === undefined) continue
+    if (leaf === undefined) {
+      if (!checkValue(def, value)) delete clean[top]
+      continue
+    }
+    if (!isRecord(value) || checkValue(def, value[leaf])) continue
+    if (STAT_REGISTRY[top].optional) delete clean[top]
+    else clean[top] = Object.fromEntries(Object.entries(value).filter(([key]) => key !== leaf))
+  }
+  return clean as T
+}
+
+/**
  * Checks every key of a server response (or a fixture) against the registry and returns it typed,
  * or null when anything is off. Unknown keys are ignored, so a newer server never breaks an older app.
+ * Newer (optional) keys never fail the whole answer.
  */
 export function parseStats(json: unknown): WrappedStats | null {
   if (!isRecord(json)) return null
+  const clean = withoutBadOptional(json)
   for (const [path, def] of Object.entries(STAT_REGISTRY)) {
-    if (def.virtual) continue
+    if (def.virtual || def.optional) continue
     const parts = path.split('.')
     // A leaf below an object is only checked when the object itself is present
     if (parts.length === 2) {
-      const parent = json[parts[0]]
+      const parent = clean[parts[0]]
       if (parent === null || parent === undefined) continue
       if (!isRecord(parent)) return null
       if (!checkValue(def, parent[parts[1]])) return null
       continue
     }
-    if (!checkValue(def, json[path])) return null
+    if (!checkValue(def, clean[path])) return null
   }
-  return json as unknown as WrappedStats
+  return clean as unknown as WrappedStats
 }

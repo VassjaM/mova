@@ -4,11 +4,11 @@ import { buildStory } from './engine/story'
 import type { Story } from './engine/types'
 
 /**
- * The `demoPersona` fixture with the reviewed year and no crew (fake crew numbers would read like
+ * The edition's `demoPersona` fixture with the reviewed year and no crew (fake crew numbers would read like
  * the real crew). The seed is stable per person, like the real one. No name appears in the copy.
  */
 export function buildDemoStory(userId: string, year: number): Story {
-  const { config, themes, fixtures } = loadWrappedConfig()
+  const { config, themes, fixtures } = loadWrappedConfig(year)
   const persona = fixtures.find((f) => f.id === config.rules.demoPersona) ?? fixtures[0]
   return buildStory(config, themes, { ...persona.stats, year, crew: null }, `demo:${userId}:${year}`, {
     name: null,

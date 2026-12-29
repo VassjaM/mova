@@ -1,9 +1,11 @@
--- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13), phase 10 (favourites, FV1-FV7), spec 17 (exercise_progress, EP1-EP3), spec 18 (manage own exercises, ME1-ME12): ALL IN ONE.
+-- MOVA smoke tests phase 6 (crew), phase 7 (Wrapped), invites clear, phase 9 (cardio, CA1-CA13), phase 10 (favourites, FV1-FV7), spec 17 (exercise_progress, EP1-EP3), spec 18 (manage own exercises, ME1-ME12), spec 21 (cardio in Wrapped, WR1-WR8): ALL IN ONE.
 -- Paste everything into the Supabase SQL Editor and press Run once. Result: one table with PASS / FAIL.
 -- Nothing is changed: every check runs in its own sub-transaction that is always rolled back.
--- Fill in the 4 UUIDs and <MONDAY> in the declare block. Wrapped checks only pass inside the window (1 Dec - 31 Jan).
+-- Fill in the 4 UUIDs and <MONDAY> in the declare block. The Wrapped checks need migration 20261229001300_wrapped_cardio.sql.
+-- Window open (1 Dec - 31 Jan): the Wrapped checks call the deployed functions. Window closed: they call copies in pg_temp
+-- with only the "wrapped_closed" raise removed (row W0 says which). The copies are dropped again, nothing is deployed.
 -- The editor warns about destructive operations and RLS on the temp table: choose "Run without RLS".
--- Year literals (2025, 2026, 2027) and '2026-01-01'..'2026-12-31' assume the 2026 window: shift them by one per year.
+-- Year literals (2025, 2026, 2027), '2026-01-01'..'2026-12-31' and yr assume the 2026 window: shift them by one per year.
 
 create temp table if not exists smoke_result (nr serial, test text, result text, detail text);
 truncate smoke_result;
@@ -14,6 +16,29 @@ language sql as $fn$
   select jsonb_build_object('id', p_id, 'workout_date', (now() at time zone 'UTC')::date, 'time_zone', 'UTC',
     'exercises', jsonb_build_array(jsonb_build_object('exercise_id', p_ex,
       'sets', jsonb_build_array(p_set || jsonb_build_object('logged_at', now())))))
+$fn$;
+
+-- Test helper (spec 21): one set, written directly (as the editor role) so any date of the reviewed year works.
+-- Sets with the same p_workout form one workout. Only used inside rolled-back checks.
+create or replace function pg_temp.wset(p_workout int, p_user uuid, p_date date, p_slug text, p_pos int,
+                                        p_reps int, p_kg numeric, p_sec int, p_m int) returns void
+language plpgsql as $fn$
+declare
+  v_id uuid := ('c0ffee00-0000-4000-8000-' || lpad(p_workout::text, 12, '0'))::uuid;
+begin
+  insert into public.workouts (id, user_id, workout_date, time_zone)
+  values (v_id, p_user, p_date, 'UTC') on conflict (id) do nothing;
+  -- p_slug is a catalog slug, or the name of an own exercise of p_user
+  insert into public.workout_sets
+    (workout_id, user_id, exercise_id, position, set_number, reps, weight_kg, duration_sec, distance_m, indoor, logged_at)
+  select v_id, p_user, e.id, p_pos, 1, p_reps, p_kg, p_sec, p_m,
+         case when e.indoor_option is not null then false end, now()
+  from public.exercises e
+  where e.slug = p_slug or (e.user_id = p_user and e.name = p_slug);
+  if not found then
+    raise exception 'smoke: exercise % not found', p_slug;
+  end if;
+end
 $fn$;
 
 do $smoke$
@@ -32,6 +57,10 @@ declare
   td date := (now() at time zone 'UTC')::date;
   ex_run uuid; ex_ell uuid; ex_hike uuid; ex_plank uuid; ex2 uuid; ex3 uuid; me_r uuid; m1 int; m2 int;
   s text; k int;
+  yr int := 2026;          -- the reviewed year of the Wrapped checks
+  closed boolean := false; -- true when that year's window is over (or not open yet)
+  needle text := 'raise exception ''wrapped_closed'';';
+  src text; head text;
 begin
   select username into ub from public.profiles where id = b;
   select username into uc from public.profiles where id = c;
@@ -227,6 +256,34 @@ begin
   res := res || array[t, ok::text, detail];
 
   ------------------------------------------------------------------ phase 7
+  -- Pick the functions under test: pg_temp.ws / pg_temp.wc point at the deployed ones, or at copies.
+  begin
+    perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
+    perform public.get_wrapped_stats(yr);
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then closed := sqlerrm = 'wrapped_closed';
+  end;
+  if closed then
+    foreach s in array array['get_wrapped_stats', 'wrapped_crew_stats'] loop
+      src := pg_get_functiondef(format('public.%I(int)', s)::regprocedure);
+      head := 'FUNCTION public.' || s || '(';
+      -- exactly one match each, so we never test something else by accident
+      if (length(src) - length(replace(src, needle, ''))) / length(needle) <> 1
+         or (length(src) - length(replace(src, head, ''))) / length(head) <> 1 then
+        raise exception 'smoke: cannot copy %, the window guard did not match exactly once', s;
+      end if;
+      execute replace(replace(src, head, 'FUNCTION pg_temp.' || s || '('), needle, 'null;');
+    end loop;
+  end if;
+  s := case when closed then 'pg_temp' else 'public' end;
+  execute format('create or replace function pg_temp.ws(p_year int) returns jsonb language plpgsql as %L',
+                 format('begin return %s.get_wrapped_stats(p_year); end', s));
+  execute format('create or replace function pg_temp.wc(p_year int) returns jsonb language plpgsql as %L',
+                 format('begin return %s.wrapped_crew_stats(p_year); end', s));
+  res := res || array['W0 functions under test', 'true',
+    case when closed then 'window closed: pg_temp copies' else 'window open: deployed functions' end];
+
   t := 'W1a anon cannot call get_wrapped_stats';
   begin
     set local role anon;
@@ -253,7 +310,7 @@ begin
   begin
     select count(*) into n2 from public.workouts where user_id = a and workout_date between '2026-01-01' and '2026-12-31';
     set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
-    j := public.get_wrapped_stats(2026);
+    j := pg_temp.ws(2026);
     ok := (j ->> 'totalWorkouts')::bigint = n2 and not (j ? 'crew');
     detail := format('totalWorkouts %s, direct %s, crew key: %s', j ->> 'totalWorkouts', n2, j ? 'crew');
     raise exception using errcode = 'P0099';
@@ -313,12 +370,13 @@ begin
     from public.workouts w join public.profiles p on p.id = w.user_id and p.show_on_dashboard
     where w.workout_date between '2026-01-01' and '2026-12-31';
     set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
-    j := public.wrapped_crew_stats(2026);
+    j := pg_temp.wc(2026);
     if n >= 3 then
       ok := j is not null
-        and (select array_agg(jk.key order by jk.key) from jsonb_object_keys(j) as jk(key)) = array['liftedKg', 'members', 'workouts']
+        and (select array_agg(jk.key order by jk.key) from jsonb_object_keys(j) as jk(key)) = array['cardioHours', 'liftedKg', 'members', 'workouts']
         and (j ->> 'members')::int = n
-        and (j ->> 'workouts')::numeric % 10 = 0 and (j ->> 'liftedKg')::numeric % 1000 = 0;
+        and (j ->> 'workouts')::numeric % 10 = 0 and (j ->> 'liftedKg')::numeric % 1000 = 0
+        and (j ->> 'cardioHours')::numeric % 10 = 0;
       detail := format('%s sharing members trained in 2026, expect rounded totals: %s', n, coalesce(j::text, 'null'));
     else
       ok := j is null;
@@ -334,7 +392,7 @@ begin
   begin
     delete from public.workouts where user_id = d and workout_date between '2026-01-01' and '2026-12-31';
     set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
-    j := public.wrapped_crew_stats(2026);
+    j := pg_temp.wc(2026);
     ok := j is null; detail := coalesce(j::text, 'null');
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
@@ -345,7 +403,7 @@ begin
   t := 'W4 private member gets no crew totals';
   begin
     set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', c), true);
-    j := public.wrapped_crew_stats(2026);
+    j := pg_temp.wc(2026);
     ok := j is null; detail := coalesce(j::text, 'null');
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
@@ -356,7 +414,7 @@ begin
   t := 'W4b no profile row gets no crew totals';
   begin
     set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', noprof), true);
-    j := public.wrapped_crew_stats(2026);
+    j := pg_temp.wc(2026);
     ok := j is null; detail := coalesce(j::text, 'null');
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
@@ -367,7 +425,7 @@ begin
   t := 'W5 Wrapped source has no body weight / times';
   select count(*) into n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
   where ns.nspname = 'public' and p.proname in ('get_wrapped_stats', 'wrapped_crew_stats')
-    and p.prosrc ~* '(body_weight|profiles_private|logged_at|started_at|finished_at|time_zone|\.title|\.note|workout_summaries|training_days|exercise_progress|exercise_records)';
+    and p.prosrc ~* '(body_weight|profiles_private|logged_at|started_at|finished_at|time_zone|\.title|\.note|workout_summaries|training_days|exercise_progress|exercise_records|indoor)';
   res := res || array[t, (n = 0)::text, n || ' matches'];
 
   t := 'W6 Wrapped kg = lifted-only sum';
@@ -376,7 +434,7 @@ begin
       from public.workout_sets s join public.workouts w on w.id = s.workout_id
       where w.user_id = a and w.workout_date between '2026-01-01' and '2026-12-31';
     set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
-    x := (public.get_wrapped_stats(2026) ->> 'totalLiftedKg')::numeric;
+    x := (pg_temp.ws(2026) ->> 'totalLiftedKg')::numeric;
     ok := x = y; detail := format('wrapped %s, direct %s', x, y);
     raise exception using errcode = 'P0099';
   exception when sqlstate 'P0099' then null;
@@ -387,14 +445,16 @@ begin
   t := 'W7 log then delete leaves Wrapped unchanged';
   begin
     perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
-    j := public.get_wrapped_stats(2026);
+    j := pg_temp.ws(2026);
     perform public.save_workout(jsonb_build_object(
       'id', 'c0ffee00-0000-4000-8000-000000000707', 'workout_date', (now() at time zone 'UTC')::date, 'time_zone', 'UTC',
       'exercises', jsonb_build_array(jsonb_build_object('exercise_id', ex,
         'sets', jsonb_build_array(jsonb_build_object('reps', 5, 'weight_kg', 60, 'added_weight_kg', null, 'duration_sec', null, 'logged_at', now()))))));
-    j2 := public.get_wrapped_stats(2026);
+    update public.workouts set workout_date = make_date(yr, 12, 31)
+      where id = 'c0ffee00-0000-4000-8000-000000000707' and extract(year from workout_date) <> yr;
+    j2 := pg_temp.ws(2026);
     delete from public.workouts where id = 'c0ffee00-0000-4000-8000-000000000707';
-    j3 := public.get_wrapped_stats(2026);
+    j3 := pg_temp.ws(2026);
     ok := (j2 ->> 'totalWorkouts')::int = (j ->> 'totalWorkouts')::int + 1 and j3 = j;
     detail := format('workouts before %s, during %s, after equal: %s', j ->> 'totalWorkouts', j2 ->> 'totalWorkouts', j3 = j);
     raise exception using errcode = 'P0099';
@@ -697,7 +757,7 @@ begin
   t := 'CA10 Wrapped: hold time and sets exclude cardio';
   begin
     perform set_config('request.jwt.claims', format('{"sub":"%s"}', a), true);
-    j := public.get_wrapped_stats(2026);
+    j := pg_temp.ws(2026);
     perform public.save_workout(jsonb_build_object(
       'id', 'c0ffee00-0000-4000-8000-000000000971', 'workout_date', td, 'time_zone', 'UTC',
       'exercises', jsonb_build_array(
@@ -705,7 +765,9 @@ begin
           jsonb_build_object('duration_sec', 60, 'logged_at', now()))),
         jsonb_build_object('exercise_id', ex_run, 'sets', jsonb_build_array(
           jsonb_build_object('duration_sec', 3600, 'distance_m', 10000, 'indoor', false, 'logged_at', now()))))));
-    j2 := public.get_wrapped_stats(2026);
+    update public.workouts set workout_date = make_date(yr, 12, 31)
+      where id = 'c0ffee00-0000-4000-8000-000000000971' and extract(year from workout_date) <> yr;
+    j2 := pg_temp.ws(2026);
     ok := (j2 ->> 'totalHoldSec')::bigint = (j ->> 'totalHoldSec')::bigint + 60
       and (j2 ->> 'totalSets')::bigint = (j ->> 'totalSets')::bigint + 1;
     detail := format('hold %s -> %s, sets %s -> %s', j ->> 'totalHoldSec', j2 ->> 'totalHoldSec', j ->> 'totalSets', j2 ->> 'totalSets');
@@ -1191,6 +1253,170 @@ begin
     when others then ok := false; detail := sqlerrm;
   end;
   res := res || array[t, ok::text, detail];
+
+  ------------------------------------------------------------------ spec 21 (cardio in Wrapped)
+  -- Each check replaces the test users' workouts of the year with its own (rolled back like everything else).
+  t := 'WR1 run + ride + swim + HIIT + plank';
+  begin
+    delete from public.workouts where user_id = a and extract(year from workout_date) = yr;
+    perform pg_temp.wset(2101, a, make_date(yr, 3, 2), 'running', 0, null, null, 1800, 5000);
+    perform pg_temp.wset(2101, a, make_date(yr, 3, 2), 'plank', 1, null, null, 60, null);
+    perform pg_temp.wset(2102, a, make_date(yr, 3, 9), 'running', 0, null, null, 3600, 10000);
+    perform pg_temp.wset(2102, a, make_date(yr, 3, 9), 'bench-press', 1, 5, 60, null, null);
+    perform pg_temp.wset(2103, a, make_date(yr, 3, 16), 'cycling', 0, null, null, 7200, 40000);
+    perform pg_temp.wset(2104, a, make_date(yr, 4, 6), 'swimming', 0, null, null, 1800, 1500);
+    perform pg_temp.wset(2105, a, make_date(yr, 4, 13), 'hiit', 0, null, null, 600, null);
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    j := pg_temp.ws(yr);
+    ok := (j ->> 'totalCardioSec')::int = 15000 and (j ->> 'cardioSessions')::int = 5
+      and j -> 'monthlyCardioMin' = '[0,0,210,40,0,0,0,0,0,0,0,0]'::jsonb
+      and j -> 'strongestCardioMonth' = '{"month": 3, "minutes": 210}'::jsonb
+      and jsonb_path_query_array(j, '$.cardioActivities[*].name') = '["Cycling", "Running", "Swimming", "HIIT"]'::jsonb
+      and j -> 'cardioActivities' -> 1 = '{"name": "Running", "sessions": 2, "durationSec": 5400}'::jsonb
+      and j -> 'topCardioDistance' = '{"name": "Running", "metric": "km_pace", "sessions": 2, "distanceM": 15000}'::jsonb
+      and j -> 'longestCardio' = jsonb_build_object('name', 'Running', 'metric', 'km_pace', 'distanceM', 10000, 'date', make_date(yr, 3, 9));
+    detail := format('cardio %s s / %s, top %s, longest %s', j ->> 'totalCardioSec', j ->> 'cardioSessions', j -> 'topCardioDistance', j -> 'longestCardio');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'WR2 strength favourites skip cardio, old keys keep it';
+  begin
+    delete from public.workouts where user_id = a and extract(year from workout_date) = yr;
+    perform pg_temp.wset(2111, a, make_date(yr, 3, 2), 'running', 0, null, null, 1800, 5000);
+    perform pg_temp.wset(2112, a, make_date(yr, 3, 9), 'running', 0, null, null, 1800, 5000);
+    perform pg_temp.wset(2112, a, make_date(yr, 3, 9), 'bench-press', 1, 5, 60, null, null);
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    j := pg_temp.ws(yr);
+    ok := j -> 'favoriteExercise' ->> 'name' = 'Running'
+      and j -> 'favoriteStrength' = '{"name": "Bench press", "sessions": 1}'::jsonb
+      and jsonb_path_query_array(j, '$.topStrength[*].name') = '["Bench press"]'::jsonb;
+    detail := format('favorite %s, strength %s', j -> 'favoriteExercise', j -> 'topStrength');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'WR3 cardio only, own activity, tied months, no distance';
+  begin
+    delete from public.workouts where user_id = a and extract(year from workout_date) = yr;
+    insert into public.exercises (user_id, name, kind, muscle_group, cardio_metric)
+    values (a, 'WR3 Skipping', 'cardio', 'cardio', 'time');
+    perform pg_temp.wset(2121, a, make_date(yr, 5, 4), 'WR3 Skipping', 0, null, null, 1200, null);
+    perform pg_temp.wset(2122, a, make_date(yr, 6, 1), 'hiit', 0, null, null, 1200, null);
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    j := pg_temp.ws(yr);
+    ok := (j ->> 'cardioSessions')::int = 2 and j -> 'strongestCardioMonth' = 'null'::jsonb
+      and jsonb_path_query_array(j, '$.cardioActivities[*].name') = '["HIIT", "WR3 Skipping"]'::jsonb
+      and j -> 'topCardioDistance' = 'null'::jsonb and j -> 'longestCardio' = 'null'::jsonb
+      and j -> 'favoriteStrength' = 'null'::jsonb and j -> 'topStrength' = '[]'::jsonb;
+    detail := format('activities %s, best month %s', j -> 'cardioActivities', j -> 'strongestCardioMonth');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'WR4 distance sessions tie: more distance wins';
+  begin
+    delete from public.workouts where user_id = a and extract(year from workout_date) = yr;
+    perform pg_temp.wset(2131, a, make_date(yr, 3, 2), 'swimming', 0, null, null, 900, 1000);
+    perform pg_temp.wset(2132, a, make_date(yr, 3, 9), 'running', 0, null, null, 1800, 5000);
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    j := pg_temp.ws(yr);
+    ok := j -> 'topCardioDistance' ->> 'name' = 'Running' and (j -> 'longestCardio' ->> 'distanceM')::int = 5000;
+    detail := format('top %s', j -> 'topCardioDistance');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'WR5 strength only: cardio keys empty';
+  begin
+    delete from public.workouts where user_id = a and extract(year from workout_date) = yr;
+    perform pg_temp.wset(2141, a, make_date(yr, 3, 2), 'bench-press', 0, 5, 60, null, null);
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    j := pg_temp.ws(yr);
+    ok := (j ->> 'totalCardioSec')::int = 0 and (j ->> 'cardioSessions')::int = 0
+      and j -> 'monthlyCardioMin' = '[0,0,0,0,0,0,0,0,0,0,0,0]'::jsonb
+      and j -> 'strongestCardioMonth' = 'null'::jsonb and j -> 'cardioActivities' = '[]'::jsonb
+      and j -> 'topCardioDistance' = 'null'::jsonb and j -> 'longestCardio' = 'null'::jsonb
+      and j -> 'favoriteStrength' ->> 'name' = 'Bench press';
+    detail := format('cardio %s s, activities %s', j ->> 'totalCardioSec', j -> 'cardioActivities');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'WR6 crew: 2 with cardio and 2 lifters give 0';
+  begin
+    update public.profiles set show_on_dashboard = (id in (a, b, d));
+    delete from public.workouts where user_id in (a, b, c, d) and extract(year from workout_date) = yr;
+    perform pg_temp.wset(2151, a, make_date(yr, 3, 2), 'running', 0, null, null, 36000, null);
+    perform pg_temp.wset(2151, a, make_date(yr, 3, 2), 'bench-press', 1, 10, 200, null, null);
+    perform pg_temp.wset(2152, b, make_date(yr, 3, 2), 'running', 0, null, null, 36000, null);
+    perform pg_temp.wset(2153, d, make_date(yr, 3, 2), 'bench-press', 0, 10, 200, null, null);
+    perform pg_temp.wset(2154, c, make_date(yr, 3, 2), 'running', 0, null, null, 36000, null);
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    j := pg_temp.wc(yr);
+    ok := (j ->> 'members')::int = 3 and (j ->> 'cardioHours')::int = 0 and (j ->> 'liftedKg')::int = 0;
+    detail := coalesce(j::text, 'null');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'WR7 crew: 3 contributors, rounded, private member not counted';
+  begin
+    update public.profiles set show_on_dashboard = (id in (a, b, d));
+    delete from public.workouts where user_id in (a, b, c, d) and extract(year from workout_date) = yr;
+    perform pg_temp.wset(2161, a, make_date(yr, 3, 2), 'running', 0, null, null, 36000, null);
+    perform pg_temp.wset(2161, a, make_date(yr, 3, 2), 'bench-press', 1, 10, 100, null, null);
+    perform pg_temp.wset(2162, b, make_date(yr, 3, 2), 'running', 0, null, null, 36000, null);
+    perform pg_temp.wset(2162, b, make_date(yr, 3, 2), 'bench-press', 1, 10, 100, null, null);
+    perform pg_temp.wset(2163, d, make_date(yr, 3, 2), 'running', 0, null, null, 18000, null);
+    perform pg_temp.wset(2163, d, make_date(yr, 3, 2), 'bench-press', 1, 10, 150, null, null);
+    perform pg_temp.wset(2164, c, make_date(yr, 3, 2), 'running', 0, null, null, 36000, null);
+    perform pg_temp.wset(2164, c, make_date(yr, 3, 2), 'bench-press', 1, 10, 900, null, null);
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    j := pg_temp.wc(yr);
+    -- 25 h -> 20, 3500 kg -> 3000
+    ok := (j ->> 'members')::int = 3 and (j ->> 'cardioHours')::int = 20 and (j ->> 'liftedKg')::int = 3000;
+    detail := coalesce(j::text, 'null');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  t := 'WR8 crew: a set without weight makes nobody a lifter';
+  begin
+    update public.profiles set show_on_dashboard = (id in (a, b, d));
+    delete from public.workouts where user_id in (a, b, c, d) and extract(year from workout_date) = yr;
+    perform pg_temp.wset(2171, a, make_date(yr, 3, 2), 'bench-press', 0, 10, 200, null, null);
+    perform pg_temp.wset(2172, b, make_date(yr, 3, 2), 'push-up', 0, 10, null, null, null);
+    perform pg_temp.wset(2173, d, make_date(yr, 3, 2), 'bench-press', 0, 10, 0, null, null);
+    set local role authenticated; perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', a), true);
+    j := pg_temp.wc(yr);
+    ok := (j ->> 'members')::int = 3 and (j ->> 'liftedKg')::int = 0 and (j ->> 'cardioHours')::int = 0;
+    detail := coalesce(j::text, 'null');
+    raise exception using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;
+    when others then ok := false; detail := sqlerrm;
+  end;
+  res := res || array[t, ok::text, detail];
+
+  -- remove the test functions again (an error would have rolled them back anyway)
+  drop function pg_temp.ws(int);
+  drop function pg_temp.wc(int);
+  drop function if exists pg_temp.get_wrapped_stats(int);
+  drop function if exists pg_temp.wrapped_crew_stats(int);
 
   -- write the results (back as the editor's own role: every sub-transaction above was rolled back)
   for i in 1 .. array_length(res, 1) / 3 loop

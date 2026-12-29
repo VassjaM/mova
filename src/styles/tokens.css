@@ -49,6 +49,21 @@
   --accent-ink: var(--bg);
   --accent-20: color-mix(in srgb, var(--accent) 20%, var(--bg));
 
+  /* Wrapped 2027 chapters (spec 21 §3): only inside the Wrapped player and its share images.
+     Chalk must keep 4.5 : 1 and gold 3 : 1 on each of them */
+  --wrapped-clay: #a8401f;
+  --wrapped-plum: #6a2346;
+  --wrapped-teal: #0f5c63;
+  --wrapped-indigo: #3a3a8c;
+
+  /* The window around the Wrapped story card keeps the app colours: resolved here, outside any chapter */
+  --window-bg: var(--bg);
+  --window-surface-2: var(--surface-2);
+  --window-surface-3: var(--surface-3);
+  --window-text-mid: var(--text-mid);
+  --window-text-low: var(--text-low);
+  --window-primary-20: var(--primary-20);
+
   --focus: var(--primary-text);
 
   /* Grain (static, over everything, spec 01 §4) */
@@ -112,6 +127,41 @@
 
   /* Label morph (spec 05 A8): blur while a button label swaps */
   --blur-morph: 2px;
+}
+
+/*
+ * Wrapped chapter palettes (spec 21 §3.3). The medal chapter stays on the app colours. A chapter block sets
+ * every token it changes itself: the --primary-* ramp was mixed with --bg on :root and would keep that mix.
+ */
+[data-chapter='start'] {
+  --bg: var(--wrapped-clay);
+}
+
+[data-chapter='strength'] {
+  --bg: var(--wrapped-plum);
+}
+
+[data-chapter='cardio'] {
+  --bg: var(--wrapped-teal);
+}
+
+[data-chapter='crew'] {
+  --bg: var(--wrapped-indigo);
+}
+
+[data-chapter]:not([data-chapter='medal']) {
+  /* Shapes and tiles are darker than the colour, so chalk on them only gets easier to read */
+  --wrapped-shape: color-mix(in srgb, var(--bg) 78%, black);
+  --surface-1: color-mix(in srgb, var(--bg) 65%, black);
+  --surface-2: color-mix(in srgb, var(--bg) 65%, black);
+  --surface-3: color-mix(in srgb, var(--bg) 55%, black);
+  /* Grey text fails AA on colour: hierarchy comes from size */
+  --text-mid: var(--text-hi);
+  --text-low: var(--text-hi);
+  --line: rgb(242 238 230 / 0.16);
+  --primary-20: color-mix(in srgb, var(--primary) 20%, var(--bg));
+  /* Bars: stronger than on black, to stay above 3 : 1 */
+  --primary-60: color-mix(in srgb, var(--primary) 75%, var(--bg));
 }
 
 /* Breakpoints: keep in sync with src/lib/layout.ts and the custom variants in index.css */

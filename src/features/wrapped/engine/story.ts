@@ -1,12 +1,15 @@
 /** Story selection (spec 09 §5.2, §5.3): conditions, variants, groups, max cut, theme. Pure, never throws on content. */
-import { failedCondition } from './conditions'
-import { formatStat, groupThousands, MONTH_NAMES, plural, WEEKDAY_NAMES } from './format'
-import { pickOne, scopedRng, shuffled } from './rng'
-import { getStat, STAT_REGISTRY, type WrappedStats } from './stats'
-import { fillTemplate, pickComparison, type Filled, type TemplateContext } from './template'
+import { describeDistance, describeTime, formatTotalTime, totalTimeParts } from '../../cardio/format.ts'
+import type { CardioMetric } from '../../exercises/types.ts'
+import { failedCondition } from './conditions.ts'
+import { formatValue, groupThousands, MONTH_NAMES, plural, WEEKDAY_NAMES } from './format.ts'
+import { pickOne, scopedRng, shuffled } from './rng.ts'
+import { getStat, STAT_REGISTRY, withoutBadOptional, type StatFormat, type WrappedStats } from './stats.ts'
+import { fillTemplate, pickComparison, pickDistanceComparison, type Filled, type TemplateContext } from './template.ts'
 import type {
   Chart,
   RankRow,
+  RecapTile,
   ReportRow,
   ResolvedSlide,
   SlideDef,
@@ -14,7 +17,7 @@ import type {
   ThemeDef,
   Tile,
   WrappedConfig,
-} from './types'
+} from './types.ts'
 
 export interface BuildOptions {
   /** Preview: force one theme instead of the seeded pick. */
@@ -41,6 +44,23 @@ interface Resolved {
 }
 
 type Mode = 'strict' | 'lenient'
+
+/** Times are spoken in whole minutes, like they are shown. */
+const spokenTime = (sec: number): string => describeTime(Math.round(sec / 60) * 60)
+
+/** The big figure of a stat, or null when it cannot be printed. */
+function valueOf(path: string, stats: WrappedStats): ResolvedSlide['value'] {
+  const raw = getStat(stats, path)
+  const format: StatFormat | undefined = STAT_REGISTRY[path]?.format
+  if (typeof raw !== 'number' || !format) return null
+  // A distance is printed after the metric of the object it belongs to
+  const distance = format === 'distanceTotal' || format === 'distanceEntry'
+  const metric = distance ? ((getStat(stats, `${path.split('.')[0]}.metric`) ?? undefined) as CardioMetric | undefined) : undefined
+  const text = formatValue(format, raw, metric)
+  if (text === null) return null
+  const spoken = format === 'totaltime' ? `${spokenTime(raw)} of cardio` : metric ? describeDistance(raw, metric) : undefined
+  return { raw, text, format, metric, spoken }
+}
 
 /**
  * Fills one slide. Strict: the first variant whose texts all fill wins, otherwise null with the
@@ -78,14 +98,10 @@ function resolveSlide(
   // Data of the layout
   let value: ResolvedSlide['value'] = null
   if (def.value) {
-    const raw = getStat(ctx.stats, def.value)
-    const format = STAT_REGISTRY[def.value]?.format
-    const text = typeof raw === 'number' && format ? formatStat(format, raw) : null
-    if (text === null || typeof raw !== 'number') {
+    value = valueOf(def.value, ctx.stats)
+    if (!value) {
       if (mode === 'strict') return { missing: def.value }
       missing.push(def.value)
-    } else {
-      value = { raw, text, format }
     }
   }
   let rows: RankRow[] | null = null
@@ -132,11 +148,11 @@ function resolveSlide(
   }
 
   const announcementParts: string[] = []
-  if (value) announcementParts.push(sentence(`${value.text} ${(unitText ?? '').toLowerCase()}`.trim()))
+  if (value) announcementParts.push(sentence(value.spoken ?? `${value.text} ${(unitText ?? '').toLowerCase()}`.trim()))
   if (heroText) announcementParts.push(sentence(heroText))
   announcementParts.push(sentence(picked.title))
   if (picked.subtitle) announcementParts.push(sentence(picked.subtitle))
-  if (rows) announcementParts.push(rows.map((row, i) => `${i + 1}. ${row.name}, ${row.valueText}.`).join(' '))
+  if (rows) announcementParts.push(rows.map((row, i) => `${i + 1}. ${row.name}, ${row.spoken ?? row.valueText}.`).join(' '))
   if (chart) announcementParts.push(chart.summary)
 
   return {
@@ -163,9 +179,10 @@ function resolveSlide(
 }
 
 function rowsOf(path: string, stats: WrappedStats): RankRow[] {
-  if (path === 'topExercises') {
-    const top = stats.topExercises[0]?.sessions ?? 1
-    return stats.topExercises.map((e) => ({
+  if (path === 'topExercises' || path === 'topStrength') {
+    const list = (path === 'topStrength' ? stats.topStrength : stats.topExercises) ?? []
+    const top = list[0]?.sessions ?? 1
+    return list.map((e) => ({
       name: e.name,
       valueText: plural(e.sessions, 'session', 'sessions'),
       ratio: e.sessions / top,
@@ -177,6 +194,16 @@ function rowsOf(path: string, stats: WrappedStats): RankRow[] {
       name: g.label,
       valueText: plural(g.sets, 'set', 'sets'),
       ratio: g.sets / top,
+    }))
+  }
+  if (path === 'cardioActivities') {
+    const list = stats.cardioActivities ?? []
+    const top = list[0]?.durationSec || 1
+    return list.map((a) => ({
+      name: a.name,
+      valueText: formatTotalTime(a.durationSec),
+      spoken: spokenTime(a.durationSec),
+      ratio: a.durationSec / top,
     }))
   }
   return []
@@ -195,6 +222,18 @@ function chartOf(def: SlideDef, stats: WrappedStats): Chart | null {
       summary: `Workouts per month: ${stats.monthlyWorkouts.map((n, i) => `${MONTH_NAMES[i]} ${n}`).join(', ')}.${strongest}`,
     }
   }
+  if (def.series === 'monthlyCardioMin') {
+    const values = stats.monthlyCardioMin
+    if (!values?.some((n) => n > 0)) return null
+    const strongest = highlight === null ? '' : ` ${MONTH_NAMES[highlight]} was the strongest.`
+    return {
+      kind: 'months',
+      values,
+      labels: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
+      highlight,
+      summary: `Minutes of cardio per month: ${values.map((n, i) => `${MONTH_NAMES[i]} ${n}`).join(', ')}.${strongest}`,
+    }
+  }
   if (def.series === 'weekdayWorkouts') {
     const strongest = highlight === null ? '' : ` ${WEEKDAY_NAMES[highlight]} was the strongest.`
     return {
@@ -208,15 +247,26 @@ function chartOf(def: SlideDef, stats: WrappedStats): Chart | null {
   return null
 }
 
-/** Outro recap: four numbers, a tile at 0 is left out (spec 09 §6.2). */
-function recapTiles(stats: WrappedStats): Tile[] {
-  const all: [string, number][] = [
-    ['WORKOUTS', stats.totalWorkouts],
-    ['DAYS', stats.trainingDays],
-    ['KG LIFTED', stats.totalLiftedKg],
-    ['RECORDS', stats.recordsCount],
-  ]
-  return all.filter(([, n]) => n > 0).map(([label, raw]) => ({ label, raw, text: groupThousands(raw) }))
+const plainTile = (label: string, raw: number): Tile => ({ label, raw, text: groupThousands(raw) })
+
+const TILES: Record<RecapTile, (stats: WrappedStats) => Tile> = {
+  workouts: (stats) => plainTile('WORKOUTS', stats.totalWorkouts),
+  days: (stats) => plainTile('DAYS', stats.trainingDays),
+  kg: (stats) => plainTile('KG LIFTED', stats.totalLiftedKg),
+  records: (stats) => plainTile('RECORDS', stats.recordsCount),
+  cardio: (stats) => {
+    // Under half a minute counts as none
+    const raw = Math.round((stats.totalCardioSec ?? 0) / 60) * 60
+    return { label: 'CARDIO', raw, text: formatTotalTime(raw), format: 'totaltime', suffix: totalTimeParts(raw).unit, spoken: spokenTime(raw) }
+  },
+}
+
+/** Outro recap: up to four tiles in the edition's order, a tile at 0 is left out (spec 09 §6.2, 21 §4.1). */
+function recapTiles(order: readonly RecapTile[], stats: WrappedStats): Tile[] {
+  return order
+    .map((id) => TILES[id](stats))
+    .filter((tile) => tile.raw > 0)
+    .slice(0, 4)
 }
 
 function contextFor(config: WrappedConfig, stats: WrappedStats, seed: string, name: string | null): TemplateContext {
@@ -224,6 +274,11 @@ function contextFor(config: WrappedConfig, stats: WrappedStats, seed: string, na
     stats,
     name,
     comparison: pickComparison(config.comparisons, stats.totalLiftedKg, scopedRng(seed, 'comparison')),
+    distanceComparison: pickDistanceComparison(
+      config.distanceComparisons,
+      stats.topCardioDistance?.distanceM ?? 0,
+      scopedRng(seed, 'distance'),
+    ),
   }
 }
 
@@ -248,12 +303,14 @@ function resolveFrame(
 export function buildStory(
   config: WrappedConfig,
   themes: readonly ThemeDef[],
-  stats: WrappedStats,
+  rawStats: WrappedStats,
   seed: string,
   options: BuildOptions = {},
 ): Story {
+  // Cached stats are not parsed again, so the newer keys are checked here too
+  const stats = withoutBadOptional(rawStats)
   const ctx = contextFor(config, stats, seed, options.name ?? null)
-  const tiles = recapTiles(stats)
+  const tiles = recapTiles(config.rules.recap, stats)
   const intro = config.slides.find((s) => s.layout === 'intro')
   const outro = config.slides.find((s) => s.layout === 'outro')
   const candidates = config.slides.filter((s) => s.layout !== 'intro' && s.layout !== 'outro')
@@ -335,12 +392,14 @@ export function buildStory(
 export function buildAllSlides(
   config: WrappedConfig,
   themes: readonly ThemeDef[],
-  stats: WrappedStats,
+  rawStats: WrappedStats,
   seed: string,
   options: BuildOptions = {},
 ): Story {
+  // Cached stats are not parsed again, so the newer keys are checked here too
+  const stats = withoutBadOptional(rawStats)
   const ctx = contextFor(config, stats, seed, options.name ?? null)
-  const tiles = recapTiles(stats)
+  const tiles = recapTiles(config.rules.recap, stats)
   const slides: ResolvedSlide[] = []
   const report: ReportRow[] = []
   for (const def of config.slides) {
