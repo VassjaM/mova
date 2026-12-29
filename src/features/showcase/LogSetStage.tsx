@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { HoldToLogButton, type HoldToLogHandle } from '../../components/HoldToLogButton'
 import { RollingNumber } from '../../components/RollingNumber'
 import { SetChip } from '../../components/SetChip'
 import { Stepper } from '../../components/Stepper'
 import { Switch } from '../../components/Switch'
 import { formatNumber } from '../../lib/format'
+import { gsap, useGSAP } from '../../lib/gsap'
 import { sequence } from '../../lib/motion'
 import { REPS_MAX, WEIGHT_GRID, WEIGHT_MAX, WEIGHT_STEP } from '../workouts/suggest'
 import { formatVolume } from '../workouts/summary'
@@ -28,8 +29,10 @@ export function LogSetStage() {
   // Local on purpose: the showcase never touches the saved Tap to log setting
   const [tapToLog, setTapToLog] = useState(false)
   const holdRef = useRef<HoldToLogHandle>(null)
-  const resetTimer = useRef(0)
-  useEffect(() => () => window.clearTimeout(resetTimer.current), [])
+  // True once the last check has played: only then the disc greys out
+  const [finished, setFinished] = useState(false)
+  const reset = useRef<gsap.core.Tween | null>(null)
+  const { contextSafe } = useGSAP()
 
   const done = logged.length >= SETS
   const current = Math.min(logged.length + 1, SETS)
@@ -44,12 +47,19 @@ export function LogSetStage() {
     .filter(Boolean)
     .join('. ')
 
-  const log = () => {
+  // oxlint-disable-next-line react/refs -- contextSafe only wraps; the body runs after a hold
+  const log = contextSafe(() => {
+    if (done) return
     setLogged((list) => [...list, pending])
-    // The check stays a moment, then the disc is ready for the next set (as on the workout screen)
-    window.clearTimeout(resetTimer.current)
-    resetTimer.current = window.setTimeout(() => holdRef.current?.reset(), sequence.focus.checkHold * 1000)
-  }
+    const last = logged.length + 1 >= SETS
+    // The check stays a moment, then the disc is ready for the next set (as on the workout screen).
+    // A GSAP delay, not a timeout: slow motion must stretch it together with the check it waits for
+    reset.current?.kill()
+    reset.current = gsap.delayedCall(sequence.focus.checkHold, () => {
+      holdRef.current?.reset()
+      if (last) setFinished(true)
+    })
+  })
 
   return (
     <div className="flex flex-col gap-4">
@@ -73,7 +83,7 @@ export function LogSetStage() {
         <HoldToLogButton
           ref={holdRef}
           mode={tapToLog ? 'tap' : 'hold'}
-          disabled={done}
+          disabled={finished}
           label={done ? 'All sets logged' : `Log set ${current} of ${SETS}`}
           announcement={announcement}
           helperText={done ? 'All sets logged' : `${tapToLog ? 'Tap' : 'Hold'} to log set ${current}`}
