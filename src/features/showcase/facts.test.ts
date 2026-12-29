@@ -21,6 +21,21 @@ test('specs, reviews and migrations match the folders', () => {
   assert.equal(FACTS.migrations, count('supabase/migrations', '.sql'))
 })
 
+test('the numbers in README.md match the facts', () => {
+  const readme = read('README.md')
+  const expected: [string, number][] = [
+    ['releases', FACTS.releases.length],
+    ['(?:feature )?specs', FACTS.specs],
+    ['(?:code )?reviews', FACTS.reviews],
+    ['database migrations', FACTS.migrations],
+  ]
+  for (const [noun, value] of expected) {
+    const found = [...readme.matchAll(new RegExp(`\\b(\\d+) ${noun}\\b`, 'g'))].map((m) => Number(m[1]))
+    assert.ok(found.length > 0, `README names no number of ${noun}`)
+    for (const n of found) assert.equal(n, value, `README: ${noun}`)
+  }
+})
+
 test('the phone check numbers match its script', async () => {
   // A computed URL: the script folder is plain JavaScript without types
   const lib = await import(pathToFileURL(path.join(REPO, 'scripts', 'compact-check', 'lib.mjs')).href)
