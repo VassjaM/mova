@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Composite of the README hero and the link preview (spec 20 §11.2). run.mjs adds tokens.css, the fonts and the two screenshots -->
+    <style>
+      * { margin: 0; box-sizing: border-box; }
+      body { width: 100vw; height: 100vh; overflow: hidden; background: var(--bg); color: var(--primary); font-family: 'Poster Text', sans-serif; }
+      .words { position: absolute; left: 4vw; top: 50%; transform: translateY(-50%); width: 27vw; }
+      h1 { font: 400 13vw/0.9 'Poster Display', sans-serif; letter-spacing: 0.01em; }
+      p { margin-top: 1.6vw; font-size: 3.2vw; line-height: 1.3; }
+      small { display: block; margin-top: 1.6vw; font-size: 1.9vw; color: var(--text-mid); }
+      img { position: absolute; display: block; border: 0.2vw solid var(--line); }
+      .desktop { left: 33vw; top: 50%; width: 43vw; transform: translateY(-50%); border-radius: 1vw; }
+      .phone { right: 2.5vw; top: 50%; height: 86vh; transform: translateY(-50%); border-radius: 2.2vw; }
+    </style>
+  </head>
+  <body>
+    <div class="words">
+      <h1>MOVA</h1>
+      <p>A workout tracker for friends</p>
+      <small>Hold to log. Hit your weekly goal. See your crew.</small>
+    </div>
+    <img class="desktop" id="desktop" alt="" />
+    <img class="phone" id="phone" alt="" />
+  </body>
+</html>

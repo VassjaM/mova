@@ -205,8 +205,8 @@ export function subline(row: CrewRow, today: string): Subline {
   return { trained: { text, spoken: `trained ${spokenDate}` }, goalMet: met }
 }
 
-/** Spoken name of a row (spec 08 §4.1.1 aria-label). */
-export function rowAriaLabel(row: CrewRow, today: string, tag: CrewTag | null, showCounts: boolean): string {
+/** What a row says about its member, without what pressing it does. */
+export function rowSummary(row: CrewRow, today: string, tag: CrewTag | null, showCounts: boolean): string {
   const name = row.is_me ? 'You' : displayName(row)
   const sub = subline(row, today)
   const n = thisWeekCount(row)
@@ -220,7 +220,12 @@ export function rowAriaLabel(row: CrewRow, today: string, tag: CrewTag | null, s
   }
   if (sub.trained) parts.push(sub.trained.spoken)
   if (showCounts && tag === 'PR') parts.push('new record this week')
-  const label = `${name}, ${parts.join(', ')}`
+  return `${name}, ${parts.join(', ')}`
+}
+
+/** Spoken name of a row (spec 08 §4.1.1 aria-label). */
+export function rowAriaLabel(row: CrewRow, today: string, tag: CrewTag | null, showCounts: boolean): string {
+  const label = rowSummary(row, today, tag, showCounts)
   return row.is_me ? `${label}. Open what your crew sees` : `${label}. Open`
 }
 

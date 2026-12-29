@@ -18,6 +18,9 @@ const LandingPage = lazyRoute(() => import('./features/auth/authPages').then((m)
 const LoginPage = lazyRoute(() => import('./features/auth/authPages').then((m) => ({ default: m.LoginPage })))
 const SignupPage = lazyRoute(() => import('./features/auth/authPages').then((m) => ({ default: m.SignupPage })))
 
+// Public showcase with made-up data: its own chunk (spec 20)
+const ShowcasePage = lazyRoute(() => import('./features/showcase/ShowcasePage'))
+
 const StyleguidePage = lazy(() => import('./features/dev-ui/StyleguidePage'))
 // Wrapped never grows the main bundle (spec 09 §3)
 const WrappedPreviewPage = lazy(() => import('./features/wrapped/WrappedPreviewPage'))
@@ -96,6 +99,9 @@ function App() {
               </RequireAuth>
             }
           />
+          {/* Open to everyone, signed in or not, outside the shell (spec 20) */}
+          <Route path="/showcase" element={<ShowcasePage />} />
+          <Route path="/showcase/*" element={<Navigate to="/showcase" replace />} />
           {/* Start page for signed-out visitors; signed in, / still goes to Today (spec 11 §3) */}
           <Route
             path="/"

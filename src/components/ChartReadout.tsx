@@ -18,6 +18,7 @@ export function ChartReadout({
   onNext,
   prevLabel,
   nextLabel,
+  announce = true,
 }: {
   label: string
   value: string
@@ -25,13 +26,16 @@ export function ChartReadout({
   onNext: (() => void) | null
   prevLabel: string
   nextLabel: string
+  /** false = no live region: the chart next to it speaks for itself (spec 20 §6.8.3). */
+  announce?: boolean
 }) {
   // Announced 300 ms after the last change, so a scrub does not chatter (spec 07 §12)
   const [spoken, setSpoken] = useState('')
   useEffect(() => {
+    if (!announce) return
     const timer = window.setTimeout(() => setSpoken(`${label}, ${value}`), 300)
     return () => window.clearTimeout(timer)
-  }, [label, value])
+  }, [announce, label, value])
 
   return (
     <div className="flex items-center justify-between gap-3">
@@ -39,9 +43,11 @@ export function ChartReadout({
         <span className="type-label block text-text-mid">{label}</span>
         <span className="type-display-xs tabular block text-text-hi">{value}</span>
       </p>
-      <span className="sr-only" role="status" aria-live="polite">
-        {spoken}
-      </span>
+      {announce ? (
+        <span className="sr-only" role="status" aria-live="polite">
+          {spoken}
+        </span>
+      ) : null}
       <div className="flex shrink-0 gap-1">
         <Button variant="ghost" size="icon" icon={<Chevron left />} aria-label={prevLabel} disabled={!onPrev} onClick={() => onPrev?.()} />
         <Button variant="ghost" size="icon" icon={<Chevron left={false} />} aria-label={nextLabel} disabled={!onNext} onClick={() => onNext?.()} />

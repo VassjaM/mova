@@ -4,7 +4,7 @@ import { gsap, useGSAP } from '../lib/gsap'
 import { duration, ease, sequence } from '../lib/motion'
 
 /** Height of the vertical chart in px (spec 07 §4.12 A). */
-const CHART_H = 96
+export const CHART_H = 96
 
 export interface Bar {
   key: string
