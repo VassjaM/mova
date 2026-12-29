@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { markAppReady } from '../../app/splash'
+import { AppGallery } from './AppGallery'
 import { BuiltStage } from './BuiltStage'
 import { Chapter } from './Chapter'
 import { handleJump, headingId, jumpToChapter, scrollBehavior } from './chapterJump'
@@ -26,6 +27,7 @@ const STAGES: Partial<Record<string, { stage: ReactNode; resettable?: boolean; b
   training: { stage: <DashboardStage /> },
   crew: { stage: <CrewStage /> },
   progress: { stage: <ProgressStage /> },
+  app: { stage: <AppGallery />, bare: true },
   hood: {
     stage: (
       <div className="flex flex-col gap-2">
