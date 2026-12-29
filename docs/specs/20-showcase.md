@@ -269,6 +269,8 @@ Tokens, `type-*` utilities and existing components only. Metric units everywhere
 ```
 Chapters: **01 LOG A SET · 02 HIT YOUR GOAL · 03 YOUR CREW · 04 SEE PROGRESS · 05 YOUR TRAINING · 06 THE APP (Q8) · 07 UNDER THE HOOD · 08 HOW IT WAS BUILT.** Every chapter is a `<section aria-labelledby>` with an `<h2>` (`tabIndex=-1`, focus target of jumps). Anchor ids: `log`, `goal`, `crew`, `progress`, `training`, `app`, `hood`, `built`.
 
+*Build amendment 2026-12-29 (review 20):* 06–08 have no stage card around their content: it already consists of cards or images, and a card around them would give card in card in the same colour.
+
 ### 6.4 Stage M2 – Log a set
 ```
  BENCH PRESS                         SET 2 / 4
@@ -421,6 +423,8 @@ A bento of 6 static cards (`--surface-1`, title `title-s`, 2–3 lines `body-s -
 ### 6.10 Design system strip (should, S-S2)
 Three swatches (BLACK "the rule", CHALK "the voice", GOLD "the reward"), a type specimen, three easing curves with PLAY (SC7). Values read from the tokens.
 
+*Build amendment 2026-12-29 (review 20):* the strip sits in chapter 07, under the six cards; it is not a chapter of its own.
+
 ### 6.11 The app (should, S-S1, Q8)
 - Phone carousel: **8 images (Today, workout focus, summary, Crew, member sheet, Me with stats, Exercises sheet, calendar sheet)**, 390 × 844 at 2×, JPEG, lazy, each a `<figure>` with caption and full alt text. Native `scroll-snap` + ‹ › buttons + "3 / 8". *(v2: the Wrapped slide is replaced by the calendar sheet, D5.)*
 - One desktop image (1440 × 900, Crew or Me).
@@ -450,6 +454,8 @@ After the five moments in WHAT'S INSIDE: `ButtonLink` `secondary` full width (`m
 
 ### 6.14 Document head (Q6)
 `index.html`: `description`, `og:title`, `og:description`, `og:type=website`, `og:url`, `og:image` (absolute production URL of `/og.png`), `og:image:alt`, `twitter:card=summary_large_image`, `theme-color` `#0f0e0c` (mirrored literal of `--bg`, with a comment). `public/robots.txt`: allow all, `Disallow: /dev/`, `Disallow: /wrapped/preview`.
+
+*Build amendment 2026-12-29 (review 20):* `og:title` is "MOVA · A workout tracker for friends". There is **no `og:url`**: it would name one canonical address for every page, so a shared `/showcase` or invite link could be treated as the start page.
 
 ### 6.15 Settings link for members (Q10, new)
 **Where:** `src/features/profile/ProfileSheet.tsx`, a new last section **after ACCOUNT and after ADMIN (if shown), directly above the version line**. It is the quietest place: members who look around find it, it never competes with the real settings.
@@ -505,7 +511,7 @@ Tokens only (`src/lib/motion.ts`, `tokens.css`). Transform and opacity only, exc
 | SC6 | Rail current chapter | Scroll into a chapter | `color` only | `fast` | `color` | same |
 | SC7 | Easing curves (S-S2) | PLAY | Dot `transform` along its curve | `emphasis` | the curve | dots jump to end, opacity `fast` |
 | SC8 | Gallery ‹ › | Button | `scrollBy({ behavior: 'smooth' })` | browser | browser | `behavior: 'auto'` |
-| **SC9** | **Dashboard entrance** | Stage enters viewport (IO `threshold: 0.2`, once per page load) | Blocks A–E: opacity 0 → 1, `y` `sequence.progress.blockY` → 0, delays `blockDelays`; tiles roll from 0 (`RollingNumber`); `BarChart` and `HBarList` get `reveal` (their own D1 growth, `barsAfter`, `barStagger`, `rowStagger`); heatmap: `clip-path` `inset(0 100% 0 0)` → `inset(0)` (one wipe, left = oldest to right = today), starts `barsAfter` after its block; record dots: opacity 0 → 1 + scale `prScale` → 1, delays `recordDelays`, after the axis appears | blocks `base`; wipe `emphasis`; dots `base` | `snappy` | Everything at its final state with one opacity fade `fast` (blocks); tiles show the final numbers; bars / rows `set` (built-in) |
+| **SC9** | **Dashboard entrance** | Stage enters viewport (IO `rootMargin: 0px 0px -20% 0px`, once per page load). *Build amendment 2026-12-29 (review 20, M1):* a share of the window, not of the tall stage, which a low window could never show | Blocks A–E: opacity 0 → 1, `y` `sequence.progress.blockY` → 0, delays `blockDelays`; tiles roll from 0 (`RollingNumber`); `BarChart` and `HBarList` get `reveal` (their own D1 growth, `barsAfter`, `barStagger`, `rowStagger`); heatmap: `clip-path` `inset(0 100% 0 0)` → `inset(0)` (one wipe, left = oldest to right = today), starts `barsAfter` after its block; record dots: opacity 0 → 1 + scale `prScale` → 1, delays `recordDelays`, after the axis appears | blocks `base`; wipe `emphasis`; dots `base` | `snappy` | Everything at its final state with one opacity fade `fast` (blocks); tiles show the final numbers; bars / rows `set` (built-in) |
 | **SC10** | **Range switch** | 12 WEEKS ⇄ 12 MONTHS | Tiles roll (RollingNumber); bars / rows tween (built-in D2: `base`, `soft`); heatmap + records: crossfade opacity 1 → 0 → 1 while the data swaps (C2 pattern) | crossfade `fast` out + `base` in | `snappy` | instant swap for the crossfade; tiles snap; bars / rows `set` |
 | **SC11** | **Heatmap selection outline** | Selection changes | Outline `transform: translateX` (and `scaleX` for a month's width, `transform-origin: left`) | `fast`; **during a scrub it follows directly** (`gsap.set`, as LineChart C4) | `snappy` | `set` |
 | **SC12** | **Records in the period** | Selection changes | Text colour `--text-mid` → `--text-hi`; dot ring opacity 0 → 1 | `fast` | `color` / `snappy` | same (colour and opacity only) |
@@ -876,7 +882,7 @@ The author texts are final (§11.4); `author.test.ts` stays in `npm test` as a s
 12. Every animation follows §8 including reduced motion; every gesture has the alternative in §7.
 13. The start page shows SEE IT IN ACTION after the moments; nothing else on `/` changes.
 14. **Settings** shows ABOUT MOVA with SEE THE SHOWCASE › above the version line, for every member; it opens `/showcase`; back returns to Settings.
-15. `index.html` tags, `public/og.png`, `public/robots.txt` as in §6.14.
+15. `index.html` tags, `public/og.png`, `public/robots.txt` as in §6.14. *Build amendment 2026-12-29:* no `og:url` tag.
 16. **Phone check vs. v1.8.0:** 0 differing pixels on all existing routes; markup differs only on `landing` and `me-profile`. Desktop shots: `/showcase` has no horizontal overflow at any size.
 17. Bundle within §16.
 18. README renders on GitHub with all media (no Wrapped media), links resolve, alt texts present; the How it was built text matches §11.5.
