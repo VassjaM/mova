@@ -101,3 +101,89 @@ These replace approved wording from §6.9, so the user should read them once.
 - [ ] Slow motion on, then log a set: the check draws to the end (S6). OPEN MOVA: the app runs at normal speed.
 - [ ] Desktop: press on a bar and flick quickly to the next one. The outline in the grid sits on the week shown in the readout (S3).
 - [ ] Send an invite link and the showcase link to yourself in a messenger: each opens its own page (`og:url`).
+
+---
+
+# Second review – 2026-12-29
+
+> Reviewer: advisor · Scope: the fixes for the first review, the wide week table, `README.md`, the new copy, the hero tile, a quick look at `scripts/showcase-shots/`. For the claims also: all 12 migrations, `bootstrap_admin.sql`, the GSAP context code (`gsap-core.js`, `@gsap/react`), the crew play scheduler.
+> **Not run:** no shell again. Everything below comes from reading files and looking at the captured images.
+
+**Verdict: ready for staging, yes. No code blocker, and the crash fix is right. R1 must be fixed before the release to `main`: the crew privacy sentence leaves out data that friends do see. R2–R5 are small and best done before staging too.**
+
+## Findings
+
+| ID | Severity | Where | Before | After | Why |
+|---|---|---|---|---|---|
+| **R1** | **MUST before release** (confirmed) | `HoodStage.tsx:13`, `README.md:122-123`, spec §6.9 | "Friends can't read each other's workouts. They see weekly totals, muscle groups and records …" | "Friends can't open each other's workout logs. They see totals per week and per training day, muscle groups, cardio and recent records, served by a few database functions. If you don't share, you don't see others' numbers either." | `crew_member` (`20261222000900_cardio.sql:858-903`) also returns every training day of the current week with date, sets, kg, muscle groups, and each cardio activity with distance and time. The member sheet shows it (`MemberBlocks.tsx`, DaysBlock). With one workout a day, that is the total of that workout. A privacy statement must not promise more than the database does. **The short wording was my own proposal in the first review; the user approved it on that basis and should approve the new one** |
+| R2 | SHOULD (confirmed) | `README.md:168-170`, `bootstrap_admin.sql:6` | Step 4 names the script, then the sign-up. The script itself sends the reader to the private staging URL | "Run step 1 of `bootstrap_admin.sql` on its own; it returns an invite code. Sign up at `http://localhost:5173/signup?invite=YOUR_CODE`. Then run step 3 with your username and reload." In the script: "open /signup?invite=<CODE> on your own MOVA" | Run as a whole, the script updates 0 rows, because the account does not exist yet, and nobody becomes admin. The staging URL is behind a Vercel login and uses another database |
+| R3 | SHOULD (confirmed) | `README.md:64, 86-87`, `facts.test.ts` | "12 releases" is typed by hand and no test reads it | In the 1.9.0 release commit write 13, and let `facts.test.ts` compare the README numbers with `FACTS` | The version bump forces a new entry in `facts.ts`, so the page will say 13 while the README on `main` still says 12 |
+| R4 | SHOULD (confirmed) | `Hero.tsx:63-64`, spec §6.2 | "0 PX / PHONE DIFF" | `<Fact value={FACTS.reviews} label="Reviews" … />`, placed after Specs | See "The hero tile" below |
+| R5 | SHOULD (confirmed) | `GoalStage.tsx:70`, `Button.tsx:66-69` | `aria-disabled={saved && !celebrated}` | `disabled={saved && !celebrated}` | `Button` writes its own `aria-disabled` after `{...rest}`, so the value is lost. While the celebration plays, the button looks and reads as available but does nothing. `disabled` keeps the focus, as `Button` only sets `aria-disabled` |
+| R6 | QUESTION for the user (confirmed) | `docs/readme/hero.png`, `public/og.png`, `public/media/showcase/today.jpg` | The Today screen shows the card "WRAPPED · YOUR 2026" | Either accept it, or capture Today on a date outside 1 Dec – 31 Jan | Spec D5 and §11.1 say no Wrapped image. It is only a small card on a real screen, but it is in the first picture of the README and in every link preview |
+| R7 | NIT (confirmed) | `chapters.ts:35` | "Now and then two neighbours notice each other, or start a scene with the buttons." | "Now and then two neighbours notice each other. Or start a scene yourself with the buttons." | As written, the neighbours press the buttons |
+| R8 | NIT (confirmed) | `data.ts:56-67` | The count is capped by the days up to today | Cap it by the days up to the last workout | N1 is only half solved. On a Tuesday Cy has 2 workouts and Dot 2, but both last trained on Monday |
+| R9 | NIT (confirmed) | `README.md:141` | "Bundle budgets" | "Bundle size" | The script prints a comparison; it checks no budget |
+
+## 1. The crash fix and similar code
+
+**`LogSetStage` is right (confirmed by reading).**
+
+- **Cause:** a GSAP context that runs inside another one is stored in the outer one. `log()` ran inside the button's context and called into the stage's; later the stage called the button's `reset()`. Each then held the other, and reverting them never ended.
+- **Now:** `log()` only sets state. The delay is created in a layout effect, which React runs after the GSAP callback has returned. So the stage can hold the button, never the other way round.
+
+| Case | Result |
+|---|---|
+| RESET or leaving the page during the check | The stage's context kills the delay, then the button's. No callback on an unmounted stage |
+| Slow motion | Check and delay use the same global time scale, also when the switch changes half way |
+| Enter, Space, Tap to log | Same path as the hold: fast ring fill, then the same completion. Enter held down cannot log twice |
+| Next set | The button stays blocked until its reset has finished, so there is never more than one delay |
+| Last set | The check plays bright, then the disc greys out. `log` is guarded meanwhile |
+
+One thing to run, not a finding: after three resets the stage holds the button's context three times. GSAP should cope, because the first revert empties it, but please press RESET after **all four** sets, not only after the first.
+
+**Other showcase files:** `GoalStage`, `useStageReset`, `DashboardStage`, `DesignStrip` and `showcaseMotion` only set state or start tweens of their own. In `CrewStage` the scene buttons call `detach` and `attach`, which only set timers or stop tweens; the scheduler enters its own context later from a timer. I found no second pair of contexts that hold each other.
+
+## 2. The other fixes
+
+- **M1:** right. The reveal now depends on the window, not on the height of the stage.
+- **S1, S2, S3, S7:** right. The guard has a probe for each new rule; both list tweens overwrite; the outline overwrites a running tween; gold days are in the legend, the summary line and the table.
+- **N1:** half, see R8. **N10:** the double tap is guarded, but see R5. **N2–N9:** right.
+- **Week table:** right. It scrolls inside its own named region, can be focused and scrolled by keyboard, and does not widen the page. Whether a cut-off column makes the scrolling obvious at 320 px needs a look.
+
+## 3. README
+
+- **Security, checked against the migrations:** row-level security is on for all 12 tables. Members have no insert or update right on workouts and sets, so `save_workout` is the only way to save, and it checks the Monday to Sunday week. Sign-up is checked by the hook and again by the trigger. The app reads only the publishable key. The one inaccurate statement is R1.
+- **Architecture:** correct as a simplified picture. The Mermaid syntax reads as valid; only GitHub can confirm the rendering.
+- **Run it locally:**
+  - The showcase part works as written: without the two variables the app starts as "unconfigured" and `/showcase` needs no project.
+  - I read all 12 migrations in order for an empty project. Every object exists before it is used, no step needs existing data, and all rights the app needs are granted explicitly, so it does not depend on Supabase's default rights. I found no blocker, but **nobody has run it**. The hook and Confirm email steps match spec 05 §16. Step 4 needs R2.
+- **Tone and structure:** clear, plain and honest about the AI work. All sections of §11.1 are there, with one text line on Wrapped. The clone and source links work for strangers only once the repository is public.
+
+## 4. New copy
+
+`HoodStage` matches the amended §6.9 word for word and `BuiltStage` the amended §11.5, including "reviewed the code and tested the releases on my phone". Open points: R1 (needs a new approval) and R7.
+
+## 5. The hero tile
+
+**Still misleading.** The corrected texts say that screens may change on purpose and only the others must match. The tile still states a plain result of zero, without that condition, to a visitor who cannot know what "phone diff" means. The number is also typed into the code, while D9 wants every number checked by a test.
+
+**Replacement: "20 REVIEWS".** It is true, short, already checked by `facts.test.ts`, and already used with this label in chapter 08. "20 specs · 20 reviews · 13 releases" also tells how the project was built. Amend §6.2 with it.
+
+## 6. `scripts/showcase-shots/`
+
+No finding. Nothing under `src/` imports it, `gifenc` is a dev dependency, all people have `show-` names, and app screens are built against the mock address. Scratch files stay in the git-ignored folder.
+
+## Not assessed
+
+- Anything that needs a running page: the crash fix in a browser, 320 px, 400 % zoom, WebKit, a real iPhone, screen readers.
+- `npm test`, lint, build, the phone check and the bundle numbers after these fixes.
+- The database steps on an empty Supabase project, and the current labels in its dashboard.
+- The README as GitHub renders it, the GIFs beyond their first frame, and Git tags.
+
+## Additions to the staging checklist
+
+- [ ] Log all four sets, press RESET at once; repeat with RESET half a second after a set, with Tap to log, and with Slow motion on. The page must not go blank.
+- [ ] SAVE A WORKOUT: the button is visibly unavailable until RESET appears (R5).
+- [ ] 320 px or strong page zoom: SHOW AS TABLE, then swipe the week table sideways. The page itself does not move.
+- [ ] Before the repository becomes public: follow "Run it locally" once on a new, empty Supabase project, or accept that it is untested.
