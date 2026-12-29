@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { markAppReady } from '../../app/splash'
+import { BuiltStage } from './BuiltStage'
 import { Chapter } from './Chapter'
 import { handleJump, headingId, jumpToChapter, scrollBehavior } from './chapterJump'
 import { CHAPTERS_TOGGLE_ID } from './ChapterMenu'
@@ -9,19 +10,23 @@ import { DashboardStage } from './dashboard/DashboardStage'
 import { CrewStage } from './CrewStage'
 import { GoalStage } from './GoalStage'
 import { Hero } from './Hero'
+import { HoodStage } from './HoodStage'
 import { LogSetStage } from './LogSetStage'
 import { ProgressStage } from './ProgressStage'
+import { ShowcaseFooter } from './ShowcaseFooter'
 import { ShowcaseHeader } from './ShowcaseHeader'
 import { useChapterReveal } from './showcaseMotion'
 
 /** The stage of each chapter that has one, and whether RESET applies to it. */
-const STAGES: Partial<Record<string, { stage: ReactNode; resettable?: boolean }>> = {
+const STAGES: Partial<Record<string, { stage: ReactNode; resettable?: boolean; bare?: boolean }>> = {
   log: { stage: <LogSetStage />, resettable: true },
   // Its own button turns into RESET
   goal: { stage: <GoalStage /> },
   training: { stage: <DashboardStage /> },
   crew: { stage: <CrewStage /> },
   progress: { stage: <ProgressStage /> },
+  hood: { stage: <HoodStage />, bare: true },
+  built: { stage: <BuiltStage />, bare: true },
 }
 
 /**
@@ -66,14 +71,15 @@ export default function ShowcasePage() {
       <ChapterRail />
       <div className="mx-auto w-full min-w-0 max-w-[var(--content-max)]">
         <ShowcaseHeader listOpen={listOpen} onListOpenChange={setListOpen} />
-        <main ref={mainRef} className="px-safe pb-safe">
+        <main ref={mainRef} className="px-safe">
           <Hero />
           {CHAPTERS.map((chapter, index) => (
-            <Chapter key={chapter.id} chapter={chapter} index={index} onBackToList={backToList} resettable={STAGES[chapter.id]?.resettable}>
+            <Chapter key={chapter.id} chapter={chapter} index={index} onBackToList={backToList} resettable={STAGES[chapter.id]?.resettable} bare={STAGES[chapter.id]?.bare}>
               {STAGES[chapter.id]?.stage}
             </Chapter>
           ))}
         </main>
+        <ShowcaseFooter />
       </div>
     </div>
   )

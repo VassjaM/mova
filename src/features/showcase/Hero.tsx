@@ -9,8 +9,7 @@ import { CHAPTERS } from './chapters'
 import { HERO_SEEDS } from './data'
 import { FACTS, REPO_URL } from './facts'
 import { hasHeroPlayed, useHeroEntrance } from './showcaseMotion'
-
-const textLink = 'type-body-m inline-flex min-h-12 items-center text-text-mid underline underline-offset-4 hover:text-text-hi medium:transition-colors'
+import { textLink } from './textLink'
 
 /** One number of the facts row. Zeros keep the width, so every digit has a slot to roll from (SC3). */
 function Fact({ value, unit, label, counted }: { value: number; unit?: string; label: string; counted: boolean }) {

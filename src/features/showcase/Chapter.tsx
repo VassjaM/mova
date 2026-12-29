@@ -11,6 +11,8 @@ interface ChapterProps {
   onBackToList: () => void
   /** The stage can be played again from the start: shows RESET. */
   resettable?: boolean
+  /** The content brings its own cards: no stage card around it. */
+  bare?: boolean
   children?: ReactNode
 }
 
@@ -19,7 +21,7 @@ interface ChapterProps {
  * The heading is the focus target of chapter jumps. One column; side by side only on the
  * expanded tier, because a medium frame leaves the text too little room.
  */
-export function Chapter({ chapter, index, onBackToList, resettable = false, children }: ChapterProps) {
+export function Chapter({ chapter, index, onBackToList, resettable = false, bare = false, children }: ChapterProps) {
   const split = chapter.layout === 'split'
   // RESET mounts the stage again, so it starts from its first state
   const [version, setVersion] = useState(0)
@@ -64,7 +66,7 @@ export function Chapter({ chapter, index, onBackToList, resettable = false, chil
         {/* The stage card. Capped on phones and tablets; the dashboard and the text chapters use the full width */}
         <div
           data-reveal="stage"
-          className={`min-h-40 w-full min-w-0 rounded-l bg-surface-1 p-[var(--card-pad)] ${split ? 'max-w-[var(--column-max)]' : ''}`}
+          className={`w-full min-w-0 ${bare ? '@container' : 'min-h-40 rounded-l bg-surface-1 p-[var(--card-pad)]'} ${split ? 'max-w-[var(--column-max)]' : ''}`}
         >
           <div ref={stageRef}>
             <div key={version}>{children}</div>
