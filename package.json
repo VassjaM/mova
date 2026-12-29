@@ -13,6 +13,7 @@
     "desktop-shots": "node scripts/compact-check/desktop.mjs",
     "behaviour-check": "node scripts/compact-check/behaviour.mjs",
     "bundle-size": "node scripts/compact-check/bundle.mjs",
+    "sql-check": "node scripts/sql-check/run.mjs",
     "showcase-shots": "node scripts/showcase-shots/run.mjs",
     "test:browsers": "node scripts/compact-check/install-browsers.mjs"
   },
@@ -29,6 +30,7 @@
     "react-router": "^8.5.4"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",

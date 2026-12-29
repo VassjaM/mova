@@ -51,7 +51,7 @@ MOVA **1.9.2** is live (2026-12-29) = MOVA favicon, after the Crew totals fix (1
 ### Next (resume here, state of 2026-12-29)
 **1.9.2 = favicon** released 2026-12-29 after the user's OK. No migration.
 
-**In progress: spec 21 – Wrapped 2027** (`specs/21-wrapped-2027.md`, approved 2026-12-29, branch `feature/wrapped-2027`). SQL first: test it with 2026 data before the window closes (1 Feb 2027, 12:00 UTC). The new look stays hidden until 1 Dec 2027; the 2026 Wrapped does not change.
+**In progress: spec 21 – Wrapped 2027** (`specs/21-wrapped-2027.md`, approved 2026-12-29, branch `feature/wrapped-2027`). SQL first: test it with 2026 data before the window closes (1 Feb 2027, 12:00 UTC). The new look stays hidden until 1 Dec 2027; the 2026 Wrapped does not change. Done: step 1 (SQL, passes `npm run sql-check`; the user still has to run it in Supabase) and steps 2 to 4 (editions, cardio slides, colours). Next: the user checks the colours on the iPhone (`/wrapped/preview?year=2027` on staging), then step 5 (motion) and step 6 (share images). Open budget: `/today` JS +0.42 kB gzip instead of +0.3 kB.
 
 **Queue (user, 2026-12-28), in this order:**
 1. [x] **Spec 19 – polish** (released as 1.8.0): review 18 N10 (server 23505 on an archived name not loaded yet → archived text + RESTORE IT), drag reorder in the split and routine editor (↑ / ↓ buttons stay as the button alternative), pager onto `useHorizontalSwipe` (review 06 N1), remaining oxlint warnings. Release 1.8.0 (MINOR, drag is a feature).
