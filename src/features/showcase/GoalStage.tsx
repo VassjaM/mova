@@ -48,8 +48,6 @@ export function GoalStage() {
   })
   const saved = saveEvent !== null
   const save = () => setSaveEvent({ id: 'showcase', week, at: Date.now() })
-  // While the celebration plays, the button keeps its label and its focus but does nothing
-  const press = celebrated ? reset : saved ? undefined : save
 
   return (
     <div className="flex flex-col gap-3">
@@ -67,7 +65,8 @@ export function GoalStage() {
           flagStore={run.flagStore}
         />
       </div>
-      <Button variant="secondary" size="m" aria-disabled={saved && !celebrated} onClick={press}>
+      {/* Unavailable while the celebration plays; Button keeps it focusable and swallows the press */}
+      <Button variant="secondary" size="m" disabled={saved && !celebrated} onClick={celebrated ? reset : save}>
         {celebrated ? 'RESET' : 'SAVE A WORKOUT'}
       </Button>
     </div>
