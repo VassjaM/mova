@@ -61,7 +61,8 @@ export function ConsistencyHeatmap({ columns, selection, direct, label }: Props)
       // A new grid (first size, range switch, resize) places the outline; only a new selection moves it
       const sameGrid = placed.current?.count === count && placed.current.cell === cell
       placed.current = { count, cell }
-      if (reduced || direct || !sameGrid) gsap.set(rect, to)
+      // overwrite on set too: the tween of the press before a flick would keep writing its old week
+      if (reduced || direct || !sameGrid) gsap.set(rect, { ...to, overwrite: true })
       else gsap.to(rect, { ...to, duration: duration.fast, ease: ease.snappy, overwrite: true })
     },
     { dependencies: [left, span, count, cell, width, direct, reduced] },
