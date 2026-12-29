@@ -165,9 +165,10 @@ For the app itself you need your own Supabase project:
    VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
    ```
 
-4. Create the first invite and make yourself admin with
-   [supabase/snippets/bootstrap_admin.sql](supabase/snippets/bootstrap_admin.sql). Sign up at
-   `http://localhost:5173/signup?invite=YOUR_CODE`.
+4. Make yourself the first admin with
+   [supabase/snippets/bootstrap_admin.sql](supabase/snippets/bootstrap_admin.sql), one step at a time. Run step 1 on its
+   own; it returns an invite code. Sign up at `http://localhost:5173/signup?invite=YOUR_CODE`. Then run step 3 with your
+   username and reload the app.
 
 Other commands: `npm run build`, `npm run lint`, `npm test`.
 
