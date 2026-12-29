@@ -62,7 +62,7 @@ export function DashboardStage() {
   const entrance = useRef<gsap.core.Timeline | null>(null)
   const announceTimer = useRef<number | undefined>(undefined)
   const [playedBefore] = useState(() => entered)
-  const seen = useSeen(rootRef, 0.2) || playedBefore
+  const seen = useSeen(rootRef, '20%') || playedBefore
 
   useListMotion(tableRef, tableOpen, () => setTableMounted(false))
 

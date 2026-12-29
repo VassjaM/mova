@@ -45,7 +45,7 @@ export function CrewStage() {
   const still = reduced || !prefs.livingBlobs
   const [autoPlay, setAutoPlay] = useState(true)
   const rootRef = useRef<HTMLDivElement>(null)
-  const seen = useSeen(rootRef, 0.2)
+  const seen = useSeen(rootRef, '20%')
   const reasonId = useId()
   const controller = useCrewPlay(rootRef)
   const { contextSafe } = useGSAP({ scope: rootRef })

@@ -22,7 +22,7 @@ export function ProgressStage() {
   const [play, setPlay] = useState(0)
   const chartRef = useRef<HTMLDivElement>(null)
   // The chart draws and announces when it mounts, so it mounts only once it is on screen
-  const seen = useSeen(chartRef, 0.5)
+  const seen = useSeen(chartRef, '40%')
   const rows = useMemo(() => (exercise === 'squat' ? squatRows(today) : runningRows(today)), [exercise, today])
   const kind = exercise === 'squat' ? 'weighted' : 'cardio'
   const cardioMetric = exercise === 'squat' ? null : 'km_pace'
