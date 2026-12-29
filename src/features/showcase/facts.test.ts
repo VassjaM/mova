@@ -14,9 +14,10 @@ const count = (dir: string, extension: string): number => readdirSync(path.join(
 const versions = FACTS.releases.map((r) => r.version)
 const current = (JSON.parse(read('package.json')) as { version: string }).version
 
+// A review is a file ending in -review.md; baselines and build notes do not count
 test('specs, reviews and migrations match the folders', () => {
   assert.equal(FACTS.specs, count('docs/specs', '.md'))
-  assert.equal(FACTS.reviews, count('docs/reviews', '.md'))
+  assert.equal(FACTS.reviews, count('docs/reviews', '-review.md'))
   assert.equal(FACTS.migrations, count('supabase/migrations', '.sql'))
 })
 

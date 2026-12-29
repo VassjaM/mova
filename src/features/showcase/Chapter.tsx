@@ -18,8 +18,8 @@ interface ChapterProps {
 
 /**
  * One chapter: kicker, display heading, a few lines of text, then the stage card (spec 20 §6.3).
- * The heading is the focus target of chapter jumps. Side by side from a 720 px frame (the container
- * is set by the page), with the wider stage of the expanded tier.
+ * The heading is the focus target of chapter jumps. One column; side by side only on the
+ * expanded tier, because a medium frame leaves the text too little room.
  */
 export function Chapter({ chapter, index, onBackToList, resettable = false, children }: ChapterProps) {
   const split = chapter.layout === 'split'
@@ -56,7 +56,7 @@ export function Chapter({ chapter, index, onBackToList, resettable = false, chil
       <div
         className={
           split
-            ? 'flex flex-col gap-4 @min-[45rem]:grid @min-[45rem]:grid-cols-[minmax(0,1fr)_25rem] @min-[45rem]:items-start @min-[45rem]:gap-8 expanded:@min-[45rem]:grid-cols-[minmax(0,1fr)_27.5rem]'
+            ? 'flex flex-col gap-4 expanded:grid expanded:grid-cols-[minmax(0,1fr)_27.5rem] expanded:items-start expanded:gap-8'
             : 'flex flex-col gap-4'
         }
       >
@@ -91,7 +91,8 @@ export function Chapter({ chapter, index, onBackToList, resettable = false, chil
           </div>
         </div>
       </div>
-      <div className={`flex items-center justify-between gap-3 ${resettable ? '' : 'expanded:hidden'}`}>
+      {/* On expanded the row sits under the stage column, not under the text */}
+      <div className={`flex items-center justify-between gap-3 ${split ? 'expanded:ml-auto expanded:w-[27.5rem]' : ''} ${resettable ? '' : 'expanded:hidden'}`}>
         {resettable ? (
           <Button variant="ghost" size="s" className="-ml-3" onClick={reset}>
             Reset

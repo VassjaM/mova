@@ -57,8 +57,7 @@ export default function ShowcasePage() {
         Skip to chapters
       </a>
       <ChapterRail />
-      {/* The container measures the content frame for the side-by-side chapters */}
-      <div className="@container mx-auto w-full min-w-0 max-w-[var(--content-max)]">
+      <div className="mx-auto w-full min-w-0 max-w-[var(--content-max)]">
         <ShowcaseHeader listOpen={listOpen} onListOpenChange={setListOpen} />
         <main ref={mainRef} className="px-safe pb-safe">
           <Hero />

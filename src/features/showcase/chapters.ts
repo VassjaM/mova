@@ -7,7 +7,7 @@ export interface ChapterInfo {
   heading: string
   text?: string
   builtWith?: readonly string[]
-  /** 'split': text beside the stage when the frame allows. 'full': text above a full-width stage. */
+  /** 'split': text beside the stage on the expanded tier, above it otherwise. 'full': text above a full-width stage. */
   layout: 'split' | 'full'
 }
 
