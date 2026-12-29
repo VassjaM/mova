@@ -13,14 +13,13 @@ import { textLink } from './textLink'
 import { useOpenMovaPath } from './useOpenMovaPath'
 
 /** One number of the facts row. Zeros keep the width, so every digit has a slot to roll from (SC3). */
-function Fact({ value, unit, label, counted }: { value: number; unit?: string; label: string; counted: boolean }) {
+function Fact({ value, label, counted }: { value: number; label: string; counted: boolean }) {
   const digits = String(value).length
 
   return (
     <li className="flex min-w-0 flex-col gap-1 rounded-m bg-surface-1 px-2 py-3">
-      <span className="type-display-m flex items-baseline gap-1 text-text-hi">
+      <span className="type-display-m flex text-text-hi">
         <RollingNumber value={counted ? value : 0} format={(n) => String(n).padStart(digits, '0')} />
-        {unit}
       </span>
       <span className="type-label-s text-text-low">{label}</span>
     </li>
@@ -59,9 +58,8 @@ export function Hero() {
         </p>
         <ul className="mt-4 grid max-w-[var(--column-max)] grid-cols-3 gap-2">
           <Fact value={FACTS.specs} label="Specs" counted={counted} />
+          <Fact value={FACTS.reviews} label="Reviews" counted={counted} />
           <Fact value={FACTS.releases.length} label="Releases" counted={counted} />
-          {/* The rule of the phone check: no release may move a pixel it did not mean to */}
-          <Fact value={0} unit="px" label="Phone diff" counted={counted} />
         </ul>
       </div>
       <div className="min-h-6 flex-1" />

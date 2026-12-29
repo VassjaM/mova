@@ -248,11 +248,12 @@ Tokens, `type-*` utilities and existing components only. Metric units everywhere
  Log a set with one hold. Hit your weekly goal.
  See how your crew is doing.                               ← body-l --text-mid
  Built by {AUTHOR.name}, {AUTHOR.role}                     ← body-m --text-hi (§11.4)
- [ 20 SPECS ] [ 11 RELEASES ] [ 0 px PHONE DIFF ]          ← facts: display-m tabular + label (D9)
+ [ 20 SPECS ] [ 20 REVIEWS ] [ 12 RELEASES ]               ← facts: display-m tabular + label (D9)
  All data on this page is made up.                         ← body-s --text-low
  [            SEE IT MOVE ↓            ]                   ← primary l
  Source on GitHub ↗ · Log in to MOVA                       ← text links
 ```
+- *Amended 2026-12-29 (second review R4; proposed, user confirms on staging):* the tile REVIEWS replaces "0 px PHONE DIFF", which stated a result without its condition (screens may change on purpose) and was the one number no test checked.
 - One screen tall on a phone (`min-h-svh`), actions in the thumb zone.
 - Blobs: `LivingBlob` with `label` ("Say hi, blob 1 of 5") → tap reactions; 56 px so eye-follow works on desktop.
 - "Source on GitHub" links to the repo; it 404s for strangers until the user switches the repo to public (after the release, §10.3). Accepted for the days in between.
