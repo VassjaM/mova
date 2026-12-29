@@ -113,10 +113,11 @@ export function useListMotion(ref: RefObject<HTMLElement | null>, open: boolean,
       if (!el) return
       // Same small travel as a dashboard block
       const travel = reduced ? 0 : -sequence.progress.blockY
+      // overwrite: opening again must stop a running close, or its onComplete would still remove the content
       if (open) {
-        gsap.fromTo(el, { opacity: 0, y: travel }, { opacity: 1, y: 0, duration: reduced ? duration.fast : duration.base, ease: ease.snappy, clearProps: 'opacity,transform' })
+        gsap.fromTo(el, { opacity: 0, y: travel }, { opacity: 1, y: 0, duration: reduced ? duration.fast : duration.base, ease: ease.snappy, overwrite: true, clearProps: 'opacity,transform' })
       } else {
-        gsap.to(el, { opacity: 0, duration: duration.fast, ease: ease.snappy, onComplete: () => closed.current() })
+        gsap.to(el, { opacity: 0, duration: duration.fast, ease: ease.snappy, overwrite: true, onComplete: () => closed.current() })
       }
     },
     { dependencies: [open, reduced], revertOnUpdate: false },
