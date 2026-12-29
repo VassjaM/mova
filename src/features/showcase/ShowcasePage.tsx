@@ -7,6 +7,7 @@ import { CHAPTERS_TOGGLE_ID } from './ChapterMenu'
 import { ChapterRail } from './ChapterRail'
 import { CHAPTERS } from './chapters'
 import { DashboardStage } from './dashboard/DashboardStage'
+import { DesignStrip } from './DesignStrip'
 import { CrewStage } from './CrewStage'
 import { GoalStage } from './GoalStage'
 import { Hero } from './Hero'
@@ -25,7 +26,15 @@ const STAGES: Partial<Record<string, { stage: ReactNode; resettable?: boolean; b
   training: { stage: <DashboardStage /> },
   crew: { stage: <CrewStage /> },
   progress: { stage: <ProgressStage /> },
-  hood: { stage: <HoodStage />, bare: true },
+  hood: {
+    stage: (
+      <div className="flex flex-col gap-2">
+        <HoodStage />
+        <DesignStrip />
+      </div>
+    ),
+    bare: true,
+  },
   built: { stage: <BuiltStage />, bare: true },
 }
 
