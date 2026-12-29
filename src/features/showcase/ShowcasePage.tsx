@@ -5,6 +5,7 @@ import { handleJump, headingId, jumpToChapter, scrollBehavior } from './chapterJ
 import { CHAPTERS_TOGGLE_ID } from './ChapterMenu'
 import { ChapterRail } from './ChapterRail'
 import { CHAPTERS } from './chapters'
+import { CrewStage } from './CrewStage'
 import { GoalStage } from './GoalStage'
 import { Hero } from './Hero'
 import { LogSetStage } from './LogSetStage'
@@ -17,6 +18,7 @@ const STAGES: Partial<Record<string, { stage: ReactNode; resettable?: boolean }>
   log: { stage: <LogSetStage />, resettable: true },
   // Its own button turns into RESET
   goal: { stage: <GoalStage /> },
+  crew: { stage: <CrewStage /> },
   progress: { stage: <ProgressStage /> },
 }
 
