@@ -36,3 +36,6 @@ dist-ssr
 
 # Third-party Claude skills: kept locally, not published (spec 20 C3)
 .claude/skills/
+
+# Third-party reference screenshots: kept on disk for design work, not published (spec 20)
+docs/design/references/
