@@ -856,7 +856,7 @@ The author texts are final (§11.4); `author.test.ts` stays in `npm test` as a s
 
 | Item | Budget |
 |---|---|
-| `/today` entry **JS** (`npm run bundle-size -- --ref v1.8.0`, "one stream") | **≤ +0.3 kB gzip** (the `/showcase` lazy import + redirect, plus the few bytes of optional props in shared leaves). Settings link: **0 bytes** in the entry |
+| `/today` entry **JS** (`npm run bundle-size -- --ref v1.8.0`, "one stream") | **≤ +0.5 kB gzip** (amendment 2026-12-29, approved by the user: raised from 0.3, measured +0.45) (the `/showcase` lazy import + redirect, plus the few bytes of optional props in shared leaves). Settings link: **0 bytes** in the entry |
 | Entry **CSS** (same command, "entry CSS"; amendment 2026-12-29) | **≤ +1.0 kB gzip** for the whole spec, including the 0.34 kB of steps 1–3. The saving from the source limit below is reported separately and is not extra headroom |
 | `authPages` chunk (start page link) | ≤ +0.3 kB gzip |
 | Profile sheet chunk (Settings link) | ≤ +0.15 kB gzip |
@@ -866,7 +866,7 @@ The author texts are final (§11.4); `author.test.ts` stays in `npm test` as a s
 | Static media | §11.3 limits |
 | No chunk > 500 kB | as always |
 
-**CSS (build amendment 2026-12-29).** The +0.3 kB never covered CSS: Tailwind writes the utilities of every lazy page into the one global stylesheet.
+**CSS (build amendment 2026-12-29).** The entry JS figure (then +0.3 kB) never covered CSS: Tailwind writes the utilities of every lazy page into the one global stylesheet.
 - **Limit the class scan to `src/`.** Tailwind currently scans the whole repo. Proof: `docs/reviews/01-design-system-review.md` is the only file that contains the left-transition utility, and that rule is in the built app CSS. Every spec, review and the new README would add dead rules. In `src/styles/index.css` add `source('..')` to the Tailwind import (`index.html` uses no classes). Own commit `chore(styles): scan only src for classes`. Compare the selector lists before and after: every removed selector must be unused in `src/`, including class names that are put together at runtime. The phone check must stay at 0 px.
 - **Keep it small:** reuse utilities the app already ships; no one-off breakpoints or arbitrary values where a token utility exists; chart and heatmap geometry as SVG attributes or inline styles. Rules that only the showcase needs and utilities cannot express go into a CSS file imported by the lazy page, so they stay out of the entry.
 - Over 1.0 kB: stop and report, do not raise the figure.
