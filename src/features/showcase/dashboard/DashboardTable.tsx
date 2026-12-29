@@ -23,31 +23,34 @@ export function DashboardTable({ data }: { data: RangeData }) {
   const unit = unitOf(data)
   return (
     <div className="flex flex-col gap-4">
-      <table className={TABLE}>
-        <caption className={CAPTION}>Per {unit}</caption>
-        <thead>
-          <tr>
-            <th scope="col" className={HEAD}>{unit === 'week' ? 'Week of' : 'Month'}</th>
-            <th scope="col" className={NUMBER_HEAD}>Workouts</th>
-            <th scope="col" className={NUMBER_HEAD}>2+ days</th>
-            <th scope="col" className={NUMBER_HEAD}>Volume kg</th>
-            <th scope="col" className={NUMBER_HEAD}>Time h</th>
-            <th scope="col" className={NUMBER_HEAD}>Cardio km</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.periods.map((period, i) => ({ ...period, doubleDays: data.periodDoubleDays[i]! })).reverse().map((period) => (
-            <tr key={period.from}>
-              <th scope="row" className={`${CELL} font-normal`}>{periodShort(data, period)}</th>
-              <td className={NUMBER}>{period.workouts}</td>
-              <td className={NUMBER}>{period.doubleDays}</td>
-              <td className={NUMBER}>{formatVolume(period.volumeKg)}</td>
-              <td className={NUMBER}>{hours(period.seconds)}</td>
-              <td className={NUMBER}>{distanceParts(period.cardioM, 'km_pace', 'total').value}</td>
+      {/* Six columns do not fit 320 px (or 400 % zoom): this one scrolls, also by keyboard */}
+      <div role="region" aria-label={`Table per ${unit}`} tabIndex={0} className="overflow-x-auto">
+        <table className={TABLE}>
+          <caption className={CAPTION}>Per {unit}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className={HEAD}>{unit === 'week' ? 'Week of' : 'Month'}</th>
+              <th scope="col" className={NUMBER_HEAD}>Workouts</th>
+              <th scope="col" className={NUMBER_HEAD}>2+ days</th>
+              <th scope="col" className={NUMBER_HEAD}>Volume kg</th>
+              <th scope="col" className={NUMBER_HEAD}>Time h</th>
+              <th scope="col" className={NUMBER_HEAD}>Cardio km</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.periods.map((period, i) => ({ ...period, doubleDays: data.periodDoubleDays[i]! })).reverse().map((period) => (
+              <tr key={period.from}>
+                <th scope="row" className={`${CELL} font-normal`}>{periodShort(data, period)}</th>
+                <td className={NUMBER}>{period.workouts}</td>
+                <td className={NUMBER}>{period.doubleDays}</td>
+                <td className={NUMBER}>{formatVolume(period.volumeKg)}</td>
+                <td className={NUMBER}>{hours(period.seconds)}</td>
+                <td className={NUMBER}>{distanceParts(period.cardioM, 'km_pace', 'total').value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <table className={TABLE}>
         <caption className={CAPTION}>Muscle groups</caption>
         <thead>
